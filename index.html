@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 06:47">
+<meta name="build" content="2026-11-29 06:53">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -6696,6 +6696,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * colour can't leave the key wrong. The key lists only what the deck in play can show: its own features and what they can
  * become (opened, closed, cut, tripped, or changed by a force in data/interactions.js), the states its squares can take, and
  * its constructs. The list is plain data work with no page, so the engine tests can check it (module.exports in Node).
+ *
+ * Tapping a seen square puts a label on it: what's drawn there, in the key's own words (labelFor: matched against the key's
+ * entries, so the label and the key can't disagree), the top mark first (the crew, a construct, a last-known ring, an item),
+ * then the square. Tapping it again, or tapping a square not seen, takes the label away; a drag isn't a tap
+ * (prototype-brief-v6.md, the map label, 29 Nov 2026).
  */
 (function (root) {
   'use strict';
@@ -6800,7 +6805,22 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return out;
   }
 
-  const MapKey = { MARKS, paint, squareLook, reach, keyFor };
+  // The label for a tapped square: the key's names for what's drawn there, top mark first. sq: { fid, states, powered, crew,
+  // enemy (a construct type the crew sees there), ghost (a last-known ring), find }. The square's own name is the key entry drawn
+  // the same; a feature with no map colour of its own takes its map key name or its look title.
+  function labelFor(DATA, deck, sq) {
+    const key = keyFor(DATA, deck), named = look => (key.find(e => JSON.stringify(e.look) === JSON.stringify(look)) || {}).name;
+    const out = [];
+    if (sq.crew) out.push(key[0].name);
+    if (sq.enemy) out.push(named({ fill: MARKS.plain, dot: DATA.enemies[sq.enemy].mapColour || "#e5544b" }) || DATA.enemies[sq.enemy].name);
+    else if (sq.ghost) out.push(named({ fill: MARKS.plain, ghost: MARKS.ghost }));
+    if (sq.find) out.push(named({ fill: MARKS.plain, find: MARKS.find }) || "An item lying here");
+    const F = DATA.features.types[sq.fid] || {}, M = F.map || {};
+    out.push(named(squareLook(DATA, sq.fid, sq.states, sq.powered)) || M.key || (F.look && F.look.title) || sq.fid);
+    return out.filter(Boolean);
+  }
+
+  const MapKey = { MARKS, paint, squareLook, reach, keyFor, labelFor };
   if (typeof module === "object" && module.exports) { module.exports = MapKey; return; }
 
   // ---------- The page
@@ -6813,8 +6833,41 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const V = App.mapView = { mode: null, panX: 0, panY: 0, fits: true };
 
   // Opening the map: centred on the crew, close up if the deck is too big to read whole.
-  App.openMap = function () { V.mode = null; V.panX = 0; V.panY = 0; App.drawMap(); App.drawMapKey(); };
+  App.openMap = function () { V.mode = null; V.panX = 0; V.panY = 0; V.label = null; App.drawMap(); App.drawMapKey(); };
   App.toggleMapZoom = function () { V.mode = V.mode === "whole" ? "close" : "whole"; V.panX = 0; V.panY = 0; App.drawMap(); };
+  // What a seen square shows, for its label (labelFor above).
+  App.mapLabelAt = function (x, y) {
+    const G = App.G, S = G.S, k = G.key(x, y);
+    if (!S.seen[k]) return null;
+    const e = G.living().find(e => e.x === x && e.y === y && G.crewSees(e));
+    const ghost = Object.values(S.marks || {}).some(m => m.x === x && m.y === y);
+    return labelFor(G.data, G.deck(), { fid: G.fid(x, y), states: G.statesAt(x, y), powered: S.clock.powered,
+      crew: x === S.px && y === S.py, enemy: e && e.type, ghost, find: !!G.findsAt(x, y) });
+  };
+  // A tap on the map at (px, py) in the canvas's points: label that square, or take the label away.
+  App.mapTap = function (px, py) {
+    const D = V.drawn;
+    if (!D) return;
+    const x = Math.floor((px - D.ox) / D.s), y = Math.floor((py - D.oy) / D.s);
+    const same = V.label && V.label.x === x && V.label.y === y;
+    V.label = !same && App.mapLabelAt(x, y) ? { x, y } : null;
+    App.drawMap();
+  };
+  // The label: the square outlined, and a box above it (below it near the top), kept inside the map.
+  function drawLabel(g, D, lines) {
+    const { s, ox, oy, w, h } = D, X = ox + V.label.x * s, Y = oy + V.label.y * s;
+    g.strokeStyle = MARKS.crew; g.lineWidth = 2; g.strokeRect(X + 0.5, Y + 0.5, s - 1, s - 1);
+    const font = getComputedStyle(document.body).fontFamily, fs = 12, lh = 16, pad = 7;
+    g.font = fs + "px " + font;
+    const bw = Math.min(w - 8, Math.max(...lines.map(l => g.measureText(l).width)) + pad * 2), bh = lines.length * lh + pad * 2 - 4;
+    const bx = Math.max(4, Math.min(w - bw - 4, X + s / 2 - bw / 2));
+    let by = Y - bh - 6;
+    if (by < 4) by = Math.min(h - bh - 4, Y + s + 6);
+    g.fillStyle = "rgba(7,9,12,0.92)"; g.strokeStyle = MARKS.crew; g.lineWidth = 1;
+    g.beginPath(); if (g.roundRect) g.roundRect(bx, by, bw, bh, 5); else g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+    g.fillStyle = "#d9e1e8"; g.textBaseline = "top";
+    lines.forEach((l, i) => { g.fillText(l, bx + pad, by + pad + i * lh, bw - pad * 2); });
+  }
 
   // The map key's list, drawn for the deck in play (redrawn when the map opens, so it follows the deck).
   App.drawMapKey = function () {
@@ -6895,24 +6948,35 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     }
     paint(g, ox + S.px * s, oy + S.py * s, s, { arrow: MARKS.crew }, G.DIRS[S.dir]);
     V.drawn = { mode, s, ox, oy, w, h };
+    // the tapped square's label, if it still has one (the map redraws as it's dragged)
+    const lines = V.label && App.mapLabelAt(V.label.x, V.label.y);
+    if (lines) drawLabel(g, V.drawn, lines); else V.label = null;
   };
 
-  // Dragging the map close up: one finger (or the mouse) moves it; the page doesn't scroll while you drag.
-  const mc = document.getElementById("mapCanvas");
+  // Dragging the map close up: one finger (or the mouse) moves it; the page doesn't scroll while you drag. A press that
+  // hardly moves (under TAP points) is a tap: it labels the square.
+  const mc = document.getElementById("mapCanvas"), TAP = 8;
   if (mc) {
     let drag = null;
     mc.addEventListener("pointerdown", e => {
-      if (!V.drawn || V.drawn.mode !== "close") return;
-      drag = { x: e.clientX, y: e.clientY, panX: V.panX, panY: V.panY };
-      mc.setPointerCapture(e.pointerId); e.preventDefault();
+      if (!V.drawn) return;
+      drag = { x: e.clientX, y: e.clientY, panX: V.panX, panY: V.panY, moved: false, pans: V.drawn.mode === "close" };
+      if (drag.pans) { mc.setPointerCapture(e.pointerId); e.preventDefault(); }
     });
     mc.addEventListener("pointermove", e => {
       if (!drag) return;
+      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) >= TAP) drag.moved = true;
+      if (!drag.pans || !drag.moved) return;
       V.panX = drag.panX + e.clientX - drag.x; V.panY = drag.panY + e.clientY - drag.y;
       App.drawMap();
     });
-    const stop = () => { drag = null; };
-    mc.addEventListener("pointerup", stop); mc.addEventListener("pointercancel", stop);
+    mc.addEventListener("pointerup", e => {
+      const d = drag; drag = null;
+      if (!d || d.moved) return;
+      const r = mc.getBoundingClientRect();
+      App.mapTap(e.clientX - r.left, e.clientY - r.top);
+    });
+    mc.addEventListener("pointercancel", () => { drag = null; });
   }
 })(typeof self !== 'undefined' ? self : this);
 
