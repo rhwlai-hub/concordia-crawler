@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 06:53">
+<meta name="build" content="2026-11-29 07:21">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -518,14 +518,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The first-person view's proportions (the page only; tune on the phone). Version 6 stage 3 built option 6 (zoom 0.9, strip 0.9,
   // horizon 0.35, tuned bands 0.75); it covered only about 58 degrees across, so turning on the spot never showed squares
   // diagonally ahead. Version 6 stage 4's queue (Roger, 28 Nov 2026, "Old, half" on view-wide-test.html): the old 90-degree view
-  // with the crew's own square halved.
-  //   zoom      the focal length as a share of the view's width (0.5: 90 degrees across, so four quarter turns see everything)
-  //   strip     the view starts this far through the crew's own square (2/3: a strip half as deep as the old view's 1/2)
-  //   horizon   how far down the view the horizon sits at least (a view taller than the floor needs lowers it so the crew's strip
-  //             meets the bottom edge; the extra height goes to the ceiling)
+  // with the crew's own square halved. Then (Roger, 29 Nov 2026, "Old, zoomed" with the horizon "Raised more" on
+  // view-wide-test.html, after comparing with a classic crawler's proportions): the old view zoomed in 1.5 times, about 67 degrees
+  // across, with the eye 80% of the way up the corridor, so the floor takes more of the view and the ceiling less.
+  //   zoom      the focal length as a share of the view's width (0.5: 90 degrees across; 0.75: about 67)
+  //   strip     the view starts this far through the crew's own square (0.75: a quarter of the square left as the strip)
+  //   horizon   the share of the corridor's height above the eye (0.2: the eye 80% of the way up), and how far down the view the
+  //             horizon sits at least (a view taller than the floor needs lowers it so the crew's strip meets the bottom edge; the
+  //             extra height goes to the ceiling)
   //   ratio     tuned bands (each square ahead this share of the one before); null: true perspective. far: with bands, where
   //             square 4's far edge sits
-  view: { zoom: 0.5, strip: 2 / 3, horizon: 0.5, ratio: null, far: 0.2 },
+  view: { zoom: 0.75, strip: 0.75, horizon: 0.2, ratio: null, far: 0.2 },
   // The world settles (version 6 stage 3; engine/forces.js "settle"): the standing rules run at most this many passes after any
   // change, so a chain of reactions can't run for ever.
   settlePasses: 10,
@@ -6160,8 +6163,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   'use strict';
   const App = window.CrawlerApp = window.CrawlerApp || {};
 
-  // The projection (data/rules.js "view"). As shipped: the "Old, half" view Roger chose on 28 Nov 2026, 90 degrees across, starting
-  // two-thirds of the way through the crew's own square (NEAR), in true perspective. Tuned bands are still here for a rules.view
+  // The projection (data/rules.js "view"). As shipped: "Old, zoomed" with the horizon "Raised more" (Roger, 29 Nov 2026),
+  // about 67 degrees across, starting three-quarters of the way through the crew's own square (NEAR), the eye 80% of the way up
+  // the corridor, in true perspective. Tuned bands are still here for a rules.view
   // with a ratio (version 6 stage 3's option 6): the distance used for drawing (ze) is then looked up, not the true one, so each
   // square ahead takes a set share of the floor the one before took.
   // Floors, walls, constructs, finds, the lamp's beam, flares, fire and smoke are all drawn through it, so they line up.
