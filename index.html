@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-28 23:12">
+<meta name="build" content="2026-11-29 06:47">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -675,7 +675,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *               group: wake together. circuit: dormant until that circuit's power comes on, then wakes and hunts.
  *               patrol: awake from the start, walking these squares in a loop until it sees the crew
  *   startLog    the first log lines, newest first. {sleepers}: the clock's sleepers
- *   terminals   by square "x,y": room, title, text ({sleepers}: sleepers left), teaches (codex entries, data/interactions.js)
+ *   terminals   by square "x,y": room, title, text, teaches (codex entries, data/interactions.js). textIf: [{ when, text }], lines
+ *               shown only while a condition holds, each as a paragraph after the text. Title, text and textIf use the look words
+ *               and conditions (data/features.js "lookIf"; the full lists at the top of engine/look.js), read at the terminal's
+ *               own square: {sleepers} sleepers left, {sprinklerStatus} the state of the sprinklers it controls; conditions
+ *               such as sprinklersOff (the sprinklers this terminal controls) or sprinklersOff:store (a named room's)
  *   junction    the junction box: square, the circuit it powers, its room, and its name on the screen (name: "SJ-4")
  *   valves      by square "x,y": floods (a room, or runs [[x0, x1, y]]), log, room (where the valve is). The look card and the
  *               action button name the room it floods ("Water floods the tank room"); for runs, give the section a name
@@ -1272,11 +1276,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "Pump room: a valve floods it. The cable duct in its east wall can be cut from the passage outside. The pump room has its own " +
         "breaker on the spine: tripped, the cable is dead.\n\n" +
         "Fire spreads a square a turn to anything that can catch, and its smoke hides everything. Water or coolant puts it out.",
+      textIf: [{ when: "sprinklersOff:store", text: "Store sprinklers: switched off at their terminal. A fire in the store will burn." }],
     },
     "11,7": {
       title: "Store systems",
       text: "STORE: ENVIRONMENT\n\n" +
-        "Sprinklers: armed. Supply: mains.\n" +
+        "Sprinklers: {sprinklerStatus}. Supply: mains.\n" +
         "Stock: three crates, polymer. Do not store near open flame.",
     },
   },
@@ -1307,7 +1312,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   bump      the message when the crew walks into it      enter: the message when the crew walks onto it
  *   look      tap-to-look title and text; lookInBay replaces it inside the deck's bay (data/decks/ "bay")
  *   lookIf    extra look text when a named condition holds (conditions: powered, unpowered, read, unread, inBayUnpowered, inBayPowered,
- *             always, stuck, state:<id>, dead (a breakerDead fixture whose breaker is tripped); a leading "!" means "not").
+ *             always, stuck, state:<id>, known:<codex id>, dead (a breakerDead fixture whose breaker is tripped), crateHolds,
+ *             sprinklers (a terminal controlling a room's sprinklers), sprinklersOn / sprinklersOff / sprinklersUnpowered (those
+ *             sprinklers; add :<room> for a named room's); a leading "!" means "not"). Deck terminals use the same (textIf).
  *             {wiredSection}: the section a wall fixture is wired to
  *             {role:Engineer}: the name of the crew member with that role; {sleepers}: sleepers left. In look, lookIf and
  *             lookInBay, also from the deck in play: {junction} (its junction box's name), {bay} (its bay's name), {floods}
@@ -2538,6 +2545,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
           swapWho: "{name} is there now, and takes {pos}", swapNote: "This round's order stays as it is; the new one is from the next round.",
           options: "{n} to choose from", cantHere: "Nothing to do with it from here", tool: "Cutter", backToPack: "Back to the pack",
           notFront: "{actor} is no longer in the front row: can't reach.", cant: "{actor} can't do that now." },
+  // A room's sprinklers, as words: {sprinklerState} in look text, {sprinklerStatus} on a terminal's screen (engine/look.js).
+  // on: armed, with power; off: switched off at a terminal; noPower: armed, but the room has no power.
+  sprinklers: {
+    look: { on: "on", off: "switched off", noPower: "on, but no power" },
+    terminal: { on: "ARMED", off: "OFF (switched off at this terminal)", noPower: "ARMED, NO POWER" },
+  },
   // Tap to look: the words for a construct's condition, and what each kind looks like.
   // (Squares and wall features are described in data/features.js.)
   look: {
@@ -5694,8 +5707,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
 </script>
 <script>/* ../engine/look.js */
-/* Crawler engine part: tap to look. A description of any square or construct, from the deck's state. Changes nothing. */
+/* Crawler engine part: tap to look, and what a terminal's screen shows. Descriptions of any square, construct or terminal,
+ * from the deck's state. Changes nothing.
+ *
+ * Words ({name}) and conditions are shared by a feature's look and lookIf (data/features.js) and a terminal's title, text and
+ * textIf (data/decks/ "terminals"). Both lists are below (WORDS, CONDITIONS) and the deck validator checks terminals against
+ * them. A condition or word is read at the square it belongs to: the square looked at, or the terminal's own square.
+ */
 (function (root, part) {
+  // the vocabulary, for the deck validator (engine/validate.js); "role:", "state:", "known:" and "sprinklersOn:" etc. take a name
+  part.WORDS = ["role:", "sleepers", "junction", "bay", "floods", "breakerSection", "sprinklerRoom", "sprinklerState", "sprinklerStatus", "wiredSection"];
+  part.CONDITIONS = ["always", "stuck", "dead", "crateHolds", "sprinklers", "sprinklersOn", "sprinklersOff", "sprinklersUnpowered", "powered", "unpowered",
+    "read", "unread", "inBayPowered", "inBayUnpowered", "state:", "known:", "sprinklersOn:", "sprinklersOff:", "sprinklersUnpowered:"];
   if (typeof module === 'object' && module.exports) module.exports = part;
   else (root.CrawlerEngineParts = root.CrawlerEngineParts || {}).look = part;
 })(typeof self !== 'undefined' ? self : this, function (K) {
@@ -5718,12 +5741,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (when[0] === "!") return !lookHolds(when.slice(1), x, y);
     if (when.indexOf("state:") === 0) return hasState(x, y, when.slice(6));
     if (when.indexOf("known:") === 0) return known(when.slice(6));
+    if (/^sprinklers(On|Off|Unpowered):/.test(when)) { const i = when.indexOf(":"); return sprinklerIs(when.slice(0, i), when.slice(i + 1)); }
     switch (when) {
       case "always": return true;
       case "stuck": return K.stuckAt(x, y);
       case "dead": return K.deadAt(x, y);
       case "crateHolds": return !!(S.crates || {})[k];
       case "sprinklers": return !!sprinklerRoom(x, y);
+      case "sprinklersOn": case "sprinklersOff": case "sprinklersUnpowered": return sprinklerIs(when, sprinklerRoom(x, y));
       case "powered": return C.powered;
       case "unpowered": return !C.powered;
       case "read": return !!S.termRead[k];
@@ -5741,20 +5766,39 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return V.name || "flooded section";
   }
   const sprinklerRoom = (x, y) => K.sprinklerRoomOf(x, y);
+  // A room's sprinklers: on (armed, with power), off (switched off at a terminal) or on with no power. "" for no sprinkler room.
+  function sprinklerMode(r) { return !r ? "" : !K.sprinklersOn(r) ? "off" : K.roomPowered(r) ? "on" : "noPower"; }
+  function sprinklerIs(when, r) { return !!r && sprinklerMode(r) === { sprinklersOn: "on", sprinklersOff: "off", sprinklersUnpowered: "noPower" }[when]; }
+  // The words in a line of text, filled in for the square (x, y) (WORDS at the top of this file).
+  function fillAt(t, x, y) {
+    const D = K.deck(), SW = TEXT.sprinklers, mode = () => sprinklerMode(sprinklerRoom(x, y));
+    return t.replace(/\{role:(\w+)\}/g, (_, r) => { const c = byRole(r); return c ? c.name : "The " + r; }).replace(/\{sleepers\}/g, () => S.clock.sleepers)
+      .replace(/\{junction\}/g, () => (D.junction && D.junction.name) || "").replace(/\{bay\}/g, () => (D.bay && D.bay.name) || "the cryo bay")
+      .replace(/\{floods\}/g, () => floodsName(x, y))
+      .replace(/\{breakerSection\}/g, () => K.breakerSection(x, y))
+      .replace(/\{sprinklerRoom\}/g, () => { const r = sprinklerRoom(x, y); return r ? ((D.rooms || {})[r] || {}).name || r : ""; })
+      .replace(/\{sprinklerState\}/g, () => mode() ? SW.look[mode()] : "")
+      .replace(/\{sprinklerStatus\}/g, () => mode() ? SW.terminal[mode()] : "")
+      .replace(/\{wiredSection\}/g, () => { const id = K.wiredSectionAt(x, y), Sec = id && (D.sections || {})[id]; return Sec ? Sec.name : "section"; });
+  }
+  // What a terminal's screen shows now (data/decks/ "terminals"): its title, and its text with the words filled in, then each
+  // textIf line whose condition holds, as a paragraph of its own.
+  function terminalScreen(k) {
+    const t = terminal(k);
+    if (!t) return { title: "Terminal", text: "" };
+    const [x, y] = k.split(",").map(Number);
+    const lines = [t.text || ""].concat((t.textIf || []).filter(w => lookHolds(w.when, x, y)).map(w => w.text));
+    return { title: fillAt(t.title || "Terminal", x, y), text: lines.filter(Boolean).map(l => fillAt(l, x, y)).join("\n\n") };
+  }
   function describeSquare(x, y) {
-    const F = featureAt(x, y), k = key(x, y), D = K.deck();
+    const F = featureAt(x, y), k = key(x, y);
     const sts = statesAt(x, y).map(s => STATES[s]);
     const stateLook = sts.find(s => s.look);
     const base = stateLook ? stateLook.look : (F.lookInBay && inBay(x, y)) ? F.lookInBay : F.look;
-    const fill = t => t.replace(/\{role:(\w+)\}/g, (_, r) => { const c = byRole(r); return c ? c.name : "The " + r; }).replace("{sleepers}", S.clock.sleepers)
-      .replace("{junction}", (D.junction && D.junction.name) || "").replace("{bay}", (D.bay && D.bay.name) || "the cryo bay").replace("{floods}", floodsName(x, y))
-      .replace(/\{breakerSection\}/g, K.breakerSection(x, y))
-      .replace(/\{sprinklerRoom\}/g, () => { const r = sprinklerRoom(x, y); return r ? ((D.rooms || {})[r] || {}).name || r : ""; })
-      .replace(/\{sprinklerState\}/g, () => { const r = sprinklerRoom(x, y); return !r ? "" : !K.sprinklersOn(r) ? "switched off" : K.roomPowered(r) ? "on" : "on, but no power"; })
-      .replace(/\{wiredSection\}/g, () => { const id = K.wiredSectionAt(x, y), Sec = id && (D.sections || {})[id]; return Sec ? Sec.name : "section"; });
+    const fill = t => fillAt(t, x, y);
     let title = fill(base.title).trim();
     const t = terminal(k);
-    if (t && (F.actions || []).indexOf("readTerminal") >= 0) title = base.title + ": " + t.title;
+    if (t && (F.actions || []).indexOf("readTerminal") >= 0) title = base.title + ": " + terminalScreen(k).title;
     // once the crew knows the codex entry, the look says what to expect (interactions.md section 8)
     const knownText = (L, st) => (L && known(L.codex) ? [L.text.replace("{turns}", st ? turnsLeft(x, y, st) : "")] : []);
     const extra = (F.lookIf || []).filter(w => lookHolds(w.when, x, y)).map(w => fill(w.text))
@@ -5784,7 +5828,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return { title: `${e.name}, ${cond}`, text: [L.enemies[e.type] || "", ...state].join(" ").trim(), where: whereText(e.x, e.y), kind: "enemy", id: e.id };
   }
 
-  return { whereText, inBay, describeSquare, describeEnemy, floodsName };
+  return { whereText, inBay, describeSquare, describeEnemy, floodsName, terminalScreen };
 });
 
 </script>
@@ -6090,7 +6134,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       "exploreContext", "exploreChoices", "treatFor", "act", "rest", "worldTurn",
       "packCount", "packList", "chargesLeft", "itemName", "known", "codexEntry", "codexList", "codexIds", "seedCodex", "forgetCodex", "learn",
       "applyForce", "expectFor", "openValve", "fedBy", "waterFrom", "enemyArmour", "enemySpeed", "enemyStates", "turnsLeft",
-      "describeSquare", "describeEnemy", "whereText",
+      "describeSquare", "describeEnemy", "whereText", "terminalScreen",
       "deckTurn", "turnsToLoss", "powerTry", "restorePower", "restPlan", "restRun", "shortOfEnd",
       "initMod", "actionPlace", "packOptions", "tryTarget", "lastPackOption", "bayFed", "baySection", "breakerSection", "breakerSectionId", "toggleLamp", "swapPlaces",
       "lampOn", "lampBoost", "sectionCut", "sectionLive", "stuckAt", "actionsAt", "strikeAdv", "settle", "deadAt", "wiredSectionAt", "catchesAt", "catcherAt", "burningAt", "harmAt", "smokyAt", "fireTurn", "spray", "sprinklersOn", "roomPowered", "missForce", "around", "radiusSquares", "blastTargets", "blastSquares", "throwRanges", "defaultRange", "throwLanding", "crewInBlast", "radiusOf",
@@ -7357,10 +7401,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     openSheet(false);
   };
   App.showTerminal = function (k) {
-    const G = App.G, t = G.terminal(k) || { title: "Terminal", text: "" };
+    const G = App.G, t = G.terminalScreen(k);                         // the engine fills in the words and the lines that hold now
     const sh = $("sheet"); sh.innerHTML = "";
     App.sheetHead(sh, t.title);
-    const div = document.createElement("div"); div.className = "term"; div.textContent = t.text.replace("{sleepers}", G.S.clock.sleepers); sh.appendChild(div);
+    const div = document.createElement("div"); div.className = "term"; div.textContent = t.text; sh.appendChild(div);
     openSheet(true);
   };
 
