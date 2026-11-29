@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 16:02">
+<meta name="build" content="2026-11-29 16:15">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -7094,17 +7094,20 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
   // Smoke: a dense haze wall at the square's near face, with nothing drawn behind it (the stage 3 play test, Roger 29 Nov 2026:
   // the view matches the rule that sight stops there); warm when there is fire in it or beside it. A burning square is one with
-  // its smoke: fire along the bottom, dense haze above it.
-  function drawSmoke(q, k, warm, fire) {
+  // its smoke: fire along the bottom, dense haze above it. rise: how high the flames reach (a side face's own, from its far edge).
+  function drawSmoke(q, k, warm, fire, rise) {
     const kk = Math.max(0.45, k), top0 = Math.min(q[0][1], q[1][1]), bot0 = Math.max(q[2][1], q[3][1]);
     const c = warm ? [86, 64, 52] : [70, 72, 76], g = ctx.createLinearGradient(0, top0, 0, bot0);
     g.addColorStop(0, rgb(c, kk * 0.95)); g.addColorStop(1, fire ? rgb([120, 62, 34], kk) : rgb(c, kk * 0.8));
     poly(q, g);
     for (let i = 0; i < 5; i++) poly(ell(q, 0.12 + i * 0.19, 0.22 + (i % 2) * 0.22, 0.16, 0.12), `rgba(128,124,122,${0.3 * kk})`);
-    // the flames go on top of everything, the haze of standing in smoke included (drawn by render, from flamesLater)
-    if (fire) flamesLater.push([sub(q, 0, 1, 0.55, 1), k, (bot0 - top0) * 0.42]);
+    // standing in smoke, the flames go on top of everything, its haze included (drawn by render, from flamesLater); otherwise
+    // they are drawn here, in order, so a nearer wall or haze in front still hides them
+    if (!fire) return;
+    const f = [sub(q, 0, 1, 0.55, 1), k, rise || (bot0 - top0) * 0.42];
+    if (inSmoke) flamesLater.push(f); else drawFlames(f[0], f[1], f[2]);
   }
-  let flamesLater = [];
+  let flamesLater = [], inSmoke = false;
   // Sprinkler spray (the stage 3 play test; data/states.js "rain"): falling water over the square's near face. It cuts sight, but
   // isn't a wall: what is beyond (as far as the engine lets the crew see) is still drawn, behind the streaks.
   function drawRain(q, k, x, y) {
@@ -7231,6 +7234,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const kNear = (x, y, d) => dist(d) * shade(x, y);
     const kFar = (x, y, d) => dist(d + 0.6) * shade(x, y) * (d > 0 && d >= G.viewAt(x, y) ? FADE : 1);
     const smoky = (x, y) => G.smokyAt && G.smokyAt(x, y);
+    inSmoke = !!smoky(S.px, S.py);
     // behind smoke (the stage 3 play test): in each column, nothing past the nearest smoky square the crew sees is drawn
     const hidden = new Set();
     for (const l of [-3, -2, -1, 0, 1, 2, 3]) for (let d = 1; d <= MAXD; d++) {
@@ -7294,12 +7298,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
           }
           if (d >= 1) {
             const [bx, by] = G.rel(d - 1, l);
+            const q = [[sx(l - 0.5, d), top(d)], [sx(l + 0.5, d), top(d)], [sx(l + 0.5, d), bot(d)], [sx(l - 0.5, d), bot(d)]];
             if (seenOpen(bx, by) || (d === 1 && l === 0)) {
-              const q = [[sx(l - 0.5, d), top(d)], [sx(l + 0.5, d), top(d)], [sx(l + 0.5, d), bot(d)], [sx(l - 0.5, d), bot(d)]];
               const k = kFar(bx, by, d - 1);
               drawFace(c, q, k, d, x, y);
               if (G.burningAt(x, y)) drawFlames(q, k, (q[2][1] - q[1][1]) * 0.4);
               mark(q, { kind: "square", x, y });
+            } else {
+              // a wall whose face the crew can't see still hides what is behind it in the picture (v6 stage 6 queue, Roger's
+              // glitch.PNG): solid black at its front face, so squares further back that the grid lets the crew see (round a
+              // doorway's edge, say) don't show through where the wall stands. Taps there find nothing.
+              poly(q, "#000");
+              mark(q, null);
             }
           }
         } else if (sees(x, y)) {
@@ -7326,15 +7336,33 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         if (artOf(e) === "stripper") mark(rect(x - w * 0.62, floorY - h, x + w * 0.62, floorY), { kind: "enemy", id: e.id });
         else mark(rect(x - w * 0.55, floorY - h * 0.95, x + w * 0.55, floorY), { kind: "enemy", id: e.id });
       });
-      // smoke (version 6 stage 3): a smoky square the crew can see is a wall of haze at its near face; nothing shows past it.
-      // A burning square: fire at the bottom, haze above. Spray: falling water over its near face (the stage 3 play test).
+      // smoke (version 6 stage 3): a smoky square the crew can see is a block of haze; nothing shows past it. A burning square:
+      // fire at the bottom, haze above. Spray: falling water (the stage 3 play test). Each is drawn at the square's near face and,
+      // for a square off to one side, on the side facing the crew too (v6 stage 6 queue, Roger 29 Nov 2026), seen as a wall's side
+      // face is, across the open square beside it; not between two squares with the same, where the face is inside the haze.
       for (const l of [-3, 3, -2, 2, -1, 1, 0]) {
         const [x, y] = G.rel(d, l);
-        if (d === 0 || !seenOpen(x, y)) continue;
+        if (!seenOpen(x, y)) continue;
+        const rain = rainy(x, y), smoke = smoky(x, y);
+        if (!rain && !smoke) continue;
+        const k = kNear(x, y, d), warm = smoke && warmAt(x, y), fire = smoke && G.burningAt(x, y);
+        if (l !== 0) {
+          const [ix, iy] = G.rel(d, l < 0 ? l + 1 : l - 1), own = d === 0 && Math.abs(l) === 1;
+          if (own || seenOpen(ix, iy)) {
+            const X = l < 0 ? l + 0.5 : l - 0.5, zn = d === 0 ? zc : z1;
+            const near = [sx(X, zn), top(zn), bot(zn)], far = [sx(X, z2), top(z2), bot(z2)];
+            const q = l < 0
+              ? [[near[0], near[1]], [far[0], far[1]], [far[0], far[2]], [near[0], near[2]]]
+              : [[far[0], far[1]], [near[0], near[1]], [near[0], near[2]], [far[0], far[2]]];
+            if (rain && !(rainy(ix, iy) && !own)) drawRain(q, k, x, y);
+            if (smoke && !(smoky(ix, iy) && !own)) { drawSmoke(q, k, warm, fire, (far[2] - far[1]) * 0.42); mark(q, { kind: "square", x, y }); }
+          }
+        }
+        if (d === 0) continue;
         const q = [[sx(l - 0.5, z1), top(z1)], [sx(l + 0.5, z1), top(z1)], [sx(l + 0.5, z1), bot(z1)], [sx(l - 0.5, z1), bot(z1)]];
-        if (rainy(x, y)) drawRain(q, kNear(x, y, d), x, y);
-        if (!smoky(x, y)) continue;
-        drawSmoke(q, kNear(x, y, d), warmAt(x, y), G.burningAt(x, y));
+        if (rain) drawRain(q, k, x, y);
+        if (!smoke) continue;
+        drawSmoke(q, k, warm, fire);
         mark(q, { kind: "square", x, y });
       }
     }
