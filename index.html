@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 07:21">
+<meta name="build" content="2026-11-29 08:00">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -498,8 +498,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // Breakers (environment.md section 8): a section whose breaker is tripped is dark, its powered doors stick, constructs in it
   // move at most mendSpeed squares a turn and its cut growth doesn't regrow, and a cryo bay in it loses sleepers. (tune)
   breakers: { mendSpeed: 1 },
-  // Light, the fifth force (interactions.md section 10, the Light column): a flare lights its square and the open squares
-  // touching it for this many turns. (tune)
+  // Light, the fifth force (interactions.md section 10, the Light column): a flare lights the open squares within flareRadius
+  // (below) for this many turns. (tune)
   flareTurns: 20,
   // Version 6 stage 4's queue: a flare lights every square within flareRadius of where it burns (not through walls), and dazzles
   // constructs (and the front row, if the crew is there) within dazzleRadius. (tune)
@@ -1661,7 +1661,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     lookAdd: "A flare burns on the deck here: hard white light.",
     lookKnown: { codex: "flareLit", text: "It burns {turns} more turns." },
   },
-  // The squares touching a burning flare: lit by it, with no flare of their own drawn.
+  // The other open squares within rules.flareRadius of a burning flare: lit by it, with no flare of their own drawn.
   glow: {
     name: "Lit by a flare", turns: "flareTurns", light: "lit", sight: "clear",
     lookAdd: "Lit by a flare nearby.",
@@ -2203,9 +2203,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *                 putOut { leave }         the fire goes out (smoke lingers on it and the squares touching it); leave: a state left
  *                                          on an open square (water: Wet). What was burning can catch again
  *                 light { state, glow }    Light (the flare): the square, or a construct's square, is given the state (Flare-lit), and
- *                                          the open squares touching it the glow (lit, no flare of their own); off a solid thing it falls onto the square in front of it (on
- *                                          the crew's side) and lights there; constructs on the lit squares are dazzled (data/states.js
- *                                          "dazzled"); on the crew, the front row is dazzled too. Once per burst (log: the message)
+ *                                          the other open squares within rules.flareRadius the glow (lit, no flare of their own); off a solid thing it falls onto the square
+ *                                          in front of it (on the crew's side) and lights there; constructs within rules.dazzleRadius are
+ *                                          dazzled (data/states.js "dazzled"); on the crew, or within that radius, the front row too. Once per burst (log: the message)
  *   see, seen   an observation: the log line ({name}: what was hit), and the short form shown on an option once known
  *   nothing     true: a deliberate "nothing seen"
  *   codex       the codex entry the crew learns when it happens (below); rows without one are learned under their own id,
@@ -2345,8 +2345,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     },
     blastFlare: {
       title: "Throwing a flare",
-      text: "A flare lights every square within {flareRadius} of where it lands, diagonals too, but not past a wall or a shut door, for {flareTurns} turns, whether thrown or lit by hand. Constructs within 1 of it are dazzled, and so is the front row if the crew is that close.",
-      expect: "Lights radius {flareRadius}; dazzles within 1",
+      text: "A flare lights every square within {flareRadius} of where it lands, diagonals too, but not past a wall or a shut door, for {flareTurns} turns, whether thrown or lit by hand. Constructs within {dazzleRadius} of it are dazzled, and so is the front row if the crew is that close.",
+      expect: "Lights radius {flareRadius}; dazzles within {dazzleRadius}",
     },
     // Fire (version 6 stage 3)
     catches: {
@@ -2370,22 +2370,22 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     },
     flareLit: {
       title: "Light on the deck",
-      text: "A flare lights its square and the squares touching it for {flareTurns} turns: lit, whatever the power. Constructs standing there are dazzled: their next strike at disadvantage. Thrown, it's loud.",
-      expect: "Lit {flareTurns} turns; dazzles constructs there",
+      text: "A flare lights every square within {flareRadius} of it, diagonals too, but not past a wall or a shut door, for {flareTurns} turns: lit, whatever the power. Constructs within {dazzleRadius} of it are dazzled: their next strike at disadvantage. Thrown, it's loud.",
+      expect: "Lights radius {flareRadius}, {flareTurns} turns; dazzles within {dazzleRadius}",
     },
     flareFalls: {
       title: "Light on a wall",
-      text: "A flare can't light something solid: it falls onto the square in front of it and lights there, and the squares touching it, for {flareTurns} turns.",
+      text: "A flare can't light something solid: it falls onto the square in front of it and burns there, lighting every square within {flareRadius} for {flareTurns} turns.",
       expect: "Falls in front and lights there",
     },
     dazzleConstruct: {
       title: "Light on a construct",
-      text: "Dazzled: its next strike at disadvantage, as if harried. Its square and the squares touching it are lit for {flareTurns} turns, and any other construct there is dazzled too.",
+      text: "Dazzled: its next strike at disadvantage, as if harried. Every square within {flareRadius} of it is lit for {flareTurns} turns, and any other construct within {dazzleRadius} is dazzled too.",
       expect: "Dazzles it: next strike at disadvantage",
     },
     crewDazzle: {
       title: "Light on the crew",
-      text: "The front row is dazzled: their next attack at disadvantage. The crew's square and the squares touching it are lit for {flareTurns} turns, so constructs see you from 8.",
+      text: "The front row is dazzled (the back row if the front row is down): their next attack at disadvantage. Every square within {flareRadius} of the crew is lit for {flareTurns} turns, so constructs see you from 8.",
       expect: "Front row dazzled; lights you up",
     },
     frozenConstruct: {
