@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 08:02">
+<meta name="build" content="2026-11-29 08:46">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -261,6 +261,7 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .opt span { font-size: 11px; color: var(--dim); }
 .opt.on { border-color: var(--amber); }
 .opt .pc { color: var(--amber); font-weight: 600; }
+.opt .advtag { color: #f0e6da; background: #5a4a40; border-radius: 3px; padding: 0 4px; font-weight: 700; }
 .note { font-size: 11px; color: var(--dim); border-left: 2px solid var(--line); padding-left: 8px; line-height: 1.5; }
 .term { background: #071510; color: var(--screen); border: 1px solid #1d4a35; border-radius: 6px; padding: 12px; white-space: pre-wrap; line-height: 1.5; }
 #mapCanvas { width: 100%; aspect-ratio: 24 / 18; max-width: 100%; display: block; background: #07090c; border-radius: 6px; flex-shrink: 0; }
@@ -513,9 +514,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   //   fire.missChance: a miss with a Heat weapon (the cutter, a Welder's torch) puts Heat on a touching square that can catch,
   //   if there is one, on this or less on a D6. fire.smoke: the state a fire leaves on and round its square when it goes out
   //   (data/states.js). fire.sprinklerForce: the force sprinklers put on every square of their room (data/interactions.js).
-  fireTurns: 10,
+  //   fire.sprinklerState: the state sprinklers leave on every open square of their room, for sprayTurns (falling water you can
+  //   see; data/states.js "spray"; prototype-brief-v6.md section 14).
+  // fireTurns was 10; 30 from the stage 3 play test (Roger, 29 Nov 2026: fires ended too soon to notice the spread).
+  fireTurns: 30,
   smokeTurns: 3,
-  fire: { missChance: 1, smoke: "smoke", sprinklerForce: "water" },
+  sprayTurns: 10,
+  fire: { missChance: 1, smoke: "smoke", sprinklerForce: "water", sprinklerState: "spray" },
   // The first-person view's proportions (the page only; tune on the phone). Version 6 stage 3 built option 6 (zoom 0.9, strip 0.9,
   // horizon 0.35, tuned bands 0.75); it covered only about 58 degrees across, so turning on the spot never showed squares
   // diagonally ahead. Version 6 stage 4's queue (Roger, 28 Nov 2026, "Old, half" on view-wide-test.html): the old 90-degree view
@@ -1210,6 +1215,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * Validator report (node engine/validate.js fire-test, 28 Nov 2026): valid. 150 open squares, 3 encounters, 2 terminals, longest
  * loop 46 steps; walks from the start: junction box 21, lift 25. The clock is set by hand (40 sleepers, 1 lost every 15 turns).
  * Not gated by the simulator: it isn't part of a run.
+ * After the stage 3 play test (29 Nov 2026): a cut fuel line spills 3 steps, so the slick covers the fuel room's three eastern
+ * columns and the inner squares of both its doors; the way round it (the spine to the south corridor and the lift passage) stays
+ * dry (engine/test-fire.js). Sprinklers in the store leave a Spray for 10 turns. Layout unchanged.
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -1542,11 +1550,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       look: { title: "Insulated panels", text: "Wall panels faced with old grey polymer insulation, dry and flaking." },
       map: { fill: "#6c6a5c", key: "Insulation" },
     },
-    // A fuel line (the auxiliary generators' feed): cut, it spills a fuel slick onto the deck beside it.
+    // A fuel line (the auxiliary generators' feed): cut, it spills a fuel slick onto the deck beside it, up to 3 steps (2 until the
+    // stage 3 play test, Roger 29 Nov 2026).
     fuelPipe: {
       char: "F", solid: true, opaque: true, material: "steel", draw: "fuelPipe", actions: ["cut"],
       bump: "A fuel line.",
-      cut: { to: "fuelPipeCut", spill: { state: "fuel", reach: 2 }, codex: "fuelSpill", log: "{actor} cuts the fuel line. Fuel gushes out across the deck." },
+      cut: { to: "fuelPipeCut", spill: { state: "fuel", reach: 3 }, codex: "fuelSpill", log: "{actor} cuts the fuel line. Fuel gushes out across the deck." },
       look: { title: "Fuel line", text: "A yellow-banded pipe stencilled AUX GENERATOR FEED. It sweats a faint chemical smell." },
       lookKnown: { codex: "fuelSpill", text: "Cut, it spills a fuel slick onto the deck beside it." },
       map: { fill: "#b8a23a", key: "Fuel line" },
@@ -1678,7 +1687,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // itself and the squares touching it; lights its square. After its turns it burns out (Scorched, with smoke left behind, and a
   // crate's contents lost). Sprinklers in a powered room put it out the moment it starts (data/decks/ "sprinklers").
   burning: {
-    underfoot: "fire", name: "Burning", turns: "fireTurns", floor: "fire", burns: "burning", conducts: false, spreads: "heat", harm: [1, 3], smoke: "around", light: "lit",
+    underfoot: "fire", name: "Burning", turns: "fireTurns", floor: "fire", burns: "burning", conducts: false, spreads: "heat", harm: [1, 3], smoke: "around", light: "lit", lightAround: "lit",
     onEnd: "burnOut", becomes: "scorched", standing: [{ rule: "sprinklers" }],
     enter: "Fire! The crew runs through the flames.",
     look: { title: "Fire", text: "Flames and thick black smoke." },
@@ -1699,6 +1708,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     look: { title: "Fuel slick", text: "A rainbow sheen of spilled fuel across the plating. It reeks." },
     lookKnown: { codex: "fuelUp", text: "A flame or a spark sets it off: it goes up at once, loud." },
     map: { fill: "#5a5a1e", key: "Fuel slick" },
+  },
+  // Sprinkler spray (the stage 3 play test, Roger 29 Nov 2026): when sprinklers go off, every open square of their room has falling
+  // water for rules.sprayTurns. It cuts sight (nothing is seen more than 2 squares through it) but, unlike smoke, gives no attack
+  // penalty. The soaking itself is the Water force, as before (data/rules.js fire.sprinklerForce).
+  spray: {
+    underfoot: "spray", name: "Spray", turns: "sprayTurns", seeThrough: 2, rain: true,
+    lookAdd: "Sprinkler water pours down here: it's hard to see far through it.",
+    lookKnown: { codex: "sprinklers", text: "The spray stops in {turns} turns." },
   },
   // Smoke left when a fire goes out: blocks sight for a few turns.
   smoke: {
@@ -1728,7 +1745,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *               { tool: verb }: whoever carries a tool with that verb (data/weapons.js "tool"), if they're up; { any: true }: the first up, front row first
  *   rollLob     a throw lobbed over a construct rolls this instead (version 6 stage 4's queue: Average, rules.lobBonus)
  *   roll        { ch, skill } a 2D6 test; { weapon: true } uses the weapon's characteristic and skill plus the hold or move modifier;
- *               rollElse: the roll when the "else" actor does it ({ ch, flat } is the characteristic plus a flat modifier)
+ *               rollElse: the roll when the "else" actor does it ({ ch, flat } is the characteristic plus a flat modifier);
+ *               { ch, skill, flat }: both; { item: field }: the item's own roll (data/items.js "closeRoll"), rollUnknown for an unknown item
  *   target      fight: "enemyAhead", "huntersInRange" (range: a rules number; only those the crew can see), "crew" (each crew member),
  *               "otherCrew" (each of the other three), or left out
  *   perWeapon   fight: one option per weapon carried; weaponRequires: like requires, checked for each weapon
@@ -1778,7 +1796,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   woundedCrew, targetThere (the target is another crew member), enemyVisibleAhead, powered, unpowered (the bay's power),
  *   frontRow, hasItem, carries:<tool verb>, targetWounded, lampLow (the lamp isn't full); version 6 stage 3: crateHolds (the crate ahead
  *   holds something), sprinklerTerminal (the terminal ahead controls a room's sprinklers), sprinklersOn, sprinklersOff,
- *   sprinklersPowered (that room has power).
+ *   sprinklersPowered (that room has power); the stage 3 play test: aheadCatches (the square ahead would catch fire from the
+ *   row's force: a crate, insulation or a fuel slick for the cutter's Heat).
  *   A leading "!" means "not".
  */
 (function (root, part) {
@@ -1872,6 +1891,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       onSuccess: [{ effect: "log", text: "{actor} throws {itemA}." }, { effect: "applyForce", at: "burst" }, { effect: "learnItem" }, { effect: "learnThrow" }],
       onFail: [{ effect: "scatter" }, { effect: "log", text: "{actor} throws {itemA} and misses: it bursts {scatter}." }, { effect: "applyForce", at: "scatter" }, { effect: "learnItem" }, { effect: "learnThrow" }],
     },
+    // Close-up use on a construct in a fight (the stage 3 play test, Roger 29 Nov 2026): Spray, Set, Short, Light or Pour at a
+    // construct rolls the item's closeRoll (data/items.js); an unknown item rolls rollUnknown (as a throw, so the odds don't give
+    // it away). A miss wastes the charge. Reached only through the pack's spray and use ("tries" fightAtConstruct).
+    closeUse: {
+      force: "item", noise: "item", roll: { item: "closeRoll" }, rollUnknown: { ch: "agi", flat: "throwBonus" }, sighted: true, viaAlt: true,
+      cost: [{ effect: "useItem" }],
+      onSuccess: [{ effect: "practice" }, { effect: "log", text: "{actor} gets {itemA} onto the {target}." }, { effect: "applyForce", at: "try" }, { effect: "learnItem" }],
+      onFail: [{ effect: "log", text: "{actor} fumbles {itemA}: wasted." }],
+    },
     cut: {
       menu: "ahead", force: "tool", noise: "normal",
       requires: [{ cond: "feature:cut" }, { cond: "carries:cut" }, { cond: "frontRow", note: "Cut: front row only." }],
@@ -1920,7 +1948,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // ---------- The context button outside a fight. "@feature": the actions the feature ahead offers (data/features.js).
   // A step that is a list is a group: if more than one of its actions is possible, the page offers them as a choice.
   // "@states": the actions offered by states on the square ahead (data/states.js).
-  exploreOrder: ["engage", ["@feature", "@states"], "treat", "wait"],
+  // Light it (the stage 3 play test) joins the group, so facing a full crate the page offers Open the crate or Light it.
+  exploreOrder: ["engage", ["@feature", "@states", "lightIt"], "treat", "wait"],
   explore: {
     engage: {
       requires: [{ cond: "enemyVisibleAhead" }], uses: "fight",
@@ -2020,6 +2049,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       label: "Set off the {sprinklerRoom} sprinklers", who: "Soaks the room, fires out · loud, from the room",
       then: [{ effect: "sprinklers", set: "spray" }],
     },
+    // Light it (the stage 3 play test, Roger 29 Nov 2026): the cutter's carrier, from the front row, puts Heat on something
+    // flammable straight ahead (a crate, insulation, a fuel slick) to start a fire on purpose. No roll. Outside a fight only (the
+    // context button); in a fight, a miss with the cutter can already start one.
+    lightIt: {
+      actor: { tool: "cut" }, force: "tool", uses: "turn", noise: "normal",
+      requires: [{ cond: "actorUp" }, { cond: "frontRow" }, { cond: "aheadCatches" }],
+      label: "Light it", who: "{actor} sets the {featureName} alight with the cutter",
+      then: [{ effect: "log", text: "{actor} puts the cutter to the {featureName}." }, { effect: "applyForce", at: "ahead" }],
+    },
     // Charging the lamp at a powered junction box: rules.lamp junctionCharge a turn.
     chargeLamp: {
       uses: "turn", requires: [{ cond: "powered" }, { cond: "lampLow" }],
@@ -2050,17 +2088,19 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // item whatever happens, with no warning first.
   // In a fight (version 6 stage 2: "Use the pack…" on a crew card) every try is one crew member's action for the round.
   // front: targets only the front row can use in a fight (close up); the others work from either row. fightAs: in a fight, a try
-  // at a construct resolves as this fight row (a throw rolls Agility + rules.throwBonus, and a miss scatters).
+  // resolves as this fight row, whatever it is aimed at (a throw rolls Agility + rules.throwBonus, and a miss scatters).
+  // fightAtConstruct: in a fight, a try whose target is a construct resolves as this fight row (close-up use rolls the item's
+  // closeRoll; the stage 3 play test); at a square, underfoot or the crew it stays sure.
   // requires: as on the other rows (lampLow: the charge is offered only while the lamp isn't full).
   tries: {
     spray: {
-      perItem: "spray", targets: ["ahead", "underfoot", "crew"], front: ["ahead", "underfoot"], reach: "sprayRange", actor: { any: true }, force: "item", uses: "turn", noise: "item",
+      perItem: "spray", targets: ["ahead", "underfoot", "crew"], front: ["ahead", "underfoot"], fightAtConstruct: "closeUse", reach: "sprayRange", actor: { any: true }, force: "item", uses: "turn", noise: "item",
       label: "Spray {item} {at}", who: "{expect} · {chargesLeft}",
       cost: [{ effect: "useItem" }],
       then: [{ effect: "log", text: "{actor} sprays {itemA} {at}." }, { effect: "applyForce", at: "try" }, { effect: "learnItem" }],
     },
     use: {
-      perItem: "use", targets: ["ahead", "underfoot", "crew"], front: ["ahead", "underfoot"], reach: 1, actor: { any: true }, force: "item", uses: "turn", noise: "item",
+      perItem: "use", targets: ["ahead", "underfoot", "crew"], front: ["ahead", "underfoot"], fightAtConstruct: "closeUse", reach: 1, actor: { any: true }, force: "item", uses: "turn", noise: "item",
       label: "{useWord} {item} {at}", who: "{expect} · {chargesLeft}",
       cost: [{ effect: "useItem" }],
       then: [{ effect: "log", text: "{actor} uses {itemA} {at}." }, { effect: "applyForce", at: "try" }, { effect: "learnItem" }],
@@ -2111,6 +2151,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *             (rules.flareRadius) whether lit by hand or thrown
  *   throwCodex  the codex entry learned the first time a known one is thrown (data/interactions.js), explaining its radius
  *   noise     the noise using it makes (quiet, normal, loud; rules.noise): a throw that bursts is always loud
+ *   closeRoll the roll when it is used close up (spray, set, short, light, pour) on a construct in a fight (the stage 3 play test,
+ *             Roger 29 Nov 2026): { ch, skill, flat } (flat: a number or a data/rules.js name). Thermite and power cells:
+ *             Intellect + Engineering + 2 (Routine); the others: Agility + rules.throwBonus, as a throw. A miss wastes the charge.
+ *             At the floor, underfoot, the crew, or outside a fight: no roll. An unknown one rolls the fight row's rollUnknown
  *   name, plural, text   what the pack shows; idName: its name in the line when an unknown one is identified ("It's a flare!")
  * Unknown items (interactions.md section 7): a pack entry or a find with unknown: true shows a Watch label, not the item.
  *   Each run shuffles the labels across the kinds that can carry one (unknownKinds), so a label means something different
@@ -2128,24 +2172,29 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       text: "Dressings, a sealant gun and a stimulant. The medic uses one for each treatment.",
     },
     coolant: {
+      closeRoll: { ch: "agi", flat: "throwBonus" },
       template: "canister", radius: 1, throwCodex: "blastCoolant", name: "Coolant", plural: "Coolant", idName: "coolant", force: "cold", verbs: ["spray", "throw"], noise: "quiet", charges: 1,
       text: "A canister of cryo coolant from the vault's own lines. Spray it at what's ahead, or throw it.",
     },
     thermite: {
+      closeRoll: { ch: "int", skill: "engineering", flat: 2 },
       template: "canister", radius: 1, throwCodex: "blastThermite", name: "Thermite charge", plural: "Thermite charges", idName: "a thermite charge", force: "heat", verbs: ["use", "throw"], useWord: "Set", noise: "loud", charges: 2,
       text: "A cutting charge from a breaching kit. Set it against what's right ahead, or throw it. It burns white-hot, and loud.",
     },
     cell: {
+      closeRoll: { ch: "int", skill: "engineering", flat: 2 },
       template: "canister", radius: 1, throwCodex: "blastCell", name: "Power cell", plural: "Power cells", idName: "a power cell", force: "electricity", verbs: ["use", "throw", "charge"], useWord: "Short", noise: "normal", charges: 2,
       text: "A heavy-duty power cell. Short it across what's right ahead, throw it to burst, or use it to refill the lamp.",
     },
     // Light, the fifth force (version 6 stage 2; interactions.md section 10, the Light column). Light only, not Heat (Roger,
     // 28 Nov 2026): it starts no fires.
     flare: {
+      closeRoll: { ch: "agi", flat: "throwBonus" },
       template: "canister", radius: 2, throwCodex: "blastFlare", name: "Flare", plural: "Flares", idName: "a flare", force: "light", verbs: ["use", "throw"], useWord: "Light", noise: "normal", charges: 1,
       text: "A signal flare from an emergency locker. Strike it and set it down, or throw it: hard white light for 20 turns that dazzles whatever stands in it. Thrown, it's loud.",
     },
     water: {
+      closeRoll: { ch: "agi", flat: "throwBonus" },
       template: "canister", radius: 0, throwCodex: "blastWater", name: "Water bottle", plural: "Water bottles", idName: "a water bottle", force: "water", verbs: ["use", "throw"], useWord: "Pour", noise: "quiet", charges: 2,
       text: "A litre of clean water in a squeeze bottle. Pour it on what's right ahead, or throw it.",
     },
@@ -2366,7 +2415,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     fuelWashed: { title: "Water on a fuel slick", text: "It washes the slick away: just wet deck now.", expect: "Washes it off" },
     sprinklers: {
       title: "Sprinklers",
-      text: "In a room with sprinklers and power, the moment anything burns they burst on, loudly: the whole room is soaked and its fires go out, with everything wet means (terminals short, a live cut cable shocks the water). A terminal there can switch them off, or set them off on purpose. No power, no spray.",
+      text: "In a room with sprinklers and power, the moment anything burns they burst on, loudly: the whole room is soaked and its fires go out, with everything wet means (terminals short, a live cut cable shocks the water). The spray keeps falling for a while after: nothing is seen more than 2 squares through it. A terminal there can switch them off, or set them off on purpose. No power, no spray.",
       expect: "Soaks the room: fires out, loud",
     },
     flareLit: {
@@ -2523,10 +2572,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   treat: { notHurt: "not hurt", endOnly: "only Endurance lost: resting brings it back", down: "{name} is down", noOne: "The medic",
            noKits: "no medical kits left", cant: "can't be treated now" },
   // Fire (version 6 stage 3; interactions.md section 10, "Fire"): {name} the crew member, construct or square; {who} who missed.
+  // smokeTarget: the tag shown up front on an attack into or out of smoke (the stage 3 play test).
   fire: { burned: "{name} is burned: {dmg} damage.", enemyBurned: "The {name} burns: {dmg} damage.",
           miss: "{who}'s miss throws sparks onto the {name}.", out: "The fire in the {name} burns out.",
           crateLost: "The crate burns out. Whatever was in it is gone.",
-          sprinklers: "Sprinklers burst on in the {room}: water everywhere.", smokeTarget: "in smoke: disadvantage",
+          sprinklers: "Sprinklers burst on in the {room}: water everywhere.", smokeTarget: "Smoke: disadvantage",
           crate: "The crate holds: {items}. Into the pack." },
   // Throwing (version 6 stage 4's queue): the radius on a throw's option, the warning when the crew is in the blast, a lob, a
   // range the crew can't see into, and where a missed throw bursts ({name}: what it was thrown at).
@@ -2862,6 +2912,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * gives light (a flare: data/states.js "light") makes its square at least that level, whatever else; then the party lamp
  * (S.lamp; rules.lamp) makes the squares straight ahead one level brighter, and while it is on constructs see the crew from the
  * lit distance whatever the light.
+ *
+ * After the stage 3 play test (29 Nov 2026): a state can light the squares touching it ("lightAround": a fire), and a state can
+ * veil sight ("seeThrough": sprinkler spray; nothing is seen through more veiled squares than it allows; veiled).
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -3002,15 +3055,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function harmAt(x, y) { for (const s of statesAt(x, y)) if (ST[s].harm) return ST[s].harm; return null; }
   // Smoke: a square is smoky if a state on it smokes ("here" or "around"), or a touching one smokes "around". Worked out once
   // each time the squares change (K.rev), as sight asks it often.
-  let smokeRev = -1, smokeOf = null, smokeSet = new Set();
+  // The same pass collects the light a state gives the squares touching it ("lightAround": a fire), and the veils (seeThrough).
+  let smokeRev = -1, smokeOf = null, smokeSet = new Set(), glowOf = new Map(), veilOf = new Map();
   function smokeMap() {
     if (smokeRev === K.rev && smokeOf === S) return smokeSet;
-    smokeRev = K.rev; smokeOf = S; smokeSet = new Set();
+    smokeRev = K.rev; smokeOf = S; smokeSet = new Set(); glowOf = new Map(); veilOf = new Map();
     for (let y = 0; y < S.cells.length; y++) for (let x = 0; x < S.cells[y].length; x++) {
       const c = S.cells[y][x];
       if (!c.st) continue;
       for (const s of Object.keys(c.st)) {
-        const v = ST[s].smoke;
+        const row = ST[s], v = row.smoke;
+        if (row.lightAround) for (const [a, b] of around(x, y)) { const k = key(a, b); glowOf.set(k, glowOf.has(k) ? brighter(glowOf.get(k), row.lightAround) : row.lightAround); }
+        if (row.seeThrough !== undefined) { const k = key(x, y); veilOf.set(k, veilOf.has(k) ? Math.min(veilOf.get(k), row.seeThrough) : row.seeThrough); }
         if (!v) continue;
         smokeSet.add(key(x, y));
         if (v === "around") for (const [a, b] of around(x, y)) smokeSet.add(key(a, b));
@@ -3018,6 +3074,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     }
     return smokeSet;
   }
+  // The light given to a square by a state on a square touching it (a fire's "lightAround"), or null.
+  const glowAt = (x, y) => { smokeMap(); return glowOf.size ? glowOf.get(key(x, y)) || null : null; };
+  // Veils (data/states.js "seeThrough": sprinkler spray). Looking along a line of squares, from the looker's own square to just
+  // before the one looked at: it is seen only if no more veiled squares lie on it than the thinnest of their seeThrough values.
+  function veiled(squares) {
+    smokeMap();
+    if (!veilOf.size) return false;
+    let n = 0, lim = Infinity;
+    for (const [x, y] of squares) { const k = key(x, y); if (veilOf.has(k)) { n++; lim = Math.min(lim, veilOf.get(k)); } }
+    return n > lim;
+  }
+  const veilAt = (x, y) => { smokeMap(); return veilOf.size ? (veilOf.has(key(x, y)) ? veilOf.get(key(x, y)) : null) : null; };
   const smokyAt = (x, y) => { const m = smokeMap(); return m.size > 0 && m.has(key(x, y)); };
   const turnsLeft = (x, y, s) => (hasState(x, y, s) ? sq(x, y).st[s] : null);
   function removeState(x, y, s) {
@@ -3099,13 +3167,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return 0;
   }
   // The light on a square: "lit", "dim" or "dark". Its section's circuit (lights out or cut off by a breaker: dark), darkened by the
-  // states on it; then a light source on it (a flare) makes it at least that level; then the lamp, one level brighter.
+  // states on it; then a light source on it (a flare), or beside it (a fire's lightAround), makes it at least that level; then the
+  // lamp, one level brighter.
   function lightAt(x, y) {
     if (!lightOn()) return "lit";
     const id = sectionAt(x, y), Sec = id && (K.deck().sections || {})[id];
     let lv = !Sec ? "lit" : Sec.lights === "out" || sectionCut(id) ? "dark" : circuitPowered(Sec.circuit) ? "lit" : "dim";
     for (const v of propsAt(x, y, "sight")) if (v !== "clear") lv = darker(lv, v);
     for (const v of propsAt(x, y, "light")) lv = brighter(lv, v);
+    const g = glowAt(x, y); if (g) lv = brighter(lv, g);
     for (let b = lampBoost(x, y); b > 0; b--) lv = oneBrighter(lv);
     return lv;
   }
@@ -3129,6 +3199,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
   // The squares the crew can see in the first-person view. Smoke (version 6 stage 3): a smoky square is seen (as smoke) but
   // nothing beyond it is; standing in smoke, the crew sees only the squares right next to it.
+  // The squares straight ahead from the crew's own square up to (not including) d ahead: the line a look d ahead passes through.
+  const line = d => { const out = []; for (let k = 0; k < d; k++) out.push(rel(k, 0)); return out; };
   function computeVisible() {
     const vis = new Set(), sm = smokeMap(), smoke = sm.size > 0, inSmoke = smoke && sm.has(key(S.px, S.py));
     const blocks = (x, y) => opaqueAt(x, y) || (smoke && sm.has(key(x, y)));
@@ -3141,6 +3213,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         const [x, y] = rel(d, l);
         if (d > viewAt(x, y)) continue;                    // too far to make out in this light
         if (inSmoke && d + Math.abs(l) > 1) continue;      // in smoke: only what's right next to the crew
+        if (d > 0 && veiled(line(d))) continue;             // too much spray between (data/states.js "seeThrough")
         vis.add(key(x, y));
       }
     }
@@ -3154,8 +3227,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const [x, y] = rel(d, 0);
       if (opaqueAt(x, y)) return null;
       const e = enemyAt(x, y), smoky = smokyAt(x, y);
-      // one too far to make out in this light can't be targeted; in smoke, or further into it or behind it, neither
-      if (e) return d <= viewAt(x, y) && (d === 1 || (!smoky && !inSmoke)) ? { e, d } : null;
+      // one too far to make out in this light can't be targeted; in smoke, or further into it or behind it, neither; nor one
+      // behind too much spray
+      if (e) return d <= viewAt(x, y) && (d === 1 || (!smoky && !inSmoke)) && !veiled(line(d)) ? { e, d } : null;
       if (smoky || inSmoke) return null;
     }
     return null;
@@ -3194,22 +3268,25 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const distMap = () => distFrom(S.px, S.py);
   const manhattan = e => Math.abs(e.x - S.px) + Math.abs(e.y - S.py);
   // Straight line of sight between two squares; walls and shut doors block it. Smoke too (version 6 stage 3): nothing is seen
-  // through a smoky square, and a square in smoke sees and is seen only right next to it.
+  // through a smoky square, and a square in smoke sees and is seen only right next to it. Spray (the stage 3 play test): no more
+  // veiled squares between than they allow (veiled).
   function los(x0, y0, x1, y1) {
     const sm = smokeMap(), smoke = sm.size > 0;
     if (smoke && Math.abs(x1 - x0) + Math.abs(y1 - y0) > 1 && (sm.has(key(x0, y0)) || sm.has(key(x1, y1)))) return false;
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 4;
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 4, passed = new Map([[key(x0, y0), [x0, y0]]]);
     for (let i = 1; i < n; i++) {
       const t = i / n, x = Math.floor(x0 + 0.5 + (x1 - x0) * t), y = Math.floor(y0 + 0.5 + (y1 - y0) * t);
       if ((x === x0 && y === y0) || (x === x1 && y === y1)) continue;
       if (opaqueAt(x, y) || (smoke && sm.has(key(x, y)))) return false;
+      passed.set(key(x, y), [x, y]);
     }
-    return true;
+    // spray (data/states.js "seeThrough"): the looker's square and those between, not the one looked at
+    return !veiled([...passed.values()]);
   }
 
   return { key, cellsFromMap, cell, feature, fid, featureAt, solidAt, opaqueAt, hasAction, actionsAt, stuckAt, setFeature,
     sectionCut, sectionCutAt, sectionLive, sectionLiveAt, wiredSectionAt, deadAt, lampOn, lampBoost,
-    catcherAt, catchesAt, burningAt, harmAt, smokyAt, around, radiusSquares,
+    catcherAt, catchesAt, burningAt, harmAt, smokyAt, glowAt, veilAt, veiled, around, radiusSquares,
     statesAt, hasState, addState, removeState, endState, timerEnds, turnsLeft, tickStates, propsAt, conductsAt, footingAt, slideFrom, getPos, setPos, rel, computeVisible, look, enemyAhead,
     lightOn, sectionAt, circuitPowered, lightAt, viewAt, seenFrom, attackAdvAt, relDir, distFrom, distAvoiding, distMap, manhattan, los };
 });
@@ -4230,7 +4307,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
   // ---------- Sprinklers (data/decks/ "sprinklers": by room, with the terminal that controls them; S.sprinklers: room → "off")
   // A room's sprinklers spray when they're on and the room has power: the room is soaked (Water on every square in it, and on the
-  // fixtures round its edge, through the table, with no pooling outside it), its fires go out. Loud, from the room.
+  // fixtures round its edge, through the table, with no pooling outside it), its fires go out, and its open floor is left with
+  // falling spray (rules.fire.sprinklerState) that cuts sight. Loud, from the room.
   // The room whose sprinklers a terminal on this square controls (data/decks/ "sprinklers"), or null.
   function sprinklerRoomOf(x, y) { const SP = deck().sprinklers || {}, k = key(x, y); return Object.keys(SP).find(id => SP[id] && SP[id].terminal === k) || null; }
   const sprinklersOn = id => !(S.sprinklers && S.sprinklers[id] === "off");
@@ -4252,6 +4330,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       if (!Layout.inRoom(D, id, x, y) && !solidAt(x, y)) continue;      // the edge: its fixtures, not the floor beyond
       applyForce(R.fire.sprinklerForce, { kind: "square", x, y }, { world: true, release: true, noPool: true, quiet: true });
     }
+    // the spray keeps falling on the room's open floor (data/rules.js fire.sprinklerState; the stage 3 play test)
+    if (R.fire.sprinklerState) for (const [x, y] of inside) if (!solidAt(x, y)) addState(x, y, R.fire.sprinklerState);
     learn("sprinklers", "tried"); used("sprinklers");
     // loud, from the middle of the room (its open square nearest the centre)
     const open = inside.filter(([x, y]) => !solidAt(x, y)), mx = open.reduce((a, q) => a + q[0], 0) / open.length, my = open.reduce((a, q) => a + q[1], 0) / open.length;
@@ -4561,6 +4641,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "targetThere": return !!t && S.crew.indexOf(t) >= 0 && t !== ctx.m;
       // fire (version 6 stage 3): the crate ahead holds something; the terminal ahead controls a room's sprinklers, and their state
       case "crateHolds": { const [x, y] = ahead(); return !!featureAt(x, y).holds && !!(S.crates || {})[key(x, y)]; }
+      // the stage 3 play test (Light it): the square ahead would catch from the row's force (the actor's tool: the cutter's Heat)
+      case "aheadCatches": { const [x, y] = ahead(), f = ctx.row ? forceOf(ctx.row, ctx) : null; return !!f && K.catchesAt(x, y, f); }
       case "sprinklerTerminal": return !!sprinklerRoomAhead();
       case "sprinklersOn": { const r = sprinklerRoomAhead(); return !!r && K.sprinklersOn(r); }
       case "sprinklersOff": { const r = sprinklerRoomAhead(); return !!r && !K.sprinklersOn(r); }
@@ -4672,8 +4754,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // adv: a row that needs sight of its target (data/actions.js "sighted") at a construct standing in the dark rolls at
   // disadvantage (data/rules.js "light"; three dice, keep the lowest two).
   function rollOf(row, ctx) {
-    const r = (ctx.usesElse && row.rollElse) ? row.rollElse : (ctx.lob && row.rollLob) ? row.rollLob : row.roll;
+    let r = (ctx.usesElse && row.rollElse) ? row.rollElse : (ctx.lob && row.rollLob) ? row.rollLob : row.roll;
     if (!r) return null;
+    // the item's own roll (data/items.js "closeRoll"; the stage 3 play test); an unknown item rolls the row's rollUnknown
+    if (r.item) r = (ctx.item !== undefined && S.pack[ctx.item] && !isUnknown(ctx.item) && ITEMS.types[S.pack[ctx.item].item][r.item]) || row.rollUnknown;
     const t = ctx.t, dark = row.sighted && t && S.enemies.indexOf(t) >= 0 ? attackAdvAt(t.x, t.y) : 0;
     // a crew member dazzled by a flare (data/interactions.js "lightCrew"): their next sighted roll is at disadvantage
     const adv = row.sighted && dazzledNow(ctx.m) ? Math.min(dark, -1) : dark;
@@ -4681,16 +4765,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     // a characteristic plus a flat modifier: Strength and Agility as they are now (wounds count), the others as they are
     if (r.flat !== undefined) {
       const v = (r.ch === "str" || r.ch === "agi" || r.ch === "end") ? ctx.m.cur[r.ch] : ctx.m.base[r.ch];
-      return { mod: dm(v) + (typeof r.flat === "string" ? R[r.flat] : r.flat), skill: null, adv };
+      const base = r.skill ? modFor(ctx.m, r.ch, r.skill) : dm(v);           // with a skill: as modFor (thermite: Int + Engineering)
+      return { mod: base + (typeof r.flat === "string" ? R[r.flat] : r.flat), skill: r.skill || null, adv };
     }
     return { mod: modFor(ctx.m, r.ch, r.skill), skill: r.skill, adv };
   }
   const dazzledNow = m => !!m && !!m.dazzled && m.dazzled >= S.turn;
-  // Why a roll is at disadvantage, in words for the option: dazzled, smoke (version 6 stage 3), or the dark.
-  function advWord(m, t) {
-    if (dazzledNow(m)) return TEXT.light.dazzled;
-    if (K.smokyAt(S.px, S.py) || (t && S.enemies.indexOf(t) >= 0 && K.smokyAt(t.x, t.y))) return TEXT.fire.smokeTarget;
-    return TEXT.light.darkTarget;
+  // Why a roll is at disadvantage, for the option. Smoke (version 6 stage 3) is a tag shown up front ("Smoke: disadvantage"; the
+  // stage 3 play test, 29 Nov 2026); dazzled or the dark are words in the small print. { tag, word }: either may be empty.
+  function advWhy(m, t, roll) {
+    if (!roll || !(roll.adv < 0)) return { tag: "", word: "" };
+    const smoke = K.smokyAt(S.px, S.py) || (!!t && S.enemies.indexOf(t) >= 0 && K.smokyAt(t.x, t.y));
+    return { tag: smoke ? TEXT.fire.smokeTarget : "", word: dazzledNow(m) ? TEXT.light.dazzled : smoke ? "" : TEXT.light.darkTarget };
   }
   // For tools and tests: the modifier the Engineer (or whoever stands in) would roll.
   function attackMods(m, w) { return rollOf(FIGHT.attack, { m, w }).mod; }
@@ -4877,9 +4963,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         let rid = id, row = row0;
         if (row.offerAs && holds(row.offerAs.when, c)) { rid = row.offerAs.use; row = FIGHT[rid]; c.row = row; }
         if (!(row.perTarget || []).every(cond => holds(cond, c))) continue;
-        const roll = rollOf(row, c);
-        const dark = roll && roll.adv < 0 ? " · " + advWord(m, c.t) : "";
-        out.push({ act: actOf(rid, c), title: fill(row.title, c), sub: fill(row.sub, c) + dark + noiseTag(noiseOf(row, c)), p: roll ? chance(roll.mod, roll.adv || 0) : null, noise: noiseOf(row, c) });
+        const roll = rollOf(row, c), why = advWhy(m, c.t, roll);
+        const o = { act: actOf(rid, c), title: fill(row.title, c), sub: fill(row.sub, c) + (why.word ? " · " + why.word : "") + noiseTag(noiseOf(row, c)), p: roll ? chance(roll.mod, roll.adv || 0) : null, noise: noiseOf(row, c) };
+        if (why.tag) o.tag = why.tag;
+        out.push(o);
       }
     }
     // The pack (version 6 stage 2): every try is one crew member's action, offered together under "Use the pack…" (pack: true).
@@ -4903,16 +4990,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
           if (!passes(row.requires, ctx)) continue;
           ctx.tgt = tryTarget(row, at, true, range);
           if (!ctx.tgt) continue;
-          let sub = fill(row.who, ctx) + noiseTag(noiseOf(row, ctx)), p = null;
+          let sub = fill(row.who, ctx) + noiseTag(noiseOf(row, ctx)), p = null, tag = "";
           // every throw in a fight rolls (Agility: Routine, or Average for a lob over a construct), whatever it is aimed at
-          if (row.fightAs) {
-            const F = FIGHT[row.fightAs], c2 = Object.assign({}, ctx, { t: ctx.tgt.kind === "enemy" ? ctx.tgt.e : null, row: F, lob: !!ctx.tgt.lob }), roll = rollOf(F, c2);
-            if (roll) { p = chance(roll.mod, roll.adv || 0); if (roll.adv < 0) sub += " · " + advWord(m, c2.t); }
+          const fa = row.fightAs || (row.fightAtConstruct && ctx.tgt.kind === "enemy" ? row.fightAtConstruct : null);
+          if (fa) {
+            const F = FIGHT[fa], c2 = Object.assign({}, ctx, { t: ctx.tgt.kind === "enemy" ? ctx.tgt.e : null, row: F, lob: !!ctx.tgt.lob }), roll = rollOf(F, c2);
+            if (roll) { p = chance(roll.mod, roll.adv || 0); const why = advWhy(m, c2.t, roll); if (why.word) sub += " · " + why.word; tag = why.tag; }
           }
           const act = { type: "try", kind: id, at, item };
           if (range !== undefined) act.range = range;
           if (ctx.tgt.kind === "enemy") act.target = ctx.tgt.e.id;
-          out.push({ act, pack: true, title: fill(row.label, ctx).replace(/\s+$/, ""), sub, p, noise: noiseOf(row, ctx),
+          out.push({ act, pack: true, title: fill(row.label, ctx).replace(/\s+$/, ""), sub, p, noise: noiseOf(row, ctx), tag: tag || undefined,
             range, isDefault: range === dflt, rangeText: range !== undefined ? rangeText(ctx.tgt, range) : null,
             crewIn: range !== undefined && !isUnknown(item) && crewInBlast(ctx.tgt, radiusOf(item)), lob: !!ctx.tgt.lob });
         }
@@ -5013,6 +5101,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     // every throw in a fight rolls (version 6 stage 4's queue): Routine, or Average lobbed over a construct; a miss scatters. It
     // lands on whatever is really there, unseen or not.
     if (row0.fightAs) { row = FIGHT[row0.fightAs]; ctx.t = ctx.tgt.kind === "enemy" ? ctx.tgt.e : null; ctx.lob = !!ctx.tgt.lob; ctx.row = row; }
+    // close-up use on a construct (the stage 3 play test): rolls the item's closeRoll; a miss wastes the charge
+    else if (row0.fightAtConstruct && ctx.tgt.kind === "enemy") { row = FIGHT[row0.fightAtConstruct]; ctx.t = ctx.tgt.e; ctx.row = row; }
     await runEffects(row.cost, ctx);
     const outcome = rollAndChoose(row, ctx);
     if (row.sighted) useDazzle(m);
@@ -6141,7 +6231,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       "describeSquare", "describeEnemy", "whereText", "terminalScreen",
       "deckTurn", "turnsToLoss", "powerTry", "restorePower", "restPlan", "restRun", "shortOfEnd",
       "initMod", "actionPlace", "packOptions", "tryTarget", "lastPackOption", "bayFed", "baySection", "breakerSection", "breakerSectionId", "toggleLamp", "swapPlaces",
-      "lampOn", "lampBoost", "sectionCut", "sectionLive", "stuckAt", "actionsAt", "strikeAdv", "settle", "deadAt", "wiredSectionAt", "catchesAt", "catcherAt", "burningAt", "harmAt", "smokyAt", "fireTurn", "spray", "sprinklersOn", "roomPowered", "missForce", "around", "radiusSquares", "blastTargets", "blastSquares", "throwRanges", "defaultRange", "throwLanding", "crewInBlast", "radiusOf",
+      "lampOn", "lampBoost", "sectionCut", "sectionLive", "stuckAt", "actionsAt", "strikeAdv", "settle", "deadAt", "wiredSectionAt", "catchesAt", "catcherAt", "burningAt", "harmAt", "smokyAt", "glowAt", "veilAt", "veiled", "fireTurn", "spray", "sprinklersOn", "roomPowered", "missForce", "around", "radiusSquares", "blastTargets", "blastSquares", "throwRanges", "defaultRange", "throwLanding", "crewInBlast", "radiusOf",
       "practice", "isReady", "readySkills", "marksNeeded", "canStepUp", "skillLevel", "liftOffers", "enterLift", "liftPick", "liftDone", "rankUp", "arrive"];
     for (const n of API) { if (typeof K[n] !== "function") throw new Error("engine: no function " + n); G[n] = K[n]; }
     // Exposed for tests and tools.
@@ -6169,7 +6259,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // the corridor, in true perspective. Tuned bands are still here for a rules.view
   // with a ratio (version 6 stage 3's option 6): the distance used for drawing (ze) is then looked up, not the true one, so each
   // square ahead takes a set share of the floor the one before took.
-  // Floors, walls, constructs, finds, the lamp's beam, flares, fire and smoke are all drawn through it, so they line up.
+  // Floors, walls, constructs, finds, the lamp's beam, flares, fire, smoke and spray are all drawn through it, so they line up.
   let NEAR = 0.5;       // the nearest side walls start this far in front of the crew
   let G, S;             // refreshed at the start of each render
   const cv = document.getElementById("view"), ctx = cv.getContext("2d");
@@ -6424,10 +6514,28 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     }
     ctx.restore();
   }
-  // Smoke: a grey haze filling the square, seen from its near face; warm when there is fire in it or beside it.
-  function drawSmoke(q, k, warm) {
-    poly(q, warm ? `rgba(96,70,56,${0.78})` : `rgba(78,80,84,${0.82})`);
-    for (let i = 0; i < 4; i++) poly(ell(q, 0.2 + i * 0.22, 0.35 + (i % 2) * 0.25, 0.18, 0.14), `rgba(120,120,124,${0.25 * Math.max(0.4, k)})`);
+  // Smoke: a dense haze wall at the square's near face, with nothing drawn behind it (the stage 3 play test, Roger 29 Nov 2026:
+  // the view matches the rule that sight stops there); warm when there is fire in it or beside it. A burning square is one with
+  // its smoke: fire along the bottom, dense haze above it.
+  function drawSmoke(q, k, warm, fire) {
+    const kk = Math.max(0.45, k), top0 = Math.min(q[0][1], q[1][1]), bot0 = Math.max(q[2][1], q[3][1]);
+    const c = warm ? [86, 64, 52] : [70, 72, 76], g = ctx.createLinearGradient(0, top0, 0, bot0);
+    g.addColorStop(0, rgb(c, kk * 0.95)); g.addColorStop(1, fire ? rgb([120, 62, 34], kk) : rgb(c, kk * 0.8));
+    poly(q, g);
+    for (let i = 0; i < 5; i++) poly(ell(q, 0.12 + i * 0.19, 0.22 + (i % 2) * 0.22, 0.16, 0.12), `rgba(128,124,122,${0.3 * kk})`);
+    // the flames go on top of everything, the haze of standing in smoke included (drawn by render, from flamesLater)
+    if (fire) flamesLater.push([sub(q, 0, 1, 0.55, 1), k, (bot0 - top0) * 0.42]);
+  }
+  let flamesLater = [];
+  // Sprinkler spray (the stage 3 play test; data/states.js "rain"): falling water over the square's near face. It cuts sight, but
+  // isn't a wall: what is beyond (as far as the engine lets the crew see) is still drawn, behind the streaks.
+  function drawRain(q, k, x, y) {
+    poly(q, `rgba(120,170,210,${0.12 + 0.08 * k})`);
+    const n = 14, t = S.turn || 0;
+    for (let i = 0; i < n; i++) {
+      const h = ((x * 7 + y * 13 + i * 5 + t * 3) % 11) / 11, s0 = (i + 0.5) / n + (h - 0.5) * 0.04;
+      seg(q, s0, h * 0.5, s0 - 0.02, h * 0.5 + 0.35, `rgba(190,220,240,${0.35 + 0.3 * k})`, 1);
+    }
   }
   const FLOORS = { water: (q, k) => drawWater(q, k), ice: (q, k) => drawIce(q, k), scar: (q, k) => drawScar(q, k), frost: (q, k) => drawFrost(q, k),
     flare: (q, k) => drawFlare(q, k), fuel: (q, k) => drawFuel(q, k), scorch: (q, k) => drawScorch(q, k), fire: (q, k) => drawFlames(q, k) };
@@ -6524,7 +6632,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
   App.render = function render() {
     G = App.G; S = G.S;
-    regions = [];
+    regions = []; flamesLater = [];
     const MAXD = G.data.rules.viewDepth, R = G.data.rules;
     const dpr = window.devicePixelRatio || 1;
     W = cv.clientWidth; H = cv.clientHeight;
@@ -6544,9 +6652,19 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     // an open square's brightness at its near and far edges
     const kNear = (x, y, d) => dist(d) * shade(x, y);
     const kFar = (x, y, d) => dist(d + 0.6) * shade(x, y) * (d > 0 && d >= G.viewAt(x, y) ? FADE : 1);
-    const seenOpen = (x, y) => vis.has(G.key(x, y)) && !G.featureAt(x, y).opaque;
     const smoky = (x, y) => G.smokyAt && G.smokyAt(x, y);
-    const warmAt = (x, y) => G.burningAt(x, y) || G.DIRS.some(([dx, dy]) => G.burningAt(x + dx, y + dy));
+    // behind smoke (the stage 3 play test): in each column, nothing past the nearest smoky square the crew sees is drawn
+    const hidden = new Set();
+    for (const l of [-3, -2, -1, 0, 1, 2, 3]) for (let d = 1; d <= MAXD; d++) {
+      const [x, y] = G.rel(d, l);
+      if (!vis.has(G.key(x, y)) || G.featureAt(x, y).opaque || !smoky(x, y)) continue;
+      for (let d2 = d + 1; d2 <= MAXD + 1; d2++) { const [a, b] = G.rel(d2, l); hidden.add(G.key(a, b)); }
+      break;
+    }
+    const sees = (x, y) => vis.has(G.key(x, y)) && !hidden.has(G.key(x, y));
+    const seenOpen = (x, y) => sees(x, y) && !G.featureAt(x, y).opaque;
+    const rainy = (x, y) => G.statesAt(x, y).some(st => G.data.states[st].rain);
+    const warmAt = (x, y) => G.burningAt(x, y) || G.around(x, y).some(([a, b]) => G.burningAt(a, b));
     const floorQ = (l, z1, z2) => [[sx(l - 0.5, z2), bot(z2)], [sx(l + 0.5, z2), bot(z2)], [sx(l + 0.5, z1), bot(z1)], [sx(l - 0.5, z1), bot(z1)]];
     const ceilQ = (l, z1, z2) => [[sx(l - 0.5, z1), top(z1)], [sx(l + 0.5, z1), top(z1)], [sx(l + 0.5, z2), top(z2)], [sx(l - 0.5, z2), top(z2)]];
     // a quad filled with a colour fading from k1 at its near edge to k2 at its far edge (y1 near, y2 far)
@@ -6606,7 +6724,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
               mark(q, { kind: "square", x, y });
             }
           }
-        } else if (vis.has(G.key(x, y))) {
+        } else if (sees(x, y)) {
           if (c === "doorway" && d >= 1) {
             const q = [[sx(l - 0.5, d), top(d)], [sx(l + 0.5, d), top(d)], [sx(l + 0.5, d), bot(d)], [sx(l - 0.5, d), bot(d)]];
             drawFrame(q, kNear(x, y, d));
@@ -6630,16 +6748,24 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         if (artOf(e) === "stripper") mark(rect(x - w * 0.62, floorY - h, x + w * 0.62, floorY), { kind: "enemy", id: e.id });
         else mark(rect(x - w * 0.55, floorY - h * 0.95, x + w * 0.55, floorY), { kind: "enemy", id: e.id });
       });
-      // smoke (version 6 stage 3): a smoky square the crew can see is a wall of haze at its near face; nothing shows past it
-      for (const l of [-2, 2, -1, 1, 0]) {
+      // smoke (version 6 stage 3): a smoky square the crew can see is a wall of haze at its near face; nothing shows past it.
+      // A burning square: fire at the bottom, haze above. Spray: falling water over its near face (the stage 3 play test).
+      for (const l of [-3, 3, -2, 2, -1, 1, 0]) {
         const [x, y] = G.rel(d, l);
-        if (d === 0 || !seenOpen(x, y) || !smoky(x, y)) continue;
+        if (d === 0 || !seenOpen(x, y)) continue;
         const q = [[sx(l - 0.5, z1), top(z1)], [sx(l + 0.5, z1), top(z1)], [sx(l + 0.5, z1), bot(z1)], [sx(l - 0.5, z1), bot(z1)]];
-        drawSmoke(q, kNear(x, y, d), warmAt(x, y));
+        if (rainy(x, y)) drawRain(q, kNear(x, y, d), x, y);
+        if (!smoky(x, y)) continue;
+        drawSmoke(q, kNear(x, y, d), warmAt(x, y), G.burningAt(x, y));
+        mark(q, { kind: "square", x, y });
       }
     }
     // standing in smoke: a haze over everything
-    if (smoky(S.px, S.py)) { ctx.fillStyle = warmAt(S.px, S.py) ? "rgba(96,70,56,.55)" : "rgba(78,80,84,.55)"; ctx.fillRect(0, 0, W, H); }
+    if (smoky(S.px, S.py)) { ctx.fillStyle = warmAt(S.px, S.py) ? "rgba(96,70,56,.6)" : "rgba(78,80,84,.6)"; ctx.fillRect(0, 0, W, H); }
+    flamesLater.forEach(f => drawFlames(f[0], f[1], f[2]));
+    // standing in fire: flames along the bottom of the view; standing in spray: falling water over everything
+    if (G.burningAt(S.px, S.py)) drawFlames([[0, H * 0.7], [W, H * 0.7], [W, H], [0, H]], 1, H * 0.3);
+    if (rainy(S.px, S.py)) drawRain([[0, 0], [W, 0], [W, H], [0, H]], 0.8, S.px, S.py);
     // the lamp's beam (version 6 stage 2): a faint warm wash over the floor of the squares it lights
     if (G.lampOn && G.lampOn()) {
       let reach = 0;
@@ -7412,7 +7538,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       row.insertAdjacentHTML("beforeend", `<span class="rlabel">${T.otherRanges}</span>`);
       others.forEach(x => {
         const b = document.createElement("button"); b.type = "button"; b.className = "rng" + (x.crewIn ? " danger" : "");
-        const bits = [x.p !== null && x.p !== undefined ? App.G.pct(x.p) : "", x.lob ? T.lobShort : "", x.crewIn ? T.crewInShort : ""].filter(Boolean).join(" · ");
+        const bits = [x.tag || "", x.p !== null && x.p !== undefined ? App.G.pct(x.p) : "", x.lob ? T.lobShort : "", x.crewIn ? T.crewInShort : ""].filter(Boolean).join(" · ");
         b.innerHTML = "<b></b><span></span>"; b.querySelector("b").textContent = x.rangeText; b.querySelector("span").textContent = bits;
         b.addEventListener("click", () => pick(x));
         row.appendChild(b);
@@ -7424,7 +7550,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function plan(i, o) { App.G.setPlan(i, o.act); hide(); App.update(); }
   function optButton(i, o) {
     const G = App.G, b = opt(o.title, "", () => plan(i, o), G.sameAct(o.act, G.S.plan[i]) ? "on" : "");
-    b.querySelector("span").innerHTML = (o.p !== null ? `<span class="pc">${G.pct(o.p)}</span> · ` : "") + o.sub;
+    // a reason shown up front (the stage 3 play test: "Smoke: disadvantage" on every attack into or out of smoke)
+    b.querySelector("span").innerHTML = (o.tag ? `<span class="advtag">${o.tag}</span> · ` : "") + (o.p !== null ? `<span class="pc">${G.pct(o.p)}</span> · ` : "") + o.sub;
     return b;
   }
   // "Use the pack…" in a fight (version 6 stage 3; prototype-brief-v6.md section 5b): laid out as the Pack window, the items with
@@ -7732,7 +7859,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       `<div class="note">The game saves after every turn. Close it any time and it carries on where you were.</div>` +
       `<div class="note">Run seed <b>${App.G.S.rng ? App.G.S.rng.seed : "–"}</b>: the run's own dice. The same seed replays the same run (test hook: <code>__crawler.restart(seed)</code>).</div>` +
       `<div class="note">The codex is kept between runs on this phone, so a new run already knows what earlier runs learned. "Forget the codex" clears it.</div>` +
-      `<div class="note">Version 6, stage 3, with the six changes queued for stage 4 built ahead of it for checking: the view back to 90 degrees across with the crew's square halved; adjacency is all 8 squares for effects (not through a wall corner); every throwable has a radius of effect (thermite, coolant and power cell 1, water bottle 0, flare 2), at full strength, the crew included if inside it, explained in the codex after the first throw; throwing to a range, 1 to 4, with the other ranges under the throw; lobbing over a Welder (Average), stopped by a Stripper; every throw in a fight rolls; the flare lights 2 round and dazzles within 1; the lamp reaches 3, the square in front two levels brighter · build ${build ? build.content : "unbuilt"}</div>`;
+      `<div class="note">Version 6, stage 3, with the six changes queued for stage 4 built ahead of it for checking: the view back to 90 degrees across with the crew's square halved; adjacency is all 8 squares for effects (not through a wall corner); every throwable has a radius of effect (thermite, coolant and power cell 1, water bottle 0, flare 2), at full strength, the crew included if inside it, explained in the codex after the first throw; throwing to a range, 1 to 4, with the other ranges under the throw; lobbing over a Welder (Average), stopped by a Stripper; every throw in a fight rolls; the flare lights 2 round and dazzles within 1; the lamp reaches 3, the square in front two levels brighter. From the stage 3 play test: fire burns 30 turns and lights the squares round it; a cut fuel line spills 3 steps; sprinklers leave a Spray you can see only 2 squares through, for 10 turns; Light it with the cutter (front row, outside a fight); a Smoke: disadvantage tag on attacks; fire and smoke drawn as one, nothing shown past smoke; close-up use on a construct in a fight rolls (thermite and cells Intellect + Engineering + 2, the others Agility + 2) · build ${build ? build.content : "unbuilt"}</div>`;
   };
   // Shown when a fight ends (the engine sends what happened; the wording lives here).
   App.fightOverHtml = function (info) {
