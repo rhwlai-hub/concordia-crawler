@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 08:00">
+<meta name="build" content="2026-11-29 08:02">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -419,7 +419,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // Free experimentation (interactions.md section 10; archive/prototype-brief-v5.md section 5a). (tune)
   throwRange: 4,        // a thrown canister flies this far at most; the player picks 1 to this (version 6 stage 4's queue)
   throwBonus: 2,        // in a fight, a throw at a construct rolls 2D6 + Agility modifier + this, no skill (combat.md section 7);
-                        // a miss scatters one square short or beyond (an adjacent target: always beyond). Version 6 stage 4's
+                        // a miss scatters one square short or beyond (at range 1 always beyond; at a wall, a shut door or a
+                        // tall construct always short, or against it at range 1: engine/throwing.js). Version 6 stage 4's
                         // queue: every throw in a fight rolls, whatever it is aimed at; this is an ordinary throw (Routine)
   lobBonus: 0,          // ... and this a throw lobbed over a low construct (Average)
   iceTurns: 20,         // ice lasts this many turns, then thaws back to water
