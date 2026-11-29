@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 08:46">
+<meta name="build" content="2026-11-29 13:25">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -540,6 +540,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   settlePasses: 10,
   // The log warns when the ice the crew stands on has this many turns left (data/states.js "warn"). (tune)
   thawWarn: 2,
+  // Variation points (version 6 stage 4; prototype-brief-v6.md section 7; data/decks/ "vary"). (tune)
+  //   on         false: nothing is drawn, so every deck plays as drawn (the simulator's as-drawn; tools/compare.js)
+  //   maxCombos  the most combinations of options a deck may have (shuffles don't count); the validator checks every one
+  //   screen     the simulator's "no bad seed" screen (node sim/deck.js <deck> vary): every combination played `runs` times on
+  //              the full tour with the resting player; one fails if wipes are over `wipes` or someone is downed in over `downed`
+  //              of runs. Wider than the gate's targets on purpose: at 200 runs the numbers wobble by a couple of points
+  vary: { on: true, maxCombos: 24, screen: { runs: 200, wipes: 0.08, downed: 0.55 } },
   loopMin: 20,          // the validator's loop: some corridor whose other way round is at least this many steps
                         // (walking round a block of pods is 10 to 16; the vault's corridor loop is 42)
 });
@@ -673,8 +680,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   map         rows of letters, translated by the legend in data/features.js. dir: 0 north, 1 east, 2 south, 3 west
  *   start       where the crew wakes, and which way it faces
  *   rooms       named parts of the deck: { name, x0, y0, x1, y1 } (a rectangle, walls included) or { name, runs: [[x0, x1, y]] }
- *   slots       single squares where an encounter can go: { name, at: [x, y], holds: "ambush" }. Groundwork for varying
- *               contents by seed later; nothing is varied yet
+ *   slots       single squares where an encounter can go: { name, at: [x, y], holds: "ambush" }. A variation point can move an
+ *               ambush from one slot to another (vary, below)
  *   pack        the shared crew pack at the start (data/items.js). unknown: true carries a Watch label (shuffled each run)
  *   finds       items lying on the deck, by square "x,y": pack entries, picked up by walking onto the square
  *   clock       optional: { sleepers, every } set by hand. Left out, the clock comes from the deck's par (data/rules.js "par"
@@ -706,6 +713,19 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *               Tripped, the section is dark, its powered doors stick, constructs in it move at most rules.breakers.mendSpeed squares
  *               a turn, its cut growth doesn't regrow, and a cryo bay in it loses sleepers. One a section at most. The old decks have
  *               none (prototype-brief-v6.md section 2); the lighting test room (light-test.js) has two
+ *   vary        optional (version 6 stage 4; prototype-brief-v6.md section 7): the deck's variation points, by id. The run's seed
+ *               picks one option for each point when the crew arrives (every option equally likely); engine/layout.js "resolve"
+ *               applies them, for the engine, the validator and the simulator alike. A point is one of:
+ *                 { name, options: [{ id, name, ...changes }, ...] }   2 or 3 options. The first is the deck as drawn: no changes.
+ *                     Changes: enemies: { constructId: { slot } or { x, y, room }, awake, patrol, wake, group } (never type or
+ *                     circuit; null removes a field); map: { "x,y": letter } (a shut door for a shut door, on an optional room);
+ *                     finds: { "x,y": pack entries or null } (the deck's totals unchanged)
+ *                 { name, shuffle: ["x,y", ...] }   the items lying on these find squares are dealt across the same squares
+ *               No two points may change the same construct, square or find. At most rules.vary.maxCombos combinations (shuffles
+ *               don't count), and the validator checks every one: the same par, the same constructs and number of encounters,
+ *               nothing new on the walk from the junction box to the lift, a hint terminal reachable without an action.
+ *               A terminal line can follow an option: textIf: [{ when: "vary:<point>=<option>", text }]
+ *               (a terminal's hint: true marks one that hints at the deck's own set-up; a deck with points needs at least one)
  *   cutWays     optional, true: count Mend growth as a way through when checking the deck can be crossed (default false)
  *   liftNeedsAction  optional, true: the lift may be reachable only through a sealed door or growth (default false)
  *
@@ -746,6 +766,26 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   28 Nov 2026; 1,000 runs a line): lighting on: direct, resting 19%, 1%; tour, resting downed 47%, wipes 4% (the gate: PASS);
  *   never resting 55%, 11%; canister 43%, 4%. Lighting off: 21%, 1%; tour 43%, 3% (PASS); never resting 52%, 8%; canister 37%, 1%.
  *   As the first deck of 1,000 whole runs: 47%, 4%. With the old initiative ("best") every game matches stage 1.
+ * Version 6 stage 4 (seed variation; prototype-brief-v6.md section 7, as built; 29 Nov 2026). The map as drawn changed for it:
+ *   the spine alcove at (13,5), and a closed door on the store room's doorway at (9,5) (it was open floor). So the deck as drawn
+ *   plays a little differently from the stage 3 build, and tools/baseline-2026-11-29-stage4-drawn was frozen after that change.
+ *   Points (vary, below): the Watch salvage dealt across its five squares; the east ambush (s5) in the maintenance alcove or
+ *   the spine alcove; the bay Stripper (s2) asleep or pacing the bay; the store room door closed or sealed. 8 combinations, all
+ *   valid, par 30 in every one; threat 32 to 33 (the pacing Stripper adds the patrol surcharge).
+ *   Not the brief's "store room Welder on rounds": its rounds went out through the doorway that is now a door, and constructs
+ *   can't open doors, so the two points would have clashed. The bay Stripper paces instead.
+ *   Gates (1,000 runs a line; full tour, resting, unless named):
+ *     the stage 3 build (before)          downed 47%, wipes 4%
+ *     as drawn now (gate as-drawn)        downed 50%, wipes 4% (49.8%, 4.2%: PASS). The door and the alcove add about a point each
+ *     as played (options by seed)         downed 49%, wipes 5% (49.2%, 4.8%: PASS, by 0.2 of a point); direct 18%, 1%; never
+ *                                         resting 60%, 12%; canister player 46%, 5%; thermite player 53%, 10%
+ *     as played, lighting off (no-light)  downed 45%, wipes 2% (PASS)
+ *   The "no bad seed" screen (node sim/deck.js cryo-vault vary; 200 runs a combination, so each wobbles by a few points):
+ *     SCREEN PASSED. Someone downed 40 to 53%, wipes 2 to 6%. Hardest: as drawn (53%, 6% at 200 runs; 49.8%, 4.2% at 1,000).
+ *     Easiest: the pacing Stripper alone (40%, 4%), and all three changed (51%, 2%). No option makes the deck clearly harder.
+ *   As the first deck of 1,000 whole runs (as played): 49%, 5%.
+ *   Roger has played the deck as drawn before stage 4 only: every option but the first of each point is new to him, and so are
+ *   the door and the alcove. The test notes picker starts a run with any of them.
  *
  * Roger's play notes: played through version 4 (setting B: "difficulty feels right"; the interactions stage: all three
  * chains found unaided). Details in archive/prototype-brief-v4.md sections 12 and 14 and archive/prototype-brief-v5.md section 12.
@@ -766,7 +806,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "##....##....##........T#",
     "#T....##....##.PP..PP.##",
     "##....##....##........##",
-    "###o#####.#######o######",
+    "###o#####c###.###o######",
     "#......................#",
     "#.########V.###.####.N##",
     "#..########.###..###M###",
@@ -798,6 +838,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   slots: {
     westAlcove:        { name: "west alcove", at: [2, 8], holds: "ambush" },          // off the west passage
     maintenanceAlcove: { name: "maintenance alcove", at: [8, 15], holds: "ambush" },  // off the maintenance passage
+    spineAlcove:       { name: "spine alcove", at: [13, 5], holds: "ambush" },        // off the spine, between the store room and the bay
   },
   pack: [{ item: "medkit", n: 3 }, { item: "coolant", n: 2 }, { item: "coolant", n: 1, unknown: true }, { item: "thermite", n: 1, unknown: true }],
   // Watch salvage (version 5 stage 3): a water bottle in the wake room, a power cell in the store room. (tune)
@@ -842,6 +883,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "Deck lift: south-east, past the repair station.\n\n" +
         "Maintenance note: Mend growth across the lift short cut again. Cut it and it grows back once the power's on.\n\n" +
         "Supplies: Watch salvage in the wake room and the store room. Their labels are their own. Test them before you trust them.",
+      textIf: [
+        { when: "vary:storeDoor=sealed", text: "Store room: door sealed by the Watch. Bypass the seal, or cut it." },
+        { when: "vary:bayStripper=pacing", text: "Motion sensor, cryo bay 1: something is walking between the pods." },
+      ],
       teaches: ["cutGrowth"],
     },
     "22,2": {
@@ -854,7 +899,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "Note left on the screen, hand-typed: repair units stood down when the feed dropped. " +
         "They'll be back up when it's restored.\n\n" +
         "Tank room: flood valve RV-2 on the spine. The cable duct at the south door is still live. Keep it out of the water.",
-      teaches: ["shock"],
+      teaches: ["shock"], hint: true,
     },
   },
   junction: { x: 7, y: 10, circuit: "bay", room: "serviceRoom", name: "SJ-4" },
@@ -866,6 +911,24 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     nodes: { "21,7": { feeds: [[20, 8], [20, 9]] } },
   },
   bay: { room: "cryoBay", name: "cryo bay 1" },
+  // Variation points (version 6 stage 4; prototype-brief-v6.md section 7). 8 combinations, and the salvage dealt 120 ways.
+  // For them the map as drawn gained the spine alcove at (13,5) and a closed door on the store room's doorway at (9,5).
+  vary: {
+    salvage: { name: "Watch salvage", shuffle: ["4,2", "11,2", "14,4", "16,8", "13,12"] },
+    eastAmbush: { name: "east ambush", options: [
+      { id: "maintenance", name: "maintenance alcove" },
+      { id: "spine", name: "spine alcove", enemies: { s5: { slot: "spineAlcove" } } },
+    ] },
+    bayStripper: { name: "bay Stripper", options: [
+      { id: "asleep", name: "asleep" },
+      // pacing round the pods: awake from the start, and it can see out of the bay door onto the spine
+      { id: "pacing", name: "pacing the bay", enemies: { s2: { awake: true, patrol: [[21, 2], [14, 2], [14, 4], [21, 4]] } } },
+    ] },
+    storeDoor: { name: "store room door", options: [
+      { id: "closed", name: "closed" },
+      { id: "sealed", name: "sealed", map: { "9,5": "D" } },
+    ] },
+  },
   // Lighting (version 6 stage 1): one circuit, the bay's, fed by SJ-4, and the whole vault on it. Until the power is restored the
   // vault runs on emergency lighting ("emergency lighting only", as the start log says): dim. No breakers (prototype-brief-v6.md
   // section 2).
@@ -938,6 +1001,30 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   no-light, 28 Nov 2026; rank 2 arrival, 1,000 runs a line): lighting on: direct, resting 28%, 0%; tour, resting downed 41%, wipes 1%
  *   (the gate: PASS); never resting 64%, 12%; canister 29%, 0%. Lighting off: 25%, 0%; tour 40%, 2% (PASS); never resting 65%, 13%;
  *   canister 26%, 1%. As deck 2 of 1,000 whole runs, with the crew the vault sends: 40%, just under 5% (4% with the old initiative).
+ * Version 6 stage 4 (seed variation; prototype-brief-v6.md section 7, as built; 29 Nov 2026). The map as drawn changed for it:
+ *   the bay passage alcove at (6,9), and a closed door on the valve store's doorway at (28,11) (it was an open doorway). The
+ *   deck as drawn plays the same in simulation (41%, 1%); tools/baseline-2026-11-29-stage4-drawn was frozen after that change.
+ *   Points (vary, below): the two Watch salvage finds and the bay's coolant dealt across their three squares; the west ambush
+ *   (a3) in the west alcove or the bay passage alcove; the settling hall pair both asleep, or h2 walking the south half of the
+ *   hall; the valve store door closed or sealed. 8 combinations, all valid, par 50 in every one; threat 40 to 41.
+ *   The bay passage alcove is 4 steps from the walk to the junction box: one step outside the par's "beside" (3), so the par
+ *   and the clock don't change. Two terminals are marked as hints (the shift log, behind the valve store door, and pump
+ *   control), so sealing the valve store never shuts away the only hint.
+ *   Gates (1,000 runs a line, the standard rank 2 arrival; full tour, resting, unless named):
+ *     the stage 3 build (before)          downed 41%, wipes 1%
+ *     as drawn now (gate as-drawn)        downed 41%, wipes 1% (PASS)
+ *     as played (options by seed)         downed 44%, wipes 2% (43.5%, 1.9%: PASS); direct 29%, 0%; never resting 68%, 16%;
+ *                                         canister player 35%, 1%
+ *     as played, lighting off (no-light)  downed 47%, wipes 3% (PASS)
+ *   The rise as played is mostly the simulator meeting the west ambush at last: it never passes the west alcove, but it walks
+ *   the bay passage (where: a3 fought in 51% of tours, someone downed in a fight with it in under 1%).
+ *   The "no bad seed" screen (node sim/deck.js water-reclamation vary; 200 runs a combination): SCREEN PASSED. Someone downed
+ *     31 to 53%, wipes 1 to 4%. Hardest: the bay passage ambush (47%, 4%), and with the valve store sealed too (53%, 3%).
+ *     Easiest: one Welder walking the hall (31%, 1%).
+ *   In 1,000 whole runs (the crew the vault actually sends, as played): downed 46%, wipes 7% of the runs that reach it: OUTSIDE
+ *     the gate's wipes target (under 5%). With every deck as drawn: 40%, 5%. Reported to Roger, not tuned (prototype-brief-v6.md
+ *     section 7, as built).
+ *   Roger has played the deck as drawn before stage 4 only: every option but the first of each point is new to him.
  *
  * Roger's play notes (27 Nov 2026, as a rank 2 test run; archive/prototype-brief-v5.md section 12b): worked well on the phone, the map
  * close up and dragged; found the whole set-up unprompted; as good a deck as the cryo vault; arriving hurt with no kits tense
@@ -964,9 +1051,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "##.......###..##..##..#........###.#",
     "##.......###..........############.#",
     "#####c######..##..##..############.#",
-    "#####.######..##..##..####......##.#",
+    "#####..#####..##..##..####......##.#",
     "#####.######..........###T......##.#",
-    "###T#.#######VoE############o#####.#",
+    "###T#.#######VoE############c#####.#",
     "#..............................D...#",
     "#.##############Vo################.#",
     "#..##############.################.#",
@@ -1004,6 +1091,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   slots: {
     maintenanceAlcove: { name: "maintenance alcove", at: [9, 23], holds: "ambush" },   // off the maintenance passage
     westAlcove:        { name: "west alcove", at: [2, 14], holds: "ambush" },          // off the west passage
+    bayAlcove:         { name: "bay passage alcove", at: [6, 9], holds: "ambush" },    // off the bay passage, below the bay door
   },
   // The deck's own pack, added to what the crew carries down (archive/prototype-brief-v5.md section 7: 1 kit and 1 canister). (tune)
   pack: [{ item: "medkit", n: 1 }, { item: "cell", n: 1, unknown: true }],
@@ -1049,6 +1137,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "the maintenance passage goes round by the south.\n\n" +
         "Deck lift: south-east, past the repair bay.\n\n" +
         "Flood valves on the spine: RV-1 (settling hall), RV-2 (pump hall). Filtration beds: flooded, as always. Keep to the catwalk.",
+      textIf: [
+        { when: "vary:valveStoreDoor=sealed", text: "Valve store: sealed by the Watch. Its first-aid locker is inside." },
+        { when: "vary:hallPair=walking", text: "Floor sensors, settling hall: movement between the tanks." },
+      ],
     },
     "1,4": {
       room: "cryoBay",
@@ -1068,10 +1160,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "The strippers go to any loud noise and wait there. Pell used to bang on pump 3 to pull them off the catwalk.\n\n" +
         "The settling hall cable runs down beside its door. Wet floor and a live cable: you know what that does. " +
         "So does the Mend, now.",
-      teaches: ["shock"],
+      teaches: ["shock"], hint: true,
     },
     "24,2": {
-      room: "pumpControl",
+      room: "pumpControl", hint: true,
       title: "Pump control",
       text: "PUMP CONTROL · STATUS\n\n" +
         "Settling tanks: overflow. Valve RV-1 will put them across the hall floor.\n" +
@@ -1088,6 +1180,24 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
                log: "The wheel spins free. Water roars out of the main and floods across the pump hall floor." },
   },
   mend: { nodes: {} },
+  // Variation points (version 6 stage 4; prototype-brief-v6.md section 7). 8 combinations, and the salvage dealt 6 ways.
+  // For them the map as drawn gained the bay passage alcove at (6,9) and a closed door on the valve store's doorway at (28,11).
+  vary: {
+    salvage: { name: "salvage", shuffle: ["26,9", "9,15", "8,7"] },
+    westAmbush: { name: "west ambush", options: [
+      { id: "west", name: "west alcove" },
+      { id: "bay", name: "bay passage alcove", enemies: { a3: { slot: "bayAlcove" } } },
+    ] },
+    hallPair: { name: "settling hall pair", options: [
+      { id: "asleep", name: "both asleep" },
+      // one Welder walks the south half of the hall, round the two southern tanks and past the spine door
+      { id: "walking", name: "one walking the hall", enemies: { h2: { awake: true, patrol: [[21, 7], [12, 7], [12, 10], [21, 10]] } } },
+    ] },
+    valveStoreDoor: { name: "valve store door", options: [
+      { id: "closed", name: "closed" },
+      { id: "sealed", name: "sealed", map: { "28,11": "D" } },
+    ] },
+  },
   bay: { room: "cryoBay", name: "cryo bay 2" },
   // Lighting (version 6 stage 1): as the vault, one circuit fed by WJ-2 and the whole deck on it, dim until the power is
   // restored. No breakers (prototype-brief-v6.md section 2).
@@ -2614,17 +2724,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       stripper: "Tall, narrow and fast, with two long blades for peeling plating. Each hit tears armour off until the lift.",
     },
   },
-  // Test questions for the six changes queued for stage 4 (prototype-brief-v6.md section 6b), built ahead of it for Roger to check.
+  // Test questions for version 6 stage 4, seed variation inside a deck (prototype-brief-v6.md section 7.7), and a reminder of the
+  // stage 3 play-test changes still to check (section 14).
   questions: [
-    "The view (back to 90 degrees, the crew's square halved): turning round in a room, do you now see everything, the fire test room's terminal included? Is there too much ceiling?",
-    "Throwing to a range: was the row of other ranges under the throw easy to use? Did it say clearly what was at each range, the odds, a lob, and when the crew would be in the blast?",
-    "Thermite thrown (radius 1, full damage, the crew included if inside): does the blast feel right? Did a crate or slick in it catch?",
-    "Coolant and power cells thrown (radius 1) and the water bottle (radius 0): do the sizes feel right? Did the codex explain each the first time?",
-    "Lobbing over a Welder (Average) and being stopped by a Stripper: clear on the range row, and fair?",
-    "The flare (lights 2 squares round, diagonals too, not through walls; dazzles within 1, the crew too): a better pool of light?",
-    "The lamp (3 squares; the one in front fully lit in the dark): worth switching on now in the dark store?",
-    "Diagonals for effects (fire, smoke, sparks, water joining up): anything that surprised you?",
+    "Does the cryo vault feel different enough on a second and third run? And water reclamation?",
+    "Did any combination feel unfair? (The line below these questions says what this deck drew.)",
+    "Did the terminal words always match what you found: a sealed door, something moving in the bay or the hall?",
+    "The two new doors (the vault's store room, reclamation's valve store), closed or sealed: worth opening? Is a sealed one worth the bypass or the cutting?",
+    "The two new alcoves (off the vault's spine, off reclamation's bay passage): fair places for an ambush?",
+    "Still to check from the stage 3 play test: fire's 30 turns and its light, the 3-step fuel spill, the sprinkler Spray, Light it, the Smoke tag, and the close-up roll in a fight.",
   ],
+
 
 
 
@@ -2645,6 +2755,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   Layout.clockFor(deck, DATA)         the deck's own clock, or the one derived from its par (data/rules.js par, clock)
  *   Layout.threat(deck, DATA)           the deck's threat: each construct's cost, plus surcharges (data/rules.js threat)
  *   Layout.sectionGrid(deck)            the section each square is in (lighting: data/decks/ "sections" and "circuits")
+ *   Layout.resolve(deck, choices)       the deck with its variation points' chosen options applied (version 6 stage 4; data/decks/
+ *                                       "vary"): a plain deck, which every function here reads like any other. The engine, the
+ *                                       validator and the simulator all get a varied deck from this one function, so they agree
+ *   Layout.drawChoices(deck, rnd)       one option for each point, each equally likely, and a deal for each shuffle
+ *   Layout.asDrawn(deck)                the choices that give the deck as drawn (option 1 everywhere, nothing dealt)
+ *   Layout.combos(deck) / comboName     every combination of options (shuffles left as drawn), as drawn first; its name
+ *   Layout.liftWalk(deck, DATA)         the walk from the junction box on to the lift, and the squares and rooms beside it
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -2850,7 +2967,103 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return { total: list.reduce((a, e) => a + e.cost, 0), budget: budget === undefined ? null : budget, encounters: list };
   }
 
+  // ---------- Variation points (version 6 stage 4; prototype-brief-v6.md section 7; data/decks/ "vary")
+  // A deck's points, in the order it lists them: [[id, point], ...]. A point has options (2 or 3, the first the deck as drawn),
+  // or a shuffle (find squares whose items are dealt across the same squares).
+  const varyPoints = deck => Object.entries((deck && deck.vary) || {});
+  const isDeal = (P, c) => Array.isArray(c) && c.length === P.shuffle.length && c.slice().sort((a, b) => a - b).every((v, i) => v === i);
+  // The option a point is on: the chosen one, or the first (as drawn) if none, or one that doesn't exist, was chosen.
+  function optionOf(P, c) { const O = P.options || []; return O.find(o => o.id === c) || O[0] || null; }
+  // The fields an option may change on a construct (never its type or its circuit).
+  const ENEMY_FIELDS = ["slot", "x", "y", "room", "awake", "patrol", "wake", "group"];
+  // The deck with the chosen options applied. choices: { point: option id, or for a shuffle a deal: square i gets the items
+  // drawn on square deal[i] }. A point with no choice (or one that doesn't exist) is as drawn; with nothing changed, the deck
+  // itself comes back. Changes: enemies (by construct id: a new slot, or x, y and room; awake, patrol, wake, group; null removes
+  // a field), map (square → a letter), finds (square → pack entries, or null for none).
+  function resolve(deck, choices) {
+    if (!deck || !deck.vary || !choices) return deck;
+    let out = null;
+    const own = () => out || (out = Object.assign({}, deck, { map: deck.map.slice(), enemies: (deck.enemies || []).map(e => Object.assign({}, e)),
+      finds: JSON.parse(JSON.stringify(deck.finds || {})) }));
+    for (const [id, P] of varyPoints(deck)) {
+      const c = choices[id];
+      if (P.shuffle) {
+        if (!isDeal(P, c) || c.every((v, i) => v === i)) continue;
+        const d = own();
+        P.shuffle.forEach((k, i) => { d.finds[k] = JSON.parse(JSON.stringify((deck.finds || {})[P.shuffle[c[i]]] || [])); });
+        continue;
+      }
+      const O = optionOf(P, c);
+      if (!O || O === P.options[0]) continue;
+      const d = own();
+      for (const [eid, ch] of Object.entries(O.enemies || {})) {
+        const e = d.enemies.find(x => x.id === eid);
+        if (!e) continue;
+        if ("slot" in ch && ch.slot) { delete e.x; delete e.y; delete e.room; }
+        if ("x" in ch || "y" in ch) delete e.slot;
+        for (const f of ENEMY_FIELDS) if (f in ch) { if (ch[f] === null) delete e[f]; else e[f] = JSON.parse(JSON.stringify(ch[f])); }
+      }
+      for (const [k, letter] of Object.entries(O.map || {})) { const [x, y] = unkey(k), r = d.map[y]; if (typeof r === "string" && x >= 0 && x < r.length) d.map[y] = r.slice(0, x) + letter + r.slice(x + 1); }
+      for (const [k, list] of Object.entries(O.finds || {})) { if (list === null) delete d.finds[k]; else d.finds[k] = JSON.parse(JSON.stringify(list)); }
+    }
+    return out || deck;
+  }
+  // One option for each point, each equally likely, and a deal for each shuffle. rnd: a number from 0 up to 1 each call.
+  function drawChoices(deck, rnd) {
+    const out = {};
+    for (const [id, P] of varyPoints(deck)) {
+      if (P.shuffle) {
+        const d = P.shuffle.map((_, i) => i);
+        for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+        out[id] = d;
+      } else if ((P.options || []).length) out[id] = P.options[Math.floor(rnd() * P.options.length)].id;
+    }
+    return out;
+  }
+  // The choices that give the deck as drawn: the first option of every point, and every shuffle left as it lies.
+  function asDrawn(deck) {
+    const out = {};
+    for (const [id, P] of varyPoints(deck)) out[id] = P.shuffle ? P.shuffle.map((_, i) => i) : P.options[0].id;
+    return out;
+  }
+  // Every combination of the points' options (shuffles don't count: they change no fight), the deck as drawn first.
+  function combos(deck) {
+    let out = [{}];
+    for (const [id, P] of varyPoints(deck)) {
+      if (!P.options || !P.options.length) continue;
+      out = [].concat(...out.map(c => P.options.map(o => Object.assign({}, c, { [id]: o.id }))));
+    }
+    return out;
+  }
+  const comboCount = deck => varyPoints(deck).reduce((n, [, P]) => n * (P.options && P.options.length ? P.options.length : 1), 1);
+  // A combination in words: each point that isn't as drawn, "point: option"; "as drawn" if none.
+  function comboName(deck, choices) {
+    const out = [];
+    for (const [id, P] of varyPoints(deck)) {
+      if (!P.options) continue;
+      const O = optionOf(P, (choices || {})[id]);
+      if (O && O !== P.options[0]) out.push((P.name || id) + ": " + (O.name || O.id));
+    }
+    return out.length ? out.join(", ") : "as drawn";
+  }
+  // The walk from the junction box on to the lift (sealed doors count as a way through), the squares within the par's "beside"
+  // of it, and the rooms it passes through. No option may put a construct there (deck-recipe.md step 6: anything on this stretch
+  // joins the fight that starts when the power comes on). null if the deck has no junction box or lift the crew can reach.
+  function liftWalk(deck, DATA) {
+    const FT = DATA.features, p = par(deck, DATA);
+    if (!p) return null;
+    const pass = passFor(deck, FT, "actions"), from = distances(deck, FT, [p.route[p.route.length - 1]], pass);
+    const ends = squaresWhere(deck, FT, F => hasAction(F, "takeLift")).map(([x, y]) => besideReached(from.dist, x, y)).filter(k => k !== null)
+      .sort((a, b) => from.dist[a] - from.dist[b]);
+    if (!ends.length) return null;
+    const route = routeBack(from.prev, ends[0]), near = distances(deck, FT, route, pass).dist, beside = (DATA.rules.par || {}).beside || 0;
+    const rooms = Object.keys(deck.rooms || {}).filter(id => route.some(([x, y]) => inRoom(deck, id, x, y)));
+    const holds = (x, y) => { const d = near[key(x, y)]; return (d !== undefined && d <= beside) || rooms.some(id => inRoom(deck, id, x, y)); };
+    return { route, rooms, holds };
+  }
+
   return {
+    varyPoints, optionOf, isDeal, ENEMY_FIELDS, resolve, drawChoices, asDrawn, combos, comboCount, comboName, liftWalk,
     DIRS, key, unkey, threat, featureId, feature, isOpen, eachSquare, squaresWhere, hasAction, wayAt, passFor, distances, routeBack,
     besideReached, longestLoop, roomSquares, inRoom, enemySquare, floodSquares, encounters, patrolWalk, encounterSquares,
     par, derivedClock, clockFor, sectionGrid, sectionsHolding, junctionCircuit,
@@ -5812,7 +6025,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // the vocabulary, for the deck validator (engine/validate.js); "role:", "state:", "known:" and "sprinklersOn:" etc. take a name
   part.WORDS = ["role:", "sleepers", "junction", "bay", "floods", "breakerSection", "sprinklerRoom", "sprinklerState", "sprinklerStatus", "wiredSection"];
   part.CONDITIONS = ["always", "stuck", "dead", "crateHolds", "sprinklers", "sprinklersOn", "sprinklersOff", "sprinklersUnpowered", "powered", "unpowered",
-    "read", "unread", "inBayPowered", "inBayUnpowered", "state:", "known:", "sprinklersOn:", "sprinklersOff:", "sprinklersUnpowered:"];
+    "read", "unread", "inBayPowered", "inBayUnpowered", "state:", "known:", "vary:", "sprinklersOn:", "sprinklersOff:", "sprinklersUnpowered:"];
   if (typeof module === 'object' && module.exports) module.exports = part;
   else (root.CrawlerEngineParts = root.CrawlerEngineParts || {}).look = part;
 })(typeof self !== 'undefined' ? self : this, function (K) {
@@ -5835,6 +6048,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (when[0] === "!") return !lookHolds(when.slice(1), x, y);
     if (when.indexOf("state:") === 0) return hasState(x, y, when.slice(6));
     if (when.indexOf("known:") === 0) return known(when.slice(6));
+    // vary:<point>=<option>: that option of the deck's variation point is the one in play (version 6 stage 4)
+    if (when.indexOf("vary:") === 0) { const [p, o] = when.slice(5).split("="), P = (K.deck().vary || {})[p]; return !!(P && P.options) && K.Layout.optionOf(P, (S.vary || {})[p]).id === o; }
     if (/^sprinklers(On|Off|Unpowered):/.test(when)) { const i = when.indexOf(":"); return sprinklerIs(when.slice(0, i), when.slice(i + 1)); }
     switch (when) {
       case "always": return true;
@@ -5949,7 +6164,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *
  * The engine keeps the game state in G.S, including the run's dice: S.rng holds the run's seed and the generator's position,
  * so a saved run carries on with the same dice and G.newGame(seed) replays a run. G.newGame(seed, deckId) starts on a deck
- * from the library (DATA.decks; data/decks/); without one, on the library's first deck. S.deck names the deck in play, and
+ * from the library (DATA.decks; data/decks/); without one, on the library's first deck. G.newGame(seed, deckId, choices) picks
+ * options for that deck's variation points by hand (version 6 stage 4; S.vary holds the deck in play's choices, and K.deck() is
+ * the deck with them applied). S.deck names the deck in play, and
  * K.deck() reads it (a save from before the library has no S.deck: it is the first deck). engine/layout.js reads decks
  * straight from their data: the clock derived from the par, rooms and slots. It talks to the page only through io,
  * which is optional:
@@ -6017,14 +6234,51 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     // ---------- The deck in play (data/decks/)
     const firstDeck = () => LIB.decks.find(id => DECKS[id] && DECKS[id].position === "first") || LIB.decks[0];
     function deckById(id) { const d = DECKS[id]; if (!d) throw new Error("engine: no deck " + id + " in the library"); return d; }
-    const deck = () => deckById((S && S.deck) || firstDeck());
+    // The deck in play, with its variation points' chosen options applied (version 6 stage 4; S.vary, engine/layout.js resolve).
+    // A deck with no points, or a save from before them (no S.vary), is the deck as drawn.
+    const varied = new WeakMap();                    // S.vary → the deck resolved with it
+    function deckOf(st) {
+      const base = deckById((st && st.deck) || firstDeck());
+      if (!st || !st.vary || !base.vary) return base;
+      const had = varied.get(st.vary);
+      if (had && had.base === base) return had.deck;
+      const d = Layout.resolve(base, st.vary);
+      varied.set(st.vary, { base, deck: d });
+      return d;
+    }
+    const deck = () => deckOf(S);
+    // The choices for a deck's variation points: drawn from the run's seed mixed with the deck's id, by a generator of their own
+    // (as the labels are: engine/items.js newLabels), so the run's dice are untouched and one deck's draw doesn't depend on
+    // another's. rules.vary.on false: nothing is drawn (every deck as drawn). picked: choices made by hand (a test run from the
+    // test notes; the simulator's pick=), which replace the drawn ones. null for a deck with no points.
+    function drawVary(seed, base, picked) {
+      if (!base.vary) return null;
+      let h = 0x811C9DC5;
+      for (const ch of String(base.id)) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+      const g = { a: ((seed >>> 0) ^ 0xC2B2AE35 ^ h) >>> 0 };
+      const out = (R.vary || {}).on === false ? {} : Layout.drawChoices(base, () => mulberry(g));
+      for (const [id, P] of Layout.varyPoints(base)) {
+        const c = (picked || {})[id];
+        if (c === undefined) continue;
+        if (P.shuffle ? Layout.isDeal(P, c) : (P.options || []).some(o => o.id === c)) out[id] = P.shuffle ? c.slice() : c;
+      }
+      return out;
+    }
+    // The points of a deck and where each stands, for the test notes: [{ id, name, shuffle, options: [{ id, name }], option }]
+    // (option: the id in play; for a shuffle, true if its finds were dealt differently from the deck as drawn).
+    function varyOf(deckId, choices) {
+      const base = deckById(deckId || (S && S.deck) || firstDeck()), c = choices || (!deckId || (S && S.deck === base.id) ? (S && S.vary) : null) || {};
+      return Layout.varyPoints(base).map(([id, P]) => (P.shuffle
+        ? { id, name: P.name || id, shuffle: true, options: [], option: Layout.isDeal(P, c[id]) && !c[id].every((v, i) => v === i) }
+        : { id, name: P.name || id, shuffle: false, options: P.options.map(o => ({ id: o.id, name: o.name || o.id })), option: Layout.optionOf(P, c[id]).id }));
+    }
     // The deck's clock: set by hand, or derived from its par (worked out once per deck).
     const clocks = {};
     const deckClock = d => { d = d || deck(); return clocks[d.id] || (clocks[d.id] = Layout.clockFor(d, DATA)); };
     // Inside the deck's cryo bay (data/decks/ "bay": a room).
     const inBay = (x, y) => { const d = deck(); return !!d.bay && Layout.inRoom(d, d.bay.room, x, y); };
     const terminal = k => (deck().terminals || {})[k] || null;
-    Object.assign(K, { deck, deckById, deckClock, inBay, terminal });
+    Object.assign(K, { deck, deckOf, deckById, deckClock, inBay, terminal, drawVary, varyOf });
 
     // ---------- The run across decks (archive/prototype-brief-v5.md section 7; data/decks/index.js "run")
     // A run's decks, in order: the library's first deck, then for each later place a deck of that position, picked by the run's
@@ -6100,11 +6354,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
                awake, alive: true, arm: 0, legs: 0, stun: 0, bane: false, intent: null, init: null, lastSeen: null, escaped: false,
                circuit: null, patrol: null, pi: 0, group: null };
     }
-    function newState(seed, deckId) {
+    // choices: options picked by hand for the deck's variation points (the rest are drawn by the seed).
+    function newState(seed, deckId, choices) {
       seed = seed === undefined ? newSeed() : seed >>> 0;
-      const D = deckById(deckId || firstDeck()), C = deckClock(D);
+      const B = deckById(deckId || firstDeck()), vary = drawVary(seed, B, choices);
+      const D = vary ? Layout.resolve(B, vary) : B, C = deckClock(D);
       const pack = K.newPack(D);
-      return {
+      return Object.assign(vary ? { vary } : {}, {   // vary: this deck's chosen options, point → option id (a shuffle: its deal)
         v: SCHEMA,
         deck: D.id,                                    // the deck in play (data/decks/)
         run: planRun(seed, deckId),                    // the run's decks, which one is in play, and the results of those left
@@ -6133,9 +6389,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         init: { crew: 0, opened: false }, rs: null, move: { run: false, legs: [] },
         plan: [null, null, null, null], custom: [false, false, false, false], lastPlan: null, lastMove: null,
         fight: null, fights: [], acting: null,
-      };
+      });
     }
-    function newGame(seed, deckId) { setState(newState(seed, deckId)); K.busy = false; return S; }
+    function newGame(seed, deckId, choices) { setState(newState(seed, deckId, choices)); K.busy = false; return S; }
     // A save from an older version, brought up to this one (architecture.md section 6, "saves that convert"), step by step, in
     // place; null if it can't be. 4.7 (version 4) → 5.3: the fixed "blue milk" label becomes this run's label for coolant; finds
     // are added. 5.3 (one deck a run) → 5.5: the save gets its run. A run on the cryo vault becomes a two-deck run on it; a run on
@@ -6214,7 +6470,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       get S() { return S; }, set S(v) { setState(v); },
       get busy() { return K.busy; },
     };
-    const API = ["newGame", "newState", "upgrade", "planRun", "packTally", "deckResult", "runSaved", "nextDeck", "deck", "deckClock", "inBay", "terminal",
+    const API = ["newGame", "newState", "upgrade", "planRun", "packTally", "deckResult", "runSaved", "nextDeck", "deck", "deckClock", "varyOf", "inBay", "terminal",
       "tryOffers", "doTry", "noiseOf", "noise", "conductsAt", "footingAt", "previewSlides", "balanceChance", "findsAt", "findName",
       "verbsOf", "isUnknown", "hintList", "codexSize", "rowFor", "resultKind", "candidates", "endState", "timerEnds", "slideFrom",
       "key", "cell", "feature", "featureAt", "fid", "solidAt", "opaqueAt", "hasAction", "setFeature",
@@ -7834,14 +8090,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // Test notes: measurements, the questions, test runs on later decks, and forgetting the codex.
   App.showNotes = function () {
     const G = App.G;
-    // a test run on each deck that isn't the first, with the crew a run would bring to it (archive/prototype-brief-v5.md section 6)
-    const decks = G.data.library.decks.map(id => G.data.decks[id]).filter(d => d && d.position !== "first");
+    // a test run on each deck that isn't the first, with the crew a run would bring to it (archive/prototype-brief-v5.md section 6);
+    // and on the first deck too if it has variation points to pick (version 6 stage 4): that one is a whole new run
+    const decks = G.data.library.decks.map(id => G.data.decks[id]).filter(d => d && (d.position !== "first" || G.varyOf(d.id).length));
     const testRuns = decks.map(d => ({
-      title: `Test run: ${d.name}, rank ${d.depth} crew${d.played ? "" : " (unplayed)"}`,
-      fn: () => App.showSheet(`Test run: ${d.name}?`,
-        `<p>Starts a new run on ${d.name} with a rank ${d.depth} crew: ${App.arrivalText(G.data.rules.arrivals[d.depth])}. ` +
-        "The run in progress is lost. Restart goes back to the cryo vault.</p>",
-        [{ title: "Start the test run", fn: () => App.testDeck(d.id), cls: "primary" }, { title: "Close", close: true, fn: () => App.showNotes() }]),
+      title: d.position === "first" ? `New run: ${d.name}, options picked` : `Test run: ${d.name}, rank ${d.depth} crew${d.played ? "" : " (unplayed)"}`,
+      fn: () => App.showTestRun(d, {}),
     }));
     // the test-run buttons at the top (Roger, 28 Nov 2026), then the measurements and questions; "Forget the codex" at the bottom
     const sh = $("sheet"); sh.innerHTML = "";
@@ -7852,14 +8106,47 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     btn({ title: "Forget the codex (to test finding things again)", fn: () => { App.forgetCodex(); App.showNotes(); } });
     openSheet(true);
   };
+  // The confirmation for a test run, with the deck's variation points to pick (version 6 stage 4; prototype-brief-v6.md section
+  // 7.2): one big button a point, showing what it is set to; a tap moves it on to the next option, and round to "by the seed".
+  // picks: point → option id, for the points picked so far.
+  App.showTestRun = function (d, picks, scroll) {
+    const G = App.G, first = d.position === "first", points = G.varyOf(d.id, {});
+    const sh = $("sheet"); sh.innerHTML = "";
+    App.sheetHead(sh, first ? `New run: ${d.name}?` : `Test run: ${d.name}?`, () => App.showNotes());
+    const body = document.createElement("div"); body.className = "body";
+    body.innerHTML = (first ? `<p>Starts a new run on ${d.name} with a fresh crew. The run in progress is lost.</p>`
+      : `<p>Starts a new run on ${d.name} with a rank ${d.depth} crew: ${App.arrivalText(G.data.rules.arrivals[d.depth])}. ` +
+        "The run in progress is lost. Restart goes back to the cryo vault.</p>") +
+      (points.length ? `<p class="note">This deck varies from run to run. Tap a point to pick its option; “by the seed” leaves it to chance, as in a normal run.` +
+        points.filter(p => p.shuffle).map(p => ` ${p.name[0].toUpperCase() + p.name.slice(1)}: always dealt by the seed.`).join("") + `</p>` : "");
+    sh.appendChild(body);
+    for (const p of points.filter(q => !q.shuffle)) {
+      const now = p.options.find(o => o.id === picks[p.id]);
+      sh.appendChild(opt(p.name[0].toUpperCase() + p.name.slice(1), now ? now.name + (now === p.options[0] ? " (as drawn)" : "") : "by the seed", () => {
+        const i = p.options.indexOf(now), next = Object.assign({}, picks);
+        if (i + 1 < p.options.length) next[p.id] = p.options[i + 1].id; else delete next[p.id];
+        App.showTestRun(d, next, sh.scrollTop);
+      }, now ? "on" : ""));
+    }
+    sh.appendChild(wide(first ? "Start the run" : "Start the test run", () => { hide(); App.testDeck(d.id, undefined, picks); App.update(); }, "primary"));
+    openSheet(true, scroll);
+  };
+  // The options this deck drew for its variation points, in words (version 6 stage 4): shown only here, on the test notes.
+  App.varyHtml = function () {
+    const V = App.G.varyOf();
+    if (!V.length) return "";
+    return `<div class="note">This deck's variation, picked by the run's seed: ` + V.map(p => `${p.name}: <b>${p.shuffle ? (p.option ? "dealt" : "as drawn") : p.options.find(o => o.id === p.option).name}</b>`).join(" · ") +
+      `. Pick them yourself with the test-run buttons above.</div>`;
+  };
   App.notesHtml = function () {
     const build = document.querySelector('meta[name=build]');
     return App.measuresHtml() + "<ol>" + App.G.data.text.questions.map(q => `<li>${q}</li>`).join("") + "</ol>" + App.timerHtml() +
       `<div class="note">Deck: <b>${App.G.deck().name}</b> · ${App.G.deck().played ? "played by Roger (" + App.G.deck().played + ")" : "<b>unplayed</b>: new, not yet played by Roger"}</div>` +
+      App.varyHtml() +
       `<div class="note">The game saves after every turn. Close it any time and it carries on where you were.</div>` +
       `<div class="note">Run seed <b>${App.G.S.rng ? App.G.S.rng.seed : "–"}</b>: the run's own dice. The same seed replays the same run (test hook: <code>__crawler.restart(seed)</code>).</div>` +
       `<div class="note">The codex is kept between runs on this phone, so a new run already knows what earlier runs learned. "Forget the codex" clears it.</div>` +
-      `<div class="note">Version 6, stage 3, with the six changes queued for stage 4 built ahead of it for checking: the view back to 90 degrees across with the crew's square halved; adjacency is all 8 squares for effects (not through a wall corner); every throwable has a radius of effect (thermite, coolant and power cell 1, water bottle 0, flare 2), at full strength, the crew included if inside it, explained in the codex after the first throw; throwing to a range, 1 to 4, with the other ranges under the throw; lobbing over a Welder (Average), stopped by a Stripper; every throw in a fight rolls; the flare lights 2 round and dazzles within 1; the lamp reaches 3, the square in front two levels brighter. From the stage 3 play test: fire burns 30 turns and lights the squares round it; a cut fuel line spills 3 steps; sprinklers leave a Spray you can see only 2 squares through, for 10 turns; Light it with the cutter (front row, outside a fight); a Smoke: disadvantage tag on attacks; fire and smoke drawn as one, nothing shown past smoke; close-up use on a construct in a fight rolls (thermite and cells Intellect + Engineering + 2, the others Agility + 2) · build ${build ? build.content : "unbuilt"}</div>`;
+      `<div class="note">Version 6, stage 4: each run deck now varies by the run's seed. Cryo vault: the Watch salvage is dealt across its five squares; the east ambush sits in the maintenance alcove or a new alcove off the spine; the bay Stripper sleeps or paces the bay; the store room has a door, closed or sealed. Water reclamation: the salvage and the bay's coolant are dealt across three squares; the west ambush sits in the west alcove or a new alcove off the bay passage; the settling hall pair both sleep, or one walks the hall; the valve store has a door, closed or sealed. The first terminal on each deck says what it can. Before that, stage 3 with the six changes queued for stage 4: the view back to 90 degrees across with the crew's square halved; adjacency is all 8 squares for effects (not through a wall corner); every throwable has a radius of effect (thermite, coolant and power cell 1, water bottle 0, flare 2), at full strength, the crew included if inside it, explained in the codex after the first throw; throwing to a range, 1 to 4, with the other ranges under the throw; lobbing over a Welder (Average), stopped by a Stripper; every throw in a fight rolls; the flare lights 2 round and dazzles within 1; the lamp reaches 3, the square in front two levels brighter. From the stage 3 play test: fire burns 30 turns and lights the squares round it; a cut fuel line spills 3 steps; sprinklers leave a Spray you can see only 2 squares through, for 10 turns; Light it with the cutter (front row, outside a fight); a Smoke: disadvantage tag on attacks; fire and smoke drawn as one, nothing shown past smoke; close-up use on a construct in a fight rolls (thermite and cells Intellect + Engineering + 2, the others Agility + 2) · build ${build ? build.content : "unbuilt"}</div>`;
   };
   // Shown when a fight ends (the engine sends what happened; the wording lives here).
   App.fightOverHtml = function (info) {
@@ -7923,8 +8210,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   App.restart = restart;
   // A test run on one library deck, with the crew a run would usually bring to it (data/rules.js "arrivals" for the deck's
   // depth; a fresh crew on deck 1). From the test notes, so Roger can play deck 2 without the cryo vault first.
-  function testDeck(deckId, seed) {
-    G.newGame(typeof seed === "number" ? seed : undefined, deckId);
+  // choices: options picked for the deck's variation points (version 6 stage 4); the rest are drawn by the seed.
+  function testDeck(deckId, seed, choices) {
+    G.newGame(typeof seed === "number" ? seed : undefined, deckId, choices);
     G.arrive(G.data.rules.arrivals[G.deck().depth] || null);
     G.seedCodex(loadCodex()); tStart = null; $("sheetOverlay").hidden = true; $("mapOverlay").hidden = true; G.setIntents(); App.update(); save();
   }
