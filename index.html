@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 13:25">
+<meta name="build" content="2026-11-29 16:02">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -645,7 +645,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   (the lighting test room, version 6 stage 2; the fire test room, version 6 stage 3).
  * run: a run's decks, in order, by position (archive/prototype-brief-v5.md section 7). The first is the library's first deck; each later
  *   place is a deck of that position, picked by the run's seed from those not already in the run (engine/engine.js planRun).
- *   Two decks for now: the cryo vault, then a middle deck (water reclamation is the only one yet).
+ *   Two decks for now: the cryo vault, then a middle deck (water reclamation; the Engineering deck is a middle deck held out of
+ *   runs with inRun: false until stage 6's three-deck run).
  * themes: one row per theme. A deck's "theme" names a row. The validator checks the deck against its ranges (tune):
  *   name        the theme's name
  *   open        [least, most] open squares (anything the crew can stand on)
@@ -656,12 +657,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   if (typeof module === 'object' && module.exports) module.exports = part;
   else (root.CrawlerData = root.CrawlerData || {}).library = part;
 })(typeof self !== 'undefined' ? self : this, {
-  decks: ["cryo-vault", "water-reclamation", "light-test", "fire-test"],
+  decks: ["cryo-vault", "water-reclamation", "engineering", "light-test", "fire-test"],
   positions: ["first", "middle", "ninth", "last", "test"],
   run: ["first", "middle"],
   themes: {
     cryo:  { name: "Cryo vault",        open: [150, 220], encounters: [6, 8],  terminals: [2, 3] },
     water: { name: "Water reclamation", open: [300, 400], encounters: [9, 12], terminals: [3, 4] },
+    engineering: { name: "Engineering", open: [300, 400], encounters: [9, 12], terminals: [3, 4] },
     test:  { name: "Test room",         open: [50, 250],  encounters: [1, 4],  terminals: [1, 2] },
   },
 });
@@ -675,6 +677,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   id, name, theme, position   its id (= this file's name), its name on screen, its theme (data/decks/index.js themes), and
  *                               where in a run it sits (first, middle, ninth, last)
  *   played      the date Roger first played it, or false until he has (the test notes screen shows "unplayed")
+ *   inRun       optional, false: in the library and played from the test notes, but not drawn for a run yet (engine/engine.js
+ *               planRun; version 6 stage 5: the Engineering deck, until the three-deck run of stage 6)
  *   depth       which deck of the run it is drafted for (1 for the cryo vault): sets its threat budget (data/rules.js "threat")
  *               and the crew the simulator brings to it (data/rules.js "arrivals")
  *   map         rows of letters, translated by the legend in data/features.js. dir: 0 north, 1 east, 2 south, 3 west
@@ -1026,6 +1030,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *     section 7, as built).
  *   Roger has played the deck as drawn before stage 4 only: every option but the first of each point is new to him.
  *
+ * Version 6 stage 5 (29 Nov 2026; prototype-brief-v6.md section 8): the up lift at (2,11), in the landing's north wall beside the
+ *   start (it was bulkhead): the lift the crew came down in, there to look at, not running. Walls and the up lift both block sight
+ *   and movement, so play is unchanged (validator and gate below); tools/baseline-2026-11-29-stage5-uplift was frozen after it.
+ *
  * Roger's play notes (27 Nov 2026, as a rank 2 test run; archive/prototype-brief-v5.md section 12b): worked well on the phone, the map
  * close up and dragged; found the whole set-up unprompted; as good a deck as the cryo vault; arriving hurt with no kits tense
  * but fair; resting an afterthought (Endurance rarely ran low); fights too easy with 2 charges a canister, so coolant went back
@@ -1053,7 +1061,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "#####c######..##..##..############.#",
     "#####..#####..##..##..####......##.#",
     "#####.######..........###T......##.#",
-    "###T#.#######VoE############c#####.#",
+    "##UT#.#######VoE############c#####.#",
     "#..............................D...#",
     "#.##############Vo################.#",
     "#..##############.################.#",
@@ -1071,7 +1079,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   ],
   start: { x: 2, y: 12, dir: 1 },
   rooms: {
-    landing:        { name: "lift landing", x0: 1, y0: 11, x1: 4, y1: 12 },
+    landing:        { name: "lift landing", x0: 1, y0: 11, x1: 4, y1: 12 },   // the up-lift lobby: the up lift at (2,11), beside the start
     cryoBay:        { name: "cryo bay 2", x0: 1, y0: 0, x1: 9, y1: 8 },
     bayPassage:     { name: "bay passage", x0: 5, y0: 9, x1: 5, y1: 11 },
     spine:          { name: "spine", runs: [[5, 30, 12], [32, 34, 12]] },
@@ -1206,6 +1214,260 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 });
 
 </script>
+<script>/* ../data/decks/engineering.js */
+/* Crawler deck: Engineering (a middle deck, drafted as deck 2). Drafted 29 Nov 2026 by following deck-recipe.md (version 6 stage 5,
+ * prototype-brief-v6.md sections 8 and 8.1). Every field is described in the header of cryo-vault.js.
+ *
+ * Layout: the up lift lands in a small lobby at the west end of the spine (the up lift in its north wall, beside the start). Cryo
+ * bay 3 north-west, up a short passage. The turbine hall (two turbines, a Welder pair) is the short way to the control room and its
+ * junction box, EJ-3, in the north-east; the hall and the control room are one section, with its breaker on the spine by the hall
+ * door. The east passage is the long way, and runs south from the control room to the lift lobby (the lift in the east edge). The
+ * fuel store sits off the spine right by the lobby, with the fuel passage behind it; under that, the cable gallery (lights out),
+ * off the west passage, which runs from the lobby down to the maintenance passage along the south. The workshop is off the spine
+ * in the middle, with a service passage (three insulation panels) down to the maintenance passage. Loops: spine, hall, control room,
+ * east passage; and lobby, west passage, maintenance passage, lift lobby, east passage, spine.
+ *
+ * Its own set-up: the fire trap (prototype-brief-v6.md section 8.1, decided with Roger 29 Nov 2026). Two repair units (a Welder and a
+ * Stripper) sleep among the drums in the fuel store, on the bay circuit: when EJ-3 is restored they wake and hunt. The store has
+ * sprinklers on the mains, switched at their terminal on the spine (12,12); its door (7,12) is open, on the spine; the auxiliary
+ * generator feed (a fuel line) runs through its back wall (7,16) and is cut from the fuel passage behind (7,17). Cut, it slicks the
+ * whole store floor (3 steps) and the passage round the cut, not the doorway; cut from behind the wall, nobody inside wakes. Light
+ * the slick from the doorway (Light it; or a throw) and it goes up loud: they wake, burning. Step back and shut the door: constructs
+ * can't open doors, and fire does 1D6 a turn, so they burn out inside. With the sprinklers left on, the fire is drowned at once,
+ * loudly, and leaves spray. The store's breaker (4,10), on the spine by the lobby, is a second way: no power, no sprinklers, but the
+ * door sticks open, so they can't be shut in (they come out slowed, through the fire). Or just close the door before the power comes
+ * on and leave them there: shut in for good, with the store's coolant and kit behind them. The shift log (workshop) tells Okafor's
+ * plan; the store systems terminal says where the feed runs.
+ * The light requirements (deck-recipe.md step 2a): the turbine hall's breaker (crossing dark slows the Mend and hides the crew, but
+ * EJ-3 then has no power until the breaker is reset); a flare by the cable gallery's door (1,19); the up lift (2,9).
+ * New data for it: the turbine housing (letter G, data/features.js "turbine", with its drawing in src/view.js); the up lift (letter U,
+ * "liftUp"); inRun: false (held out of runs until stage 6). New rules built with it (prototype-brief-v6.md section 8, as built): fire
+ * 1D6; no power to a junction box on a tripped section; a fixture wired to the section of the room the deck places it in.
+ *
+ * Validator report (node engine/validate.js engineering, 29 Nov 2026): valid. 36 × 26, 369 open squares, 9 encounters, 4 terminals,
+ * longest loop 60 steps. Walks from the start: junction box 36 (through the turbine hall), lift 43; the long way the same. Par 68:
+ * the walk of 36, plus 8 for each of 4 encounters beside it (the patrol, the hall pair, the junction guard, the spine ambush).
+ * Derived clock: 40 sleepers, 1 lost every 34 deck turns. Threat 35, 5 under deck 2's budget of 40 (see draft 3).
+ * Variation: 4 points, 8 combinations (and the salvage dealt 6 ways), all valid, par 68 in every one; threat 35 to 36.
+ *
+ * Simulator gate (node sim/deck.js engineering gate 1000, 29 Nov 2026; 1,000 runs a line, the standard rank 2 arrival):
+ *   as played (options by seed)
+ *     direct, resting        downed 22%, wipes 1%, lift 99%, 3.0 fights, 38.2 saved, 144 turns, power at turn 67
+ *     direct, never resting  downed 13%, wipes 0%, lift 100%, 2.0 fights, 39.0 saved, 73 turns, power at turn 46
+ *     tour, resting          downed 41%, wipes 2%, lift 98%, 5.5 fights, 32.6 saved, 339 turns, power at turn 245   (the gate: PASS)
+ *     tour, never resting    downed 42%, wipes 3%, lift 97%, 4.3 fights, 34.9 saved, 174 turns, power at turn 150
+ *   as drawn (gate as-drawn): direct, resting 21%, 0%; tour, resting downed 40%, wipes 2% (PASS); never resting 36%, 1%
+ *   lighting off (gate no-light): every line the same as lighting on. Not a broken switch: the only unlit places are the bay (dim
+ *     until power) and the cable gallery (dark), and the simulated crew only steps into their doorways and wakes nothing there.
+ * The "no bad seed" screen (node sim/deck.js engineering vary; 200 runs a combination): SCREEN PASSED. Someone downed 39 to 54%,
+ *   wipes 1 to 3%. Hardest: one hall Welder walking (54%, 3%), and with the north alcove and the workshop sealed too (53%, 2%).
+ *   Easiest: as drawn (39%, 2%).
+ * Where the damage is (node sim/deck.js engineering where 1000, as played): on the full tour, someone was downed in a fight with the
+ *   fuel store pair in 26% of runs (they were fought in 58%: the rest of the time the crew had reached the lift first), the
+ *   maintenance ambush 17%, the junction guard 14%, the hall pair 4% (fought in only 40%: the walk up the east lane slips past them),
+ *   the patrol and the spine ambush 1% each, the workshop Stripper 0%. Never fought in simulation: the bay's guard and the
+ *   gallery's Stripper (the simple player only looks in at a room's door). Their numbers don't count.
+ * In a whole run (1,000 runs: the cryo vault, then Engineering in place of water reclamation, a scratch script; the run itself still
+ *   draws water reclamation): tour, resting: the run downed 65%, wipes 10%; Engineering as deck 2, with the crew the vault sends,
+ *   downed 45%, wipes 5.0% (on the line of the gate's "under 5%"; water reclamation in the same place: 46%, 7%); the crew arrives
+ *   with 1.5 kits and 10.9 points of Strength and Agility lost. Direct, resting: run 24%, 1%; Engineering 10%, 0%.
+ *
+ * How the draft got here (deck-recipe.md step 6, geometry before numbers; drafts 1 and 2 measured at 200 runs, both routes, resting):
+ *   draft 1: the fuel store in the middle of the spine (its door at (23,12)), the hall pair apart in two corners, a Welder in the
+ *     workshop, a Stripper and a Welder guarding the bay, the patrol the whole spine; threat 40. Tour downed 76%, wipes 24%; even
+ *     direct 59%, 18%: FAIL. Every traced wipe was one fight: the crew killed one hall Welder, the other was left hunting, and at power-on
+ *     the store pair came up through the hall (20 steps to EJ-3) and collected it: three constructs on a worn crew. Shutting the
+ *     store's door alone gave tour 50%, 5%;
+ *   draft 2: the store moved west, by the lobby (about 31 steps from EJ-3, so its Stripper arrives well ahead of its Welder); the hall
+ *     pair together by the control room; the control room door shut; the gallery smaller. Direct 40%, 1%, but tour 65%, 8%: the tour
+ *     fights nine or ten times and the last fight finishes a worn crew. Taking out each encounter in turn: the hall pair, the bay
+ *     guard and the junction guard 13 to 17 points each, the rest 5 to 9. Lighting (dim like water reclamation) and an extra kit
+ *     changed nothing;
+ *   draft 3 (this one): the workshop's construct a Stripper (water reclamation's optional rooms hold Strippers); the patrol on the
+ *     spine's east part only (it used to join the bay fight); the hall pair in the hall's north-west, waking together as the crew
+ *     comes up the middle lane, away from the control room door; the bay guarded by one Stripper. Tour 41%, 2%: PASS. (The junction
+ *     guard as a Stripper instead gave 31%, 1%: easier than the other decks, so not chosen.) Threat 35, under the guide of 40.
+ *
+ * Roger's play notes: not played yet (played: false; the test notes show it as unplayed).
+ */
+(function (root, part) {
+  if (typeof module === 'object' && module.exports) module.exports = part;
+  else { const C = root.CrawlerData = root.CrawlerData || {}; (C.decks = C.decks || {})[part.id] = part; }
+})(typeof self !== 'undefined' ? self : this, {
+  id: "engineering",
+  name: "Engineering",
+  theme: "engineering",
+  position: "middle",
+  inRun: false,
+  depth: 2,
+  played: false,
+  map: [
+    "####################################",
+    "###PPPPPP###################J#######",
+    "##........##............#......#####",
+    "##........##............c......o..##",
+    "#T...PP...##..GG....GG..#......##.##",
+    "##...PP...##..GG....GG..#......##.##",
+    "##........##..GG....GG..#########.##",
+    "##........##..GG....GG..#########.##",
+    "######o#####............#########.##",
+    "#TU###.#####............#########.##",
+    "#...B#.###.######c#B#############.##",
+    "#.................................##",
+    "#...###o###.T###c################.##",
+    "##o##.....###.......#############.##",
+    "#.###.....##T.......#############.##",
+    "#.###.....###.......#############.##",
+    "#.#####F#####.......#############.##",
+    "#..........##.......#############.##",
+    "#.##############o################.##",
+    "#.#.......######.################.##",
+    "#.o..#.#..#####I.###########.......#",
+    "#.#..#.#..#####I.###########.......L",
+    "#.#.......#####I.###########.......#",
+    "#.####o####.####.################.##",
+    "#.................................##",
+    "####################################",
+  ],
+  start: { x: 2, y: 10, dir: 1 },
+  rooms: {
+    landing:      { name: "up-lift lobby", x0: 1, y0: 9, x1: 3, y1: 12 },
+    cryoBay:      { name: "cryo bay 3", x0: 1, y0: 1, x1: 10, y1: 8 },
+    bayPassage:   { name: "bay passage", x0: 6, y0: 9, x1: 6, y1: 10 },
+    spine:        { name: "spine", runs: [[4, 32, 11], [12, 12, 12]] },   // with the fuel store systems terminal in its south wall
+    turbineHall:  { name: "turbine hall", x0: 11, y0: 1, x1: 24, y1: 10 },
+    controlRoom:  { name: "control room", x0: 24, y0: 1, x1: 31, y1: 6 },
+    eastPassage:  { name: "east passage", runs: [[32, 33, 3], [33, 33, 4], [33, 33, 5], [33, 33, 6], [33, 33, 7], [33, 33, 8], [33, 33, 9],
+                    [33, 33, 10], [33, 33, 11], [33, 33, 12], [33, 33, 13], [33, 33, 14], [33, 33, 15], [33, 33, 16], [33, 33, 17], [33, 33, 18], [33, 33, 19]] },
+    liftLobby:    { name: "lift lobby", x0: 28, y0: 20, x1: 34, y1: 22 },
+    maintenance:  { name: "maintenance passage", runs: [[1, 33, 24], [33, 33, 23]] },
+    westPassage:  { name: "west passage", runs: [[1, 1, 14], [1, 1, 15], [1, 1, 16], [1, 1, 17], [1, 1, 18], [1, 1, 19], [1, 1, 20], [1, 1, 21], [1, 1, 22], [1, 1, 23]] },
+    fuelStore:    { name: "fuel store", x0: 4, y0: 12, x1: 10, y1: 16 },
+    fuelPassage:  { name: "fuel passage", runs: [[2, 10, 17]] },
+    gallery:      { name: "cable gallery", x0: 2, y0: 18, x1: 10, y1: 23 },
+    workshop:     { name: "workshop", x0: 12, y0: 12, x1: 20, y1: 18 },
+    servicePassage: { name: "service passage", runs: [[16, 16, 19], [16, 16, 20], [16, 16, 21], [16, 16, 22], [16, 16, 23]] },
+  },
+  slots: {
+    spineAlcove:  { name: "spine alcove", at: [11, 12], holds: "ambush" },        // off the spine, south side
+    northAlcove:  { name: "spine north alcove", at: [10, 10], holds: "ambush" },  // off the spine, north side (a variation option)
+    maintAlcove:  { name: "maintenance alcove", at: [11, 23], holds: "ambush" },  // off the maintenance passage
+  },
+  // The deck's own pack, added to what the crew carries down (as water reclamation's: 1 kit and 1 canister). (tune)
+  pack: [{ item: "medkit", n: 1 }, { item: "water", n: 1, unknown: true }],
+  finds: {
+    "1,19": [{ item: "flare", n: 1 }],                     // the emergency locker by the cable gallery door: light for the dark
+    "9,2": [{ item: "medkit", n: 1 }],                     // the bay's first-aid locker
+    "17,14": [{ item: "thermite", n: 1, unknown: true }],  // Watch salvage on the workshop benches
+    "13,16": [{ item: "cell", n: 1, unknown: true }],
+    "5,13": [{ item: "coolant", n: 1, unknown: true }],    // the fuel store's shelves: what burning it out wins
+    "9,13": [{ item: "medkit", n: 1 }],                    // the fuel store's first-aid locker
+  },
+  enemies: [
+    // The patrol: up and down the spine's east part, past the hall door and the spine alcove.
+    { type: "stripper", id: "p1", room: "spine", x: 27, y: 11, awake: true, patrol: [[27, 11], [13, 11]] },
+    // The turbine hall: a Welder pair in its north-west, waking together as the crew comes up the middle lane (the short way).
+    { type: "welder", id: "h1", room: "turbineHall", x: 18, y: 2, awake: false, group: "hall" },
+    { type: "welder", id: "h2", room: "turbineHall", x: 12, y: 2, awake: false, group: "hall" },
+    { type: "welder", id: "j1", room: "controlRoom", x: 29, y: 4, awake: false },              // guarding the junction box
+    // The fuel store, on the bay circuit: they wake and hunt when the power comes on, unless shut in (or burned out) first.
+    { type: "welder", id: "f1", room: "fuelStore", x: 5, y: 15, awake: false, circuit: "bay", group: "store" },
+    { type: "stripper", id: "f2", room: "fuelStore", x: 9, y: 15, awake: false, circuit: "bay", group: "store" },
+    { type: "stripper", id: "b1", room: "cryoBay", x: 9, y: 3, awake: false },                // the bay's guard, by the pods
+    { type: "stripper", id: "w1", room: "workshop", x: 18, y: 15, awake: false },             // the workshop (optional)
+    { type: "stripper", id: "g1", room: "gallery", x: 4, y: 22, awake: false },               // in the dark gallery
+    // Ambushes: alcoves beside a corridor, waking only when the crew is right next to them.
+    { type: "stripper", id: "a1", slot: "spineAlcove", awake: false, wake: 1 },
+    { type: "stripper", id: "a2", slot: "maintAlcove", awake: false, wake: 1, group: "maintambush" },   // with a Welder
+    { type: "welder", id: "a3", room: "maintenance", x: 14, y: 24, awake: false, group: "maintambush" }, // further along
+  ],
+  startLog: [
+    "Cryo bay 3 is failing: {sleepers} sleepers. Restore its power at junction box EJ-3, then find the lift down.",
+    "The lift grinds to a stop. Engineering: the deck shivers with heavy machinery, and the air tastes of hot metal.",
+  ],
+  terminals: {
+    "1,9": {
+      room: "landing",
+      title: "Deck plan",
+      text: "CONCORDIA · ENGINEERING · DECK PLAN\n\n" +
+        "Cryo bay 3: north, up the bay passage. Sleepers on reserve power.\n" +
+        "Bay feed: junction box EJ-3, in the control room, through the turbine hall (north-east). The long way is the east " +
+        "passage.\n\n" +
+        "Turbine hall and control room: one section, one breaker, on the spine by the hall door. Trip it and the hall goes " +
+        "dark, the machines slow, and EJ-3 loses its own supply: reset it before you try the box.\n\n" +
+        "Cable gallery (south-west, off the west passage): lights failed. Emergency flares in the locker by the gallery door.\n\n" +
+        "Deck lift: south-east.",
+      textIf: [
+        { when: "vary:workshopDoor=sealed", text: "Workshop, spine door: sealed by the Watch. The service passage reaches its back door." },
+        { when: "vary:hallPair=walking", text: "Floor sensors, turbine hall: movement between the turbines." },
+      ],
+    },
+    "1,4": {
+      room: "cryoBay",
+      title: "Bay 3 status",
+      text: "CRYO BAY 3 · STATUS\n\n" +
+        "Sleepers on reserve power: {sleepers}\n" +
+        "Reserve failing. Pods are shutting down one by one.\n\n" +
+        "Restore the feed at EJ-3, control room.\n\n" +
+        "Maintenance flag: two repair units in the fuel store are on this circuit. They will start when the feed does.",
+    },
+    "12,14": {
+      room: "workshop", hint: true,
+      title: "Shift log",
+      text: "WATCH SHIFT LOG · ENGINEERING WORKSHOP\n\n" +
+        "Two of them have nested in the fuel store, among the drums. Asleep for now. When the bay feed comes back, so do they.\n\n" +
+        "Okafor's idea: kill the store sprinklers at the panel on the spine, cut the generator feed from the fuel passage " +
+        "behind the store, then put a flame to it from the door and shut them in. Nobody's had the nerve yet.\n\n" +
+        "Don't light it with the sprinklers on. They'll drown it, and the noise will wake the whole deck.",
+      teaches: ["fuelSpill"],
+    },
+    "12,12": {
+      room: "spine", hint: true,
+      title: "Fuel store systems",
+      text: "FUEL STORE · ENVIRONMENT\n\n" +
+        "Sprinklers: {sprinklerStatus}. Supply: mains.\n" +
+        "Store breaker: on the spine by the up-lift lobby.\n" +
+        "Auxiliary generator feed: through the store's back wall, from the fuel passage. Stencilled: DO NOT CUT.",
+    },
+  },
+  junction: { x: 28, y: 1, circuit: "bay", room: "controlRoom", name: "EJ-3" },
+  valves: {},
+  mend: { nodes: {} },
+  sprinklers: { fuelStore: { terminal: "12,12" } },
+  // Variation points (version 6 stage 4; prototype-brief-v6.md section 7), drafted with the deck.
+  vary: {
+    salvage: { name: "salvage", shuffle: ["17,14", "13,16", "5,13"] },
+    spineAmbush: { name: "spine ambush", options: [
+      { id: "south", name: "spine alcove" },
+      { id: "north", name: "spine north alcove", enemies: { a1: { slot: "northAlcove" } } },
+    ] },
+    hallPair: { name: "turbine hall pair", options: [
+      { id: "asleep", name: "both asleep" },
+      // one Welder walks round the west turbine, past the hall's spine door
+      { id: "walking", name: "one walking the hall", enemies: { h2: { awake: true, patrol: [[12, 2], [12, 9], [16, 9], [16, 2]] } } },
+    ] },
+    workshopDoor: { name: "workshop door", options: [
+      { id: "closed", name: "closed" },
+      { id: "sealed", name: "sealed", map: { "16,12": "D" } },
+    ] },
+  },
+  bay: { room: "cryoBay", name: "cryo bay 3" },
+  // Light and power (version 6 stage 5; deck-recipe.md step 2a): the bay on the bay circuit, dim until EJ-3 is restored; the rest
+  // on the mains, lit. The turbine hall and control room are one section with a breaker on the spine (the breaker choice; EJ-3 is
+  // in it, so tripped it gives "No power to the box"). The fuel store has its own breaker, a second way to stop its sprinklers. The
+  // cable gallery's lights are out.
+  circuits: { bay: { name: "bay circuit" }, mains: { name: "mains" } },
+  sections: {
+    bay:     { name: "cryo bay 3", circuit: "bay", rooms: ["cryoBay"] },
+    turbine: { name: "turbine hall", circuit: "mains", rooms: ["turbineHall", "controlRoom"] },
+    store:   { name: "fuel store", circuit: "mains", rooms: ["fuelStore"] },
+    gallery: { name: "cable gallery", circuit: "mains", rooms: ["gallery"], lights: "out" },
+    deck:    { name: "engineering", circuit: "mains", rest: true },
+  },
+  breakers: { "19,10": { section: "turbine" }, "4,10": { section: "store" } },
+});
+
+</script>
 <script>/* ../data/decks/light-test.js */
 /* Crawler deck: the lighting test room (version 6 stage 2; prototype-brief-v6.md section 5). Not a deck of the run: its position
  * is "test", so a run never picks it. It is played from the test notes ("Test run: Lighting test room"), with a fresh crew, to try
@@ -1257,7 +1519,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     wakeRoom:      { name: "wake room", x0: 1, y0: 1, x1: 6, y1: 4 },
     bay:           { name: "test bay", x0: 7, y0: 1, x1: 17, y1: 4 },
     store:         { name: "dark store", x0: 18, y0: 2, x1: 22, y1: 4 },
-    spine:         { name: "spine", x0: 1, y0: 6, x1: 22, y1: 6 },
+    spine:         { name: "spine", x0: 1, y0: 5, x1: 22, y1: 6 },   // with its north wall, where TJ-1 sits (version 6 stage 5)
     workshop:      { name: "workshop", x0: 8, y0: 7, x1: 15, y1: 11 },
     growthPassage: { name: "Mend short cut", runs: [[17, 21, 10]] },
   },
@@ -1291,7 +1553,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "Flares in the pack. Light one, or throw it.",
     },
   },
-  junction: { x: 14, y: 5, circuit: "bay", name: "TJ-1" },
+  // on the spine (version 6 stage 5): the box is wired to the spine's section, so tripping the bay's breaker leaves it working
+  junction: { x: 14, y: 5, circuit: "bay", room: "spine", name: "TJ-1" },
   valves: {},
   mend: { nodes: { "19,9": { feeds: [[19, 10]] } } },
   bay: { room: "bay", name: "the test bay" },
@@ -1456,9 +1719,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *             square touching it passes a test ("conducts": water), the force is let loose into the touching squares ("around",
  *             the default) or only those that pass ("matching"); a live cut end releases Electricity whenever water reaches it,
  *             then becomes tripsTo (its breaker trips)
+ *   arrival   the up lift (version 6 stage 5): the crew arrives beside it on a deck after the first (the validator checks)
  *   breakerDead  carries no current while its section's breaker is tripped (a cable; version 6 stage 3): cut, it lets nothing
  *             loose (cut.logDead), and a live end does nothing until the breaker is reset. Its section is that of the open squares
- *             touching it (engine/map.js wiredSectionAt)
+ *             touching it (engine/map.js wiredSectionAt). Version 6 stage 5: the junction box too ("No power to the box": its
+ *             actions check the condition deadAhead, data/actions.js)
  *   lookKnown extra look text once the crew knows this codex entry: { codex, text }
  *   way       how the deck validator (engine/validate.js) counts a solid feature on a route: "door" (anyone opens it, no roll),
  *             "seal" (a way through, but only by an action: the sealed door), "cut" (opened by cutting; counted only where
@@ -1486,7 +1751,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     D: "sealedDoor", c: "closedDoor", o: "openDoor",
     T: "terminal", J: "junction", L: "lift", P: "pod", M: "growth",
     V: "valve", E: "cable", e: "cableLive", N: "node", B: "breaker",
-    C: "crate", I: "insulation", F: "fuelPipe", f: { f: "floor", st: ["fuel"] },
+    C: "crate", I: "insulation", F: "fuelPipe", f: { f: "floor", st: ["fuel"] }, U: "liftUp", G: "turbine",
   },
   types: {
     wall: {
@@ -1529,9 +1794,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     },
     junction: {
       char: "J", solid: true, opaque: true, material: "steel", draw: "junction", actions: ["restorePower", "chargeLamp"], bump: "A junction box.",
+      // version 6 stage 5 (environment.md section 8; Roger, 29 Nov 2026): no power to the box while its own section's breaker is
+      // tripped, so neither Restore power nor Charge the lamp works until it's reset (data/actions.js "deadAhead")
+      breakerDead: true,
       look: { title: "Junction box {junction}", text: "A grey cabinet with hazard banding. It feeds {bay}." },
-      lookIf: [{ when: "powered", text: "Status light green: the bay's feed is on." },
-               { when: "unpowered", text: "Status light red: no power to the cryo bay. Face it to restore power." }],
+      lookIf: [{ when: "dead", text: "Its panel is dark: no power to the box while the {wiredSection} breaker is tripped." },
+               { when: "powered", text: "Status light green: the bay's feed is on." },
+               { when: "unpowered", text: "Status light red: no power to the cryo bay." }],
       map: { fill: "#e5544b", fillPowered: "#5fc48a", key: "Junction box, off", keyPowered: "Junction box, on" },
     },
     lift: {
@@ -1539,6 +1808,19 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       look: { title: "Deck lift", text: "Double doors with amber edges. Face them to take the lift and leave the deck." },
       lookIf: [{ when: "powered", text: "Call light green." }, { when: "unpowered", text: "Call light amber. The bay's power is still off." }],
       map: { fill: "#f2a93b", line: "#1b1206", key: "The lift" },
+    },
+    // The up lift (version 6 stage 5; prototype-brief-v6.md section 8): the lift the crew came down in, beside where it arrives on a
+    // deck. There to look at, not running, in version 6; version 7 makes it run (prototype-brief-v7.md).
+    liftUp: {
+      char: "U", solid: true, opaque: true, material: "steel", draw: "liftUp", arrival: true, bump: "Lift up: not running.",
+      look: { title: "Lift up", text: "The lift the crew came down in. Its doors are shut and its call light is dark: not running." },
+      map: { fill: "#8a7350", line: "#1b1206", key: "Lift up, not running" },
+    },
+    // A turbine housing (version 6 stage 5, the Engineering deck): heavy machinery, solid steel. Nothing to do with it; it shapes a hall.
+    turbine: {
+      char: "G", solid: true, opaque: true, material: "steel", draw: "turbine", bump: "A turbine housing, warm and humming.",
+      look: { title: "Turbine", text: "A squat turbine housing in amber hazard stripes, taller than the crew. It hums, and the deck plating shivers under it." },
+      map: { fill: "#6a5a3a", key: "Turbine" },
     },
     pod: {
       char: "P", solid: true, opaque: true, material: "polymer", draw: "pod", sleeper: true, bump: "A cryo pod.",
@@ -1797,7 +2079,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // itself and the squares touching it; lights its square. After its turns it burns out (Scorched, with smoke left behind, and a
   // crate's contents lost). Sprinklers in a powered room put it out the moment it starts (data/decks/ "sprinklers").
   burning: {
-    underfoot: "fire", name: "Burning", turns: "fireTurns", floor: "fire", burns: "burning", conducts: false, spreads: "heat", harm: [1, 3], smoke: "around", light: "lit", lightAround: "lit",
+    underfoot: "fire", name: "Burning", turns: "fireTurns", floor: "fire", burns: "burning", conducts: false, spreads: "heat", harm: [1, 6], smoke: "around", light: "lit", lightAround: "lit",
     onEnd: "burnOut", becomes: "scorched", standing: [{ rule: "sprinklers" }],
     enter: "Fire! The crew runs through the flames.",
     look: { title: "Fire", text: "Flames and thick black smoke." },
@@ -1882,7 +2164,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *               (under Swap position…), "last" (Brace, at the bottom). The pack's tries come under Use the pack…
  *   title, sub  fight: the option's name and detail;  label, labelElse, who: explore: the button's words
  *   {name} in any text is filled in: actor, target, weapon, weaponLower, dir, kits, targetPos and actorPos (a crew
- *   member's position, in words), breakerSection (the breaker ahead's section), lampBattery, lampMax, lampCharge, itemA (the item
+ *   member's position, in words), breakerSection (the breaker ahead's section), wiredSection (the section the fixture ahead is wired to), lampBattery, lampMax, lampCharge, itemA (the item
  *   with its article, for log lines), effect, healed,
  *   doorEnemy, pct, braceArmour, disableTurns, weaponDamage, plateWord, dmg, item, expect (the codex's expected result once known,
  *   otherwise that it's untried), featureName (the feature ahead), useWord (the item's word for "use"), sprinklerRoom (the room
@@ -1907,7 +2189,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   frontRow, hasItem, carries:<tool verb>, targetWounded, lampLow (the lamp isn't full); version 6 stage 3: crateHolds (the crate ahead
  *   holds something), sprinklerTerminal (the terminal ahead controls a room's sprinklers), sprinklersOn, sprinklersOff,
  *   sprinklersPowered (that room has power); the stage 3 play test: aheadCatches (the square ahead would catch fire from the
- *   row's force: a crate, insulation or a fuel slick for the cutter's Heat).
+ *   row's force: a crate, insulation or a fuel slick for the cutter's Heat); version 6 stage 5: deadAhead (the fixture ahead carries
+ *   no current while its section's breaker is tripped: data/features.js "breakerDead", a junction box or a cable).
  *   A leading "!" means "not".
  */
 (function (root, part) {
@@ -2088,10 +2371,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     },
     restorePower: {
       actor: { role: "Engineer", else: "bestInt" }, roll: { ch: "int", skill: "engineering" }, rollElse: { ch: "int", flat: "powerOthers" }, uses: "turn",
+      offerAs: { when: "deadAhead", use: "noPowerToBox" },
       requires: [{ cond: "unpowered" }],
       label: "Restore power", who: "{actor} · {pct} · wakes the bay circuit",
       onSuccess: [{ effect: "practice" }, { effect: "restorePower" }],
       onFail: [{ effect: "log", text: "{actor} can't get the junction box to take the load (Effect {effect}). Try again." }],
+    },
+    // A junction box whose own section's breaker is tripped (version 6 stage 5; environment.md section 8): it says so, and costs
+    // nothing. Reached only through Restore power's offerAs.
+    noPowerToBox: {
+      viaAlt: true, uses: "none", label: "No power to the box", who: "Reset the {wiredSection} breaker first",
+      then: [{ effect: "log", text: "No power to the box: the {wiredSection} breaker is tripped. Reset it first." }],
     },
     takeLift: {
       uses: "none", label: "Take the lift", who: { powered: "Ends the deck", unpowered: "Bay power is still off" },
@@ -2170,7 +2460,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     },
     // Charging the lamp at a powered junction box: rules.lamp junctionCharge a turn.
     chargeLamp: {
-      uses: "turn", requires: [{ cond: "powered" }, { cond: "lampLow" }],
+      uses: "turn", requires: [{ cond: "powered" }, { cond: "!deadAhead" }, { cond: "lampLow" }],
       label: "Charge the lamp", who: "+{lampCharge} a turn · battery {lampBattery}",
       then: [{ effect: "chargeLamp", by: "junctionCharge" }, { effect: "log", text: "The lamp charges from the junction box: battery {lampBattery}." }],
     },
@@ -2511,7 +2801,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     // Fire (version 6 stage 3)
     catches: {
       title: "Heat on something that can catch",
-      text: "Crates, polymer insulation and fuel slicks catch fire. A fire burns {fireTurns} turns, then it's scorched and can't catch again; a crate that burns out loses what's in it. It spreads one square a turn to anything touching it that can catch, and hurts anyone in it, constructs too: 1D3 each to the front row, armour or not (the back row if the front row is down). It smokes: nothing is seen through it, and attacks into or out of it are at disadvantage. Water or coolant puts it out.",
+      text: "Crates, polymer insulation and fuel slicks catch fire. A fire burns {fireTurns} turns, then it's scorched and can't catch again; a crate that burns out loses what's in it. It spreads one square a turn to anything touching it that can catch, and hurts anyone in it, constructs too: 1D6 each to the front row, armour or not (the back row if the front row is down). It smokes: nothing is seen through it, and attacks into or out of it are at disadvantage. Water or coolant puts it out.",
       expect: "Catches fire: burns {fireTurns} turns, spreads",
     },
     fuelUp: {
@@ -2724,8 +3014,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       stripper: "Tall, narrow and fast, with two long blades for peeling plating. Each hit tears armour off until the lift.",
     },
   },
-  // Test questions for version 6 stage 4, seed variation inside a deck (prototype-brief-v6.md section 7.7), and a reminder of the
-  // stage 3 play-test changes still to check (section 14).
+  // Test questions for version 6 stage 4, seed variation inside a deck (prototype-brief-v6.md section 7.7), a reminder of the
+  // stage 3 play-test changes still to check (section 14), and version 6 stage 5, the Engineering deck (section 8, as built).
   questions: [
     "Does the cryo vault feel different enough on a second and third run? And water reclamation?",
     "Did any combination feel unfair? (The line below these questions says what this deck drew.)",
@@ -2733,6 +3023,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "The two new doors (the vault's store room, reclamation's valve store), closed or sealed: worth opening? Is a sealed one worth the bypass or the cutting?",
     "The two new alcoves (off the vault's spine, off reclamation's bay passage): fair places for an ambush?",
     "Still to check from the stage 3 play test: fire's 30 turns and its light, the 3-step fuel spill, the sprinkler Spray, Light it, the Smoke tag, and the close-up roll in a fight.",
+    "Engineering (its test run): did you find the fuel store trap without being told? Burn them, shut them in, or fight them: which, and was it worth it?",
+    "Engineering: did you cross the turbine hall lit or dark? Was the walk back to reset its breaker for EJ-3 a fair price?",
+    "Fire now does 1D6 a turn: too punishing when the crew is caught in it, or about right?",
   ],
 
 
@@ -3356,10 +3649,21 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return circuitPowered(Sec.circuit) && !sectionCut(id);
   }
   const sectionLiveAt = (x, y) => sectionLive(sectionAt(x, y));
-  // The section a wall fixture is wired to (a cable duct, version 6 stage 3): its own if it's open; otherwise that of the open
-  // squares touching it, a named section before the deck's rest section.
+  // The section a wall fixture is wired to (a cable duct, version 6 stage 3): its own if it's open; the section of the room the deck
+  // places it in, if it says (a junction box's or a terminal's "room"; version 6 stage 5); otherwise that of the open squares
+  // touching it, a named section before the deck's rest section.
+  function placedRoom(x, y) {
+    const D = K.deck(), k = key(x, y);
+    if (D.junction && D.junction.x === x && D.junction.y === y && D.junction.room) return D.junction.room;
+    return ((D.terminals || {})[k] || {}).room || null;
+  }
   function wiredSectionAt(x, y) {
     if (!solidAt(x, y)) return sectionAt(x, y);
+    const room = placedRoom(x, y);
+    if (room && (K.deck().rooms || {})[room]) {
+      const sq = K.Layout.roomSquares(K.deck(), room).find(([a, b]) => !solidAt(a, b));
+      if (sq) return sectionAt(sq[0], sq[1]);
+    }
     const secs = K.deck().sections || {}, near = DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => !solidAt(a, b)).map(([a, b]) => sectionAt(a, b)).filter(Boolean);
     return near.find(id => secs[id] && !secs[id].rest) || near[0] || sectionAt(x, y);
   }
@@ -4855,6 +5159,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       // fire (version 6 stage 3): the crate ahead holds something; the terminal ahead controls a room's sprinklers, and their state
       case "crateHolds": { const [x, y] = ahead(); return !!featureAt(x, y).holds && !!(S.crates || {})[key(x, y)]; }
       // the stage 3 play test (Light it): the square ahead would catch from the row's force (the actor's tool: the cutter's Heat)
+      // version 6 stage 5: the fixture ahead carries no current while its section's breaker is tripped (a junction box, a cable)
+      case "deadAhead": { const [x, y] = ahead(); return K.deadAt(x, y); }
       case "aheadCatches": { const [x, y] = ahead(), f = ctx.row ? forceOf(ctx.row, ctx) : null; return !!f && K.catchesAt(x, y, f); }
       case "sprinklerTerminal": return !!sprinklerRoomAhead();
       case "sprinklersOn": { const r = sprinklerRoomAhead(); return !!r && K.sprinklersOn(r); }
@@ -4910,6 +5216,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "targetPos": return t && t.slot !== undefined ? TEXT.slots[t.slot].toLowerCase() : "";
       case "actorPos": return m ? TEXT.slots[m.slot].toLowerCase() : "";
       case "breakerSection": { const [x, y] = ahead(); return K.breakerSection(x, y); }
+      case "wiredSection": { const [x, y] = ahead(), id = K.wiredSectionAt(x, y), Sec = id && (K.deck().sections || {})[id]; return Sec ? Sec.name : "section"; }
       case "sprinklerRoom": { const r = sprinklerRoomAhead(), R0 = r && (K.deck().rooms || {})[r]; return R0 ? R0.name : ""; }
       case "lampBattery": return S.lamp ? S.lamp.battery : 0;
       case "lampMax": return LAMP.battery;
@@ -6290,7 +6597,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const g = { a: ((seed >>> 0) ^ 0x85EBCA6B) >>> 0 }, rnd = () => mulberry(g);
       const decks = [first];
       for (const pos of (LIB.run || ["first"]).slice(1)) {
-        const pool = LIB.decks.filter(id => DECKS[id] && DECKS[id].position === pos && decks.indexOf(id) < 0);
+        // a deck with inRun: false is in the library (a test run from the test notes) but not drawn for a run yet (version 6 stage 5)
+        const pool = LIB.decks.filter(id => DECKS[id] && DECKS[id].position === pos && DECKS[id].inRun !== false && decks.indexOf(id) < 0);
         if (pool.length) decks.push(pool[Math.floor(rnd() * pool.length)]);
       }
       return { decks, at: 0, results: [], test: false };
@@ -6571,7 +6879,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (type === "crate") return drawCrate(q, k, x, y, lw);
     if (type === "breaker" || type === "breakerOff") return drawBreaker(q, k, type === "breakerOff", lw);
     if (type === "node" || type === "nodeDead") { drawGrowth(q, k * 0.8, x, y); return drawNode(q, k, type === "node", lw); }
-    const door = type === "sealedDoor" || type === "jammedDoor" || type === "door" || type === "lift";
+    const door = type === "sealedDoor" || type === "jammedDoor" || type === "door" || type === "lift" || type === "liftUp";
     poly(q, rgb(door ? DOOR : WALL, k));
     seg(q, 0, 0.14, 1, 0.14, rgb([30, 36, 44], k), lw);
     seg(q, 0, 0.86, 1, 0.86, rgb([30, 36, 44], k), lw);
@@ -6580,7 +6888,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       seg(q, 0.5, 0.19, 0.5, 0.86, rgb([40, 48, 58], k), lw);
       poly(sub(q, 0.08, 0.2, 0.62, 0.78), rgb([52, 60, 70], k));
       poly(sub(q, 0.58, 0.92, 0.3, 0.36), rgb([58, 66, 78], k));
-    } else if (door) {
+    } else if (door && type !== "liftUp") {
       // sealed doors carry hazard stripes and a red lock; ordinary shut doors a plain band and a green light
       const sealed = type === "sealedDoor" || type === "jammedDoor";
       poly(sub(q, 0.06, 0.94, 0.19, 0.27), rgb(type === "jammedDoor" ? [122, 58, 54] : sealed ? AMB : [120, 136, 152], k * 0.85));
@@ -6664,6 +6972,20 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       poly(sub(q, 0.08, 0.12, 0.19, 0.86), rgb(AMB, k * 0.8));
       poly(sub(q, 0.88, 0.92, 0.19, 0.86), rgb(AMB, k * 0.8));
       poly(sub(q, 0.44, 0.56, 0.08, 0.13), rgb(S.clock.powered ? [95, 196, 138] : AMB, Math.min(1, k * 1.3)));
+    } else if (type === "turbine") {
+      // a turbine housing (version 6 stage 5): a grey drum with an amber hazard band and a dark intake grille
+      poly(q, rgb([70, 74, 80], k));
+      poly(sub(q, 0, 1, 0.3, 0.4), rgb(AMB, k * 0.85));
+      for (let i = 0; i < 6; i++) poly(sub(q, i / 6 + 0.02, i / 6 + 0.09, 0.3, 0.4), rgb([30, 26, 14], k));
+      poly(sub(q, 0.28, 0.72, 0.5, 0.8), rgb([28, 30, 34], k));
+      for (const s0 of [0.58, 0.66, 0.74]) seg(q, 0.3, s0, 0.7, s0, rgb([60, 64, 70], k), lw);
+    } else if (type === "liftUp") {
+      // the up lift (version 6 stage 5): the same doors, grey edges, and its call light dark: not running
+      poly(sub(q, 0.08, 0.92, 0.19, 0.86), rgb([52, 58, 68], k));
+      seg(q, 0.5, 0.19, 0.5, 0.86, rgb([22, 26, 32], k), lw * 1.6);
+      poly(sub(q, 0.08, 0.12, 0.19, 0.86), rgb([110, 116, 124], k * 0.8));
+      poly(sub(q, 0.88, 0.92, 0.19, 0.86), rgb([110, 116, 124], k * 0.8));
+      poly(sub(q, 0.44, 0.56, 0.08, 0.13), rgb([40, 44, 50], k));
     }
   }
   // A cargo crate (version 6 stage 3): a squat polymer box filling the square, with straps; charred once scorched.
