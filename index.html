@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 20:40">
+<meta name="build" content="2026-11-30 20:57">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -559,7 +559,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   { name: "Lindqvist", role: "Medic", col: "#5fb3a8", slot: 2, ch: { str: 5, agi: 7, end: 7, int: 10, res: 9 }, wound: "str",
     skills: { medicine: 1, firearms: 0, people: 0 }, weapons: ["sidearm"], armour: 1, history: "Polymer vest. Three terms, naval medical service.",
     caps: { firearms: 1, close: 0, engineering: 0, systems: 1, medicine: 3, people: 2 }, grow: ["int", "end", "agi", "str"],
-    orders: [{ act: "surgery" }, { act: "treat", if: "targetEndZero" }, { act: "attack", pick: "bestChance" }] },
+    // No medical default (Roger, 30 Nov 2026): field surgery and Treat are the player's choice, never planned for them.
+    orders: [{ act: "attack", pick: "bestChance" }] },
   { name: "Tamm", role: "Technician", col: "#8b9be0", slot: 3, ch: { str: 5, agi: 9, end: 7, int: 10, res: 7 }, wound: "str",
     skills: { systems: 1, firearms: 0, engineering: 0 }, weapons: ["sidearm"], armour: 1, history: "Polymer vest. One term, signals research.",
     caps: { firearms: 1, close: 0, engineering: 2, systems: 3, medicine: 0, people: 0 }, grow: ["int", "agi", "end", "str"],
