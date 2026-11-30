@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 20:22">
+<meta name="build" content="2026-11-30 20:40">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -2436,8 +2436,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // Light it (the stage 3 play test) was in the group until the stage 4 and 5 play test (Roger, 30 Nov 2026: too easy to press by
   // mistake), then a try on the look card only. The look card's Try… row went later that day, so it is back in the group
   // (Roger), with "ask": an ask row is never done on one tap. Where it is the only thing in its group, the button's ordinary
-  // action (Treat or Wait) stays first and Light it is offered beside it as a choice (engine/actions.js exploreChoices).
-  exploreOrder: ["engage", ["@feature", "@states", "lightIt"], "treat", "wait"],
+  // action (Wait) stays first and Light it is offered beside it as a choice (engine/actions.js exploreChoices).
+  // Treat left the button (Roger, 30 Nov 2026): it is offered from the pack (tap the medical kits) and from a crew card.
+  exploreOrder: ["engage", ["@feature", "@states", "lightIt"], "wait"],
   explore: {
     engage: {
       requires: [{ cond: "enemyVisibleAhead" }], uses: "fight",
@@ -2566,7 +2567,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       label: "Charge the lamp", who: "+{lampCharge} a turn · battery {lampBattery}",
       then: [{ effect: "chargeLamp", by: "junctionCharge" }, { effect: "log", text: "The lamp charges from the junction box: battery {lampBattery}." }],
     },
-    // Only Strength and Agility wounds: lost Endurance comes back by resting, so the button stays Wait and doesn't use kits.
+    // Treat outside a fight: not on the button (Roger, 30 Nov 2026), but from the pack's medical kits and a crew card
+    // (engine/actions.js treatFor). Only Strength and Agility wounds: lost Endurance comes back by resting, so no kit is used on it.
     treat: {
       actor: { role: "Medic" }, roll: { ch: "int", skill: "medicine" }, uses: "turn", target: "mostWounded",
       requires: [{ cond: "actorUp" }, { cond: "kits" }, { cond: "woundedCrew" }],
@@ -5767,7 +5769,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // Everything the context button could do now: the first step of the explore order that offers anything.
   // A group step (a list) offers all of its actions together, so the page can let the player choose.
   // An "ask" row (data/actions.js: Light it) is never the button's one-tap action: where a group offers nothing but ask rows, they
-  // are held and offered after the next step's action (Treat or Wait), so the first choice, which a single tap or the autopilot
+  // are held and offered after the next step's action (Wait), so the first choice, which a single tap or the autopilot
   // takes, is the ordinary one and the page offers the rest as a choice.
   function exploreChoices() {
     let held = [];
@@ -5840,7 +5842,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return used;
   }
 
-  // Treat from a crew card outside a fight (archive/prototype-brief-v4.md section 13): the offer, or why not.
+  // Treat outside a fight, from a crew card (archive/prototype-brief-v4.md section 13) or the pack's medical kits (Roger, 30 Nov
+  // 2026; no longer on the action button): the offer, or why not.
   function treatFor(i) {
     const m = S.crew[i], med = actorFor(EXPLORE.treat).m, T = TEXT.treat;
     if (!wounded(m)) return { why: hurt(m) ? T.endOnly : T.notHurt };
@@ -8426,21 +8429,38 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const sh = $("sheet"); sh.innerHTML = "";
     App.sheetHead(sh, "The pack");
     G.packList().forEach(p => {
-      const tries = canTry && p.n > 0 && p.template === "canister" ? G.tryOffers({ item: p.i }).filter(o => o.range === undefined || o.isDefault).length : 0;
+      // The medical kits: tap to treat someone (Roger, 30 Nov 2026; Treat is no longer on the action button)
+      const kits = canTry && p.n > 0 && p.item === G.data.items.kit;
+      const tries = kits ? 1 : canTry && p.n > 0 && p.template === "canister" ? G.tryOffers({ item: p.i }).filter(o => o.range === undefined || o.isDefault).length : 0;
       const row = document.createElement(tries ? "button" : "div");
       row.className = "packrow" + (p.n ? "" : " empty") + (tries ? " tappable" : "");
       if (tries) row.type = "button";
       const charges = p.per > 1 && p.n > 0 ? ` · ${plural(p.charges, "charge")}` : "";
       row.innerHTML = `<div class="hd"><span></span><span class="n">× ${p.n}${charges}</span></div><div class="tx"></div>`;
       row.querySelector(".hd span").textContent = p.name;
-      row.querySelector(".tx").insertAdjacentText("beforeend", p.text + (tries ? " Tap to try it." : ""));
-      if (tries) row.addEventListener("click", () => App.showTries({ item: p.i }, p.name));
+      row.querySelector(".tx").insertAdjacentText("beforeend", p.text + (kits ? " Tap to treat someone." : tries ? " Tap to try it." : ""));
+      if (kits) row.addEventListener("click", () => App.showTreat(p.name));
+      else if (tries) row.addEventListener("click", () => App.showTries({ item: p.i }, p.name));
       sh.appendChild(row);
     });
     sh.insertAdjacentHTML("beforeend", `<div class="note">Shared by the whole crew. ${canTry ? "Tap a canister to try it on what's ahead or underfoot, or to throw it." : "In a fight, use the pack from a crew card: Use the pack…, as that crew member's action."} ` +
       `${App.chargesText()}: a spray, a use or a try takes one, whatever happens, and a turn. A throw takes whatever is left in the canister.</div>` +
       `<h3>Codex: what the crew has learned</h3>` + App.codexHtml());
     openSheet(false);
+  };
+  // The medical kits from the pack (Roger, 30 Nov 2026): Treat for each crew member, or why not. One tap treats.
+  App.showTreat = function (title) {
+    const G = App.G, S = G.S;
+    if (G.busy || S.mode !== "explore" || S.over) return;
+    const sh = $("sheet"); sh.innerHTML = "";
+    App.sheetHead(sh, title);
+    S.crew.forEach((m, i) => {
+      const t = G.treatFor(i);
+      if (t.offer) sh.appendChild(opt(t.offer.label, t.offer.who + " · takes a turn", () => { hide(); G.act("treat", i); }));
+      else sh.insertAdjacentHTML("beforeend", `<div class="note">${m.name}: ${t.why}.</div>`);
+    });
+    sh.insertAdjacentHTML("beforeend", `<div class="note">Kits treat Strength and Agility wounds. Lost Endurance comes back by resting.</div>`);
+    openSheet(true);
   };
   // How many charges each kind of canister holds, from data/items.js ("Coolant holds 1 charge; the others hold 2").
   App.chargesText = function () {
