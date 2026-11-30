@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-29 16:15">
+<meta name="build" content="2026-11-30 15:28">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -7236,10 +7236,20 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const smoky = (x, y) => G.smokyAt && G.smokyAt(x, y);
     inSmoke = !!smoky(S.px, S.py);
     // behind smoke (the stage 3 play test): in each column, nothing past the nearest smoky square the crew sees is drawn
+    // A smoky square the crew can't see itself (its line of sight passes through other smoke) still shows as haze when the open
+    // floor in front of it, or beside it on the crew's side, is in view (Roger's glitch.PNG, 30 Nov 2026: it was drawn black).
+    // The crew sees the cloud, not into it.
+    const openInView = (x, y) => vis.has(G.key(x, y)) && !G.featureAt(x, y).opaque;
+    const hazeSeen = (d, l) => {
+      const [x, y] = G.rel(d, l);
+      if (G.featureAt(x, y).opaque || !smoky(x, y)) return false;
+      if (vis.has(G.key(x, y))) return true;
+      if (d >= 1 && openInView(...G.rel(d - 1, l))) return true;
+      return l !== 0 && openInView(...G.rel(d, l < 0 ? l + 1 : l - 1));
+    };
     const hidden = new Set();
     for (const l of [-3, -2, -1, 0, 1, 2, 3]) for (let d = 1; d <= MAXD; d++) {
-      const [x, y] = G.rel(d, l);
-      if (!vis.has(G.key(x, y)) || G.featureAt(x, y).opaque || !smoky(x, y)) continue;
+      if (!hazeSeen(d, l)) continue;
       for (let d2 = d + 1; d2 <= MAXD + 1; d2++) { const [a, b] = G.rel(d2, l); hidden.add(G.key(a, b)); }
       break;
     }
@@ -7342,8 +7352,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       // face is, across the open square beside it; not between two squares with the same, where the face is inside the haze.
       for (const l of [-3, 3, -2, 2, -1, 1, 0]) {
         const [x, y] = G.rel(d, l);
-        if (!seenOpen(x, y)) continue;
-        const rain = rainy(x, y), smoke = smoky(x, y);
+        if (!seenOpen(x, y) && !(hazeSeen(d, l) && !hidden.has(G.key(x, y)))) continue;
+        const rain = seenOpen(x, y) && rainy(x, y), smoke = smoky(x, y);
         if (!rain && !smoke) continue;
         const k = kNear(x, y, d), warm = smoke && warmAt(x, y), fire = smoke && G.burningAt(x, y);
         if (l !== 0) {
