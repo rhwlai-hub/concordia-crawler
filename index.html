@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 16:19">
+<meta name="build" content="2026-11-30 16:22">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -134,7 +134,7 @@ h1 b { color: var(--danger); font-weight: 700; }
   flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 4px;
   font-size: 12px; line-height: 1.45; color: var(--dim); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 0;
 }
-#logList div { padding-left: 8px; border-left: 2px solid transparent; }
+#logList div { padding-left: 8px; border-left: 2px solid transparent; white-space: pre-line; }
 #logList div:first-child { color: var(--text); border-left-color: var(--amber); }
 #logOverlay .hbtn { flex: none; }
 #party { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -2229,7 +2229,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   braced, swapWith (the actor and the target crew member swap positions), setFeature { to: a feature field: "opensTo", "closesTo",
  *   "switchTo" }, teach (the terminal ahead's codex entries, as told), breaker (a breaker box switched: its log line, and the lights' line), chargeLamp { full } or { by: a rules.lamp
  *   name } (the party lamp's battery), lookAround, markRead, emit { type, info },
- *   restorePower, useKit, wakeVisible, startCombat { opened }, weaponHit { ... }, useItem (one from the pack entry),
+ *   restorePower, logTerminal (the terminal ahead's screen, title and text, into the log as one entry), useKit, wakeVisible, startCombat { opened }, weaponHit { ... }, useItem (one from the pack entry),
  *   applyForce { at: "target" | "ahead" | "crew" | "burst" | "try" | "scatter" } (the row's force, through data/interactions.js;
  *   scatter: where a missed throw lands, chosen by the scatter effect), useItem { all } (one charge, or with all: true the rest of the
  *   canister), scatter (a missed throw: a square short of the construct or beyond it, even chance; beyond when it's adjacent), learnItem (an unknown
@@ -2416,7 +2416,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       actor: { role: "Technician", else: "firstUp" }, roll: { ch: "int", skill: "systems" }, uses: "turn",
       offerAs: { when: "termRead", use: "rereadTerminal" },
       label: "Access terminal", who: "{actor} · {pct}",
-      onSuccess: [{ effect: "markRead" }, { effect: "practice" }, { effect: "log", text: "{actor} gets into the terminal." }, { effect: "teach" }, { effect: "emit", type: "terminal", info: "squareAhead" }],
+      // logTerminal (Roger, 30 Nov 2026): the screen's title and text go into the log as one entry, so the player can read it again
+      // there; only on getting in, not on rereading
+      onSuccess: [{ effect: "markRead" }, { effect: "practice" }, { effect: "log", text: "{actor} gets into the terminal." }, { effect: "teach" }, { effect: "logTerminal" }, { effect: "emit", type: "terminal", info: "squareAhead" }],
       onFail: [{ effect: "log", text: "{actor}: access refused (Effect {effect}). Try again." }],
     },
     rereadTerminal: {
@@ -3047,6 +3049,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
               short: "a square short of the {name}", beyond: "a square beyond the {name}", onIt: "against the {name} anyway",
               otherRanges: "Or throw to another range", lobShort: "lob", crewInShort: "crew in blast" },
   // Warnings about what the crew stands on (version 6 stage 3; data/states.js "warn").
+  // A terminal's screen in the log (Roger, 30 Nov 2026): one entry, a heading line then the text. The main screen shows only an
+  // entry's first line, with "more" after it; the full log shows it all.
+  terminal: { log: "Terminal read: {title}.\n\n{text}", more: " Tap the log to read it." },
   // Room signs (the stage 4 and 5 play test, 30 Nov 2026): what a door's sign says on the look card; {name} in capitals.
   sign: { look: "A sign above it: {name}." },
   underfoot: { thaw: "The ice underfoot is thinning." },
@@ -5467,6 +5472,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const T = ITEMS.types[S.pack[ctx.item].item];
       if (T.throwCodex) learn(T.throwCodex, "tried");
     },
+    // the terminal ahead's screen into the log, as one entry (data/text.js "terminal"): its first line is the heading the main
+    // screen shows; the full log shows it all
+    logTerminal: () => { const [x, y] = ahead(), t = K.terminalScreen(key(x, y)); log(TEXT.terminal.log.replace("{title}", t.title).replace("{text}", t.text)); },
     teach: () => { const [x, y] = ahead(), T = terminal(key(x, y)); for (const id of (T && T.teaches) || []) learn(id, "told"); },
     openValve: () => { const [x, y] = ahead(); openValve(x, y); },
     wakeVisible: () => { const vis = computeVisible(); for (const e of living()) if (vis.has(key(e.x, e.y))) wake(e); },
@@ -8127,7 +8135,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     LB.classList.toggle("on", !!L.on); LB.classList.toggle("low", L.battery <= ((G.data.rules.lamp || {}).low || 20));
     LB.setAttribute("aria-pressed", L.on ? "true" : "false"); LB.disabled = busy || S.over;
     $("log").innerHTML = "";
-    S.log.slice(0, 3).forEach(t => { const d = document.createElement("div"); d.textContent = t; $("log").appendChild(d); });
+    // an entry of several lines (a terminal's text) shows only its first line here; the full log has it all
+    S.log.slice(0, 3).forEach(t => { const d = document.createElement("div"), i = t.indexOf("\n"); d.textContent = i < 0 ? t : t.slice(0, i) + G.data.text.terminal.more; $("log").appendChild(d); });
     if (!$("logOverlay").hidden) App.renderLog(false);
 
     // initiative order strip
