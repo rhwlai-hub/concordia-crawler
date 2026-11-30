@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 16:58">
+<meta name="build" content="2026-11-30 17:57">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -446,6 +446,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // budget: by depth, the deck of the run a deck is drafted for (its "depth"). Deck 1 is the cryo vault's total; deck 2 about
   // a quarter more.
   threat: { group: 1, ambush: 1, patrol: 1, budget: { 1: 32, 2: 40 } },
+  // Deep constructs (version 6 stage 6; prototype-brief-v6.md section 9): a deck's "deep" constructs (data/decks/) join it when it
+  // is deck `from` or later of a run (the crew arrives a rank stronger than the deck was drafted for). clear: the validator keeps
+  // them and their patrols at least this many steps from the start. (tune)
+  deep: { from: 3, clear: 8 },
   // Crews arriving from earlier decks, by the deck number they arrive on (engine/lift.js "arrive"; sim/deck.js; later the test
   // notes' deck 2 switch). Lists follow data/crew.js order: Varga, Osei, Lindqvist, Tamm. (tune)
   //   marks: practice marks earned before the lift (they decide whether a skill is ready, so what the first offer is)
@@ -462,6 +466,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
          marks: [{ firearms: 3 }, { firearms: 3, close: 3, engineering: 2 }, { firearms: 3, medicine: 2 }, { firearms: 3, systems: 3 }],
          wounds: [{ str: 1 }, { str: 1, agi: 2 }, {}, {}],
          pack: [{ item: "coolant", n: 2 }, { item: "coolant", n: 1, unknown: true }] },
+    // Deck 3 (version 6 stage 6): NOT measured (no simulation run; Roger, 30 Nov 2026: simulation only when he asks). A guess for
+    // the test notes' "as deck 3" run: deck 2's arrival with a second rank-up, the same wounds, and a kit and a canister more.
+    3: { note: "rank 3, a guess at the arrival from two decks (not measured)", rankUps: 2,
+         marks: [{ firearms: 3 }, { firearms: 3, close: 3, engineering: 2 }, { firearms: 3, medicine: 2 }, { firearms: 3, systems: 3 }],
+         wounds: [{ str: 1 }, { str: 1, agi: 2 }, {}, {}],
+         pack: [{ item: "coolant", n: 2 }, { item: "coolant", n: 1, unknown: true }, { item: "medkit", n: 1 }, { item: "cell", n: 1, unknown: true }] },
   },
   // Lighting (environment.md section 8; prototype-brief-v6.md section 4). Each square is lit, dim or dark: the darkest of its
   // section's circuit (powered: lit; unpowered: dim, on emergency lighting; a section whose lights are out: dark) and of the
@@ -646,8 +656,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   (the lighting test room, version 6 stage 2; the fire test room, version 6 stage 3).
  * run: a run's decks, in order, by position (archive/prototype-brief-v5.md section 7). The first is the library's first deck; each later
  *   place is a deck of that position, picked by the run's seed from those not already in the run (engine/engine.js planRun).
- *   Two decks for now: the cryo vault, then a middle deck (water reclamation; the Engineering deck is a middle deck held out of
- *   runs with inRun: false until stage 6's three-deck run).
+ *   Three decks (version 6 stage 6, prototype-brief-v6.md section 9): the cryo vault, then both middle decks (water reclamation and
+ *   Engineering) in an order the seed picks. A save planned as two decks (before stage 6) keeps its own plan (S.run.decks).
+ *   A middle deck played third or later adds its deep constructs (a deck's "deep" field; data/rules.js "deep").
  * themes: one row per theme. A deck's "theme" names a row. The validator checks the deck against its ranges (tune):
  *   name        the theme's name
  *   open        [least, most] open squares (anything the crew can stand on)
@@ -660,7 +671,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 })(typeof self !== 'undefined' ? self : this, {
   decks: ["cryo-vault", "water-reclamation", "engineering", "light-test", "fire-test"],
   positions: ["first", "middle", "ninth", "last", "test"],
-  run: ["first", "middle"],
+  run: ["first", "middle", "middle"],
   themes: {
     cryo:  { name: "Cryo vault",        open: [150, 220], encounters: [6, 8],  terminals: [2, 3] },
     water: { name: "Water reclamation", open: [300, 400], encounters: [9, 12], terminals: [3, 4] },
@@ -679,7 +690,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *                               where in a run it sits (first, middle, ninth, last)
  *   played      the date Roger first played it, or false until he has (the test notes screen shows "unplayed")
  *   inRun       optional, false: in the library and played from the test notes, but not drawn for a run yet (engine/engine.js
- *               planRun; version 6 stage 5: the Engineering deck, until the three-deck run of stage 6)
+ *               planRun). No deck uses it now (Engineering, held out this way in version 6 stage 5, joined runs in stage 6)
+ *   deep        optional (version 6 stage 6; prototype-brief-v6.md section 9): { note, enemies: [constructs, as in enemies] },
+ *               constructs added when the deck sits at or past deck data/rules.js deep.from of a run (deck 3), because the crew
+ *               arrives a rank stronger. engine/layout.js "deepen" adds them, for the engine, the validator and the simulator alike.
+ *               The validator checks them as any construct, and that each keeps rules.deep.clear steps from the start, stays off
+ *               the walk from the junction box to the lift (and the rooms it passes through), and leaves the par as it was
  *   depth       which deck of the run it is drafted for (1 for the cryo vault): sets its threat budget (data/rules.js "threat")
  *               and the crew the simulator brings to it (data/rules.js "arrivals")
  *   map         rows of letters, translated by the legend in data/features.js. dir: 0 north, 1 east, 2 south, 3 west
@@ -1050,6 +1066,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * kit moved from its floor into a wall locker at (32,10) (letter K); signs on the doors of named rooms; the deck plan as a short
  * list by area. Gate (rank 2, 1,000 runs, as played): tour, resting, downed 36%, wipes 0% (PASS); direct 35%, 0%. The screen:
  * downed 28 to 39%, wipes 0 to 2% (PASSED).
+ * Version 6 stage 6 (30 Nov 2026; prototype-brief-v6.md section 9): as deck 3 of a run, a patrolling Welder (deep, below) on the
+ * maintenance passage's east half and the pump passage, 25 steps from the start at its nearest, 7 from the walk from WJ-2 to the
+ * lift. Validator: valid with it, in every combination; par 50 unchanged; threat 44 with it, 40 without. Not simulated (Roger:
+ * only when he asks).
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -1145,6 +1165,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     { type: "stripper", id: "a3", slot: "westAlcove", awake: false, wake: 1 },
     { type: "stripper", id: "l1", room: "pumpHall", x: 20, y: 19, awake: false },              // among the pumps (a target for RV-2)
   ],
+  // As deck 3 of a run (version 6 stage 6; prototype-brief-v6.md section 9): one more construct, a Welder patrolling the east half
+  // of the maintenance passage and up the pump passage: the long way round, slow and loud enough to be heard coming. Clear of the
+  // start, and of the walk from WJ-2 to the lift and the rooms it passes through (the validator checks both). Route drawn by hand.
+  deep: {
+    note: "a Welder patrolling the maintenance passage's east half and the pump passage",
+    enemies: [
+      { type: "welder", id: "d1", room: "maintenance", x: 30, y: 24, awake: true, patrol: [[30, 24], [17, 24], [17, 22]] },
+    ],
+  },
   startLog: [
     "Cryo bay 2 is failing: {sleepers} sleepers. Restore its power at junction box WJ-2, then find the lift down.",
     "The lift from the cryo vault grinds to a stop. Water reclamation, on emergency lighting: the air is wet, and loud with pumps.",
@@ -1258,7 +1287,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * The light requirements (deck-recipe.md step 2a): the turbine hall's breaker (crossing dark slows the Mend and hides the crew, but
  * EJ-3 then has no power until the breaker is reset); a flare by the cable gallery's door (1,19); the up lift (2,9).
  * New data for it: the turbine housing (letter G, data/features.js "turbine", with its drawing in src/view.js); the up lift (letter U,
- * "liftUp"); inRun: false (held out of runs until stage 6). New rules built with it (prototype-brief-v6.md section 8, as built): fire
+ * "liftUp"); inRun: false (held out of runs until stage 6, when it joined them). New rules built with it (prototype-brief-v6.md section 8, as built): fire
  * 1D6; no power to a junction box on a tripped section; a fixture wired to the section of the room the deck places it in.
  *
  * Validator report (node engine/validate.js engineering, 29 Nov 2026): valid. 36 × 26, 369 open squares, 9 encounters, 4 terminals,
@@ -1312,6 +1341,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * a short list by area, with what the turbine hall is for. Gate (rank 2, 1,000 runs, as played): tour, resting, downed 49%, wipes
  * 3% (PASS); direct 35%, 1%. The screen: downed 47 to 53%, wipes 2 to 6% (PASSED). (The simulated player never opens a locker,
  * so it lost two kits it used to walk over: part of the rise from 41%.)
+ * Version 6 stage 6 (30 Nov 2026; prototype-brief-v6.md section 9): in runs (inRun: false removed). As deck 3 of a run, a
+ * patrolling Welder (deep, below) on the maintenance passage's middle and the service passage, 23 steps from the start at its
+ * nearest, 9 from the walk from EJ-3 to the lift. Validator: valid with it, in every combination; par 68 unchanged; threat 39 with
+ * it, 35 without. Not simulated (Roger: only when he asks).
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -1321,7 +1354,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   name: "Engineering",
   theme: "engineering",
   position: "middle",
-  inRun: false,
   depth: 2,
   played: false,
   map: [
@@ -1407,6 +1439,16 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     { type: "stripper", id: "a2", slot: "maintAlcove", awake: false, wake: 1, group: "maintambush" },   // with a Welder
     { type: "welder", id: "a3", room: "maintenance", x: 14, y: 24, awake: false, group: "maintambush" }, // further along
   ],
+  // As deck 3 of a run (version 6 stage 6; prototype-brief-v6.md section 9): one more construct, a Welder patrolling the middle of
+  // the maintenance passage and up the service passage to the workshop's back door: the long way round, slow and loud enough to
+  // be heard coming. Clear of the start, and of the walk from EJ-3 to the lift and the rooms it passes through (the validator
+  // checks both). Route drawn by hand.
+  deep: {
+    note: "a Welder patrolling the maintenance passage's middle and the service passage",
+    enemies: [
+      { type: "welder", id: "d1", room: "maintenance", x: 28, y: 24, awake: true, patrol: [[28, 24], [16, 24], [16, 19]] },
+    ],
+  },
   startLog: [
     "Cryo bay 3 is failing: {sleepers} sleepers. Restore its power at junction box EJ-3, then find the lift down.",
     "The lift grinds to a stop. Engineering: the deck shivers with heavy machinery, and the air tastes of hot metal.",
@@ -3147,6 +3189,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   Layout.asDrawn(deck)                the choices that give the deck as drawn (option 1 everywhere, nothing dealt)
  *   Layout.combos(deck) / comboName     every combination of options (shuffles left as drawn), as drawn first; its name
  *   Layout.liftWalk(deck, DATA)         the walk from the junction box on to the lift, and the squares and rooms beside it
+ *   Layout.deepen(deck)                 the deck with its deep constructs added (version 6 stage 6; data/decks/ "deep"): the deck
+ *                                       as played third or later in a run. Applied after resolve, by the engine, the validator and
+ *                                       the simulator alike. A deck with no deep constructs comes back as it is
+ *   Layout.isDeep(DATA, n)              whether deck n of a run (1 the first) gets its deep constructs (data/rules.js deep.from)
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -3447,7 +3493,16 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return { route, rooms, holds };
   }
 
+  // ---------- Deep constructs (version 6 stage 6; prototype-brief-v6.md section 9; data/decks/ "deep")
+  function deepen(deck) {
+    const add = deck && deck.deep && deck.deep.enemies;
+    if (!add || !add.length) return deck;
+    return Object.assign({}, deck, { enemies: (deck.enemies || []).concat(add.map(e => JSON.parse(JSON.stringify(e)))) });
+  }
+  const isDeep = (DATA, n) => { const D = (DATA.rules || {}).deep; return !!D && n >= D.from; };
+
   return {
+    deepen, isDeep,
     varyPoints, optionOf, isDeal, ENEMY_FIELDS, resolve, drawChoices, asDrawn, combos, comboCount, comboName, liftWalk,
     DIRS, key, unkey, threat, featureId, feature, isOpen, eachSquare, squaresWhere, hasAction, wayAt, passFor, distances, routeBack,
     besideReached, longestLoop, roomSquares, inRoom, enemySquare, floodSquares, encounters, patrolWalk, encounterSquares,
@@ -6661,7 +6716,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * so a saved run carries on with the same dice and G.newGame(seed) replays a run. G.newGame(seed, deckId) starts on a deck
  * from the library (DATA.decks; data/decks/); without one, on the library's first deck. G.newGame(seed, deckId, choices) picks
  * options for that deck's variation points by hand (version 6 stage 4; S.vary holds the deck in play's choices, and K.deck() is
- * the deck with them applied). S.deck names the deck in play, and
+ * the deck with them applied). G.newGame(seed, deckId, choices, true) plays a middle deck as deck 3, with its deep constructs
+ * (version 6 stage 6; S.deep). S.deck names the deck in play, and
  * K.deck() reads it (a save from before the library has no S.deck: it is the first deck). engine/layout.js reads decks
  * straight from their data: the clock derived from the par, rooms and slots. It talks to the page only through io,
  * which is optional:
@@ -6731,14 +6787,21 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     function deckById(id) { const d = DECKS[id]; if (!d) throw new Error("engine: no deck " + id + " in the library"); return d; }
     // The deck in play, with its variation points' chosen options applied (version 6 stage 4; S.vary, engine/layout.js resolve).
     // A deck with no points, or a save from before them (no S.vary), is the deck as drawn.
+    // A deck played third or later in a run (S.deep, version 6 stage 6) has its deep constructs added (engine/layout.js deepen).
     const varied = new WeakMap();                    // S.vary → the deck resolved with it
+    const deepened = new WeakMap();                  // a deck → the same deck with its deep constructs
     function deckOf(st) {
       const base = deckById((st && st.deck) || firstDeck());
-      if (!st || !st.vary || !base.vary) return base;
-      const had = varied.get(st.vary);
-      if (had && had.base === base) return had.deck;
-      const d = Layout.resolve(base, st.vary);
-      varied.set(st.vary, { base, deck: d });
+      let d = base;
+      if (st && st.vary && base.vary) {
+        const had = varied.get(st.vary);
+        if (had && had.base === base) d = had.deck;
+        else { d = Layout.resolve(base, st.vary); varied.set(st.vary, { base, deck: d }); }
+      }
+      if (st && st.deep && base.deep) {
+        if (!deepened.has(d)) deepened.set(d, Layout.deepen(d));
+        d = deepened.get(d);
+      }
       return d;
     }
     const deck = () => deckOf(S);
@@ -6784,17 +6847,21 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       if (deckId && deckId !== first) return { decks: [deckId], at: 0, results: [], test: true };
       const g = { a: ((seed >>> 0) ^ 0x85EBCA6B) >>> 0 }, rnd = () => mulberry(g);
       const decks = [first];
+      // three decks since version 6 stage 6: the cryo vault, then both middle decks in an order the seed picks
       for (const pos of (LIB.run || ["first"]).slice(1)) {
-        // a deck with inRun: false is in the library (a test run from the test notes) but not drawn for a run yet (version 6 stage 5)
+        // a deck with inRun: false is in the library (a test run from the test notes) but not drawn for a run (none now)
         const pool = LIB.decks.filter(id => DECKS[id] && DECKS[id].position === pos && DECKS[id].inRun !== false && decks.indexOf(id) < 0);
         if (pool.length) decks.push(pool[Math.floor(rnd() * pool.length)]);
       }
       return { decks, at: 0, results: [], test: false };
     }
-    // What the crew carries: medical kits and canisters (for the measurements, on arriving at a deck and on leaving it).
+    // What the crew carries: medical kits and canisters (for the measurements, on arriving at a deck and on leaving it), and
+    // each kind of item (kinds: item id → how many, in data/items.js order, known or not; version 6 stage 6, for the end panel).
     function packTally(pack) {
       const T = DATA.items.types, n = t => (pack || []).filter(p => (T[p.item] || {}).template === t).reduce((a, p) => a + p.n, 0);
-      return { kits: n("medical"), cans: n("canister") };
+      const kinds = {};
+      for (const id of Object.keys(T)) kinds[id] = (pack || []).filter(p => p.item === id).reduce((a, p) => a + p.n, 0);
+      return { kits: n("medical"), cans: n("canister"), kinds };
     }
     // One deck's results, when the crew leaves it by the lift (archive/prototype-brief-v5.md section 9).
     function deckResult(st) {
@@ -6802,7 +6869,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       return { deck: D.id, name: D.name, turns: st.turn, time: sv.time, start: st.clock.start, saved: sv.saved || 0,
         powered: st.clock.powered, poweredAt: st.clock.poweredAt, par: P ? P.par : null, rests: sv.rests, restTurns: sv.restTurns,
         fights: st.fights, used: sv.used || {}, tries: sv.tries, noise: sv.noise || {}, arrive: sv.arrive || null,
-        leave: packTally(st.pack), liftTime: sv.liftTime };
+        leave: packTally(st.pack), liftTime: sv.liftTime, deep: !!st.deep };
     }
     // The run's state on its next deck: the deck's own map, constructs, clock, bay and finds; the crew (rank, characteristics,
     // skills, marks, Strength and Agility wounds), the shared pack (with the new deck's pack added), the codex, this run's labels,
@@ -6811,7 +6878,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     // (stripped armour is replaced by the rank-up). Takes a state and returns a new one: the engine and the save conversion use it.
     function advanceState(st) {
       const run = st.run, id = run.decks[run.at + 1];
-      const n = newState(st.rng.seed, id), D = deckById(id), C = deckClock(D);
+      // the deck's deep constructs join if it is deck rules.deep.from or later of the run (deck 3: version 6 stage 6)
+      const n = newState(st.rng.seed, id, undefined, Layout.isDeep(DATA, run.at + 2)), D = deckById(id), C = deckClock(D);
       n.rng = st.rng;
       n.run = { decks: run.decks.slice(), at: run.at + 1, results: run.results.concat([deckResult(st)]), test: run.test };
       n.crew = st.crew;
@@ -6850,13 +6918,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
                awake, alive: true, arm: 0, legs: 0, stun: 0, bane: false, intent: null, init: null, lastSeen: null, escaped: false,
                circuit: null, patrol: null, pi: 0, group: null };
     }
-    // choices: options picked by hand for the deck's variation points (the rest are drawn by the seed).
-    function newState(seed, deckId, choices) {
+    // choices: options picked by hand for the deck's variation points (the rest are drawn by the seed). deep: the deck is played
+    // as deck 3 or later of a run, so its deep constructs join it (version 6 stage 6; S.deep, kept only when the deck has some).
+    function newState(seed, deckId, choices, deep) {
       seed = seed === undefined ? newSeed() : seed >>> 0;
-      const B = deckById(deckId || firstDeck()), vary = drawVary(seed, B, choices);
-      const D = vary ? Layout.resolve(B, vary) : B, C = deckClock(D);
+      const B = deckById(deckId || firstDeck()), vary = drawVary(seed, B, choices), isDeep = !!deep && !!B.deep;
+      const V = vary ? Layout.resolve(B, vary) : B, D = isDeep ? Layout.deepen(V) : V, C = deckClock(D);
       const pack = K.newPack(D);
-      return Object.assign(vary ? { vary } : {}, {   // vary: this deck's chosen options, point → option id (a shuffle: its deal)
+      return Object.assign(vary ? { vary } : {}, isDeep ? { deep: true } : {}, {   // vary: this deck's chosen options, point → option id (a shuffle: its deal)
         v: SCHEMA,
         deck: D.id,                                    // the deck in play (data/decks/)
         run: planRun(seed, deckId),                    // the run's decks, which one is in play, and the results of those left
@@ -6887,7 +6956,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         fight: null, fights: [], acting: null,
       });
     }
-    function newGame(seed, deckId, choices) { setState(newState(seed, deckId, choices)); K.busy = false; return S; }
+    // deep: a test run of a middle deck as deck 3 (the test notes; the simulator's "deep").
+    function newGame(seed, deckId, choices, deep) { setState(newState(seed, deckId, choices, deep)); K.busy = false; return S; }
     // A save from an older version, brought up to this one (architecture.md section 6, "saves that convert"), step by step, in
     // place; null if it can't be. 4.7 (version 4) → 5.3: the fixed "blue milk" label becomes this run's label for coolant; finds
     // are added. 5.3 (one deck a run) → 5.5: the save gets its run. A run on the cryo vault becomes a two-deck run on it; a run on
@@ -8615,9 +8685,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const G = App.G, S = G.S, n = S.run ? S.run.results.length : 1;
     const head = S.run && !S.run.test ? `<p>Run complete: <b>${plural(G.runSaved(), "sleeper")} saved</b> across ${plural(n, "deck")}.</p>`
       : `<p><b>${plural(S.stats.saved, "sleeper")} saved</b> of ${S.clock.start}.</p>`;
-    App.showSheet(S.run && !S.run.test ? "Run complete" : "Deck complete", head + App.measuresHtml() +
+    App.showSheet(S.run && !S.run.test ? "Run complete" : "Deck complete", head + App.packKindsHtml() + App.measuresHtml() +
       "<p><b>Test questions</b></p><ol>" + G.data.text.questions.map(q => `<li>${q}</li>`).join("") + "</ol>",
       [{ title: "New run", fn: () => App.restart(), cls: "primary" }, { title: "Close" }]);
+  };
+  // The pack by kind at each lift (version 6 stage 6, for version 7's pack limit): one line a deck left, on the end panel only.
+  // Unknown items count as what they are. A deck result from before stage 6 has no kinds: "–".
+  App.packKindsHtml = function () {
+    const G = App.G, S = G.S, T = G.data.items.types, res = (S.run && S.run.results) || [];
+    if (!res.length) return "";
+    const line = r => { const k = r.leave && r.leave.kinds; if (!k) return "–"; const bits = Object.keys(T).filter(id => k[id]).map(id => `${k[id]} ${(k[id] === 1 ? T[id].name : T[id].plural).toLowerCase()}`); return bits.length ? bits.join(", ") : "nothing"; };
+    return `<div class="timer"><b>The pack at each lift</b><br>` + res.map((r, i) => `Deck ${i + 1}, ${r.name}${r.deep ? " (as deck 3)" : ""}: ${line(r)}`).join("<br>") + `</div>`;
   };
   App.confirmRestart = function () {
     if (App.G.busy) return;
@@ -8704,10 +8782,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     // a test run on each deck that isn't the first, with the crew a run would bring to it (archive/prototype-brief-v5.md section 6);
     // and on the first deck too if it has variation points to pick (version 6 stage 4): that one is a whole new run
     const decks = G.data.library.decks.map(id => G.data.decks[id]).filter(d => d && (d.position !== "first" || G.varyOf(d.id).length));
-    const testRuns = decks.map(d => ({
+    const testRuns = [].concat(...decks.map(d => [{
       title: d.position === "first" ? `New run: ${d.name}, options picked` : `Test run: ${d.name}, rank ${d.depth} crew${d.played ? "" : " (unplayed)"}`,
       fn: () => App.showTestRun(d, {}),
-    }));
+    }].concat(d.deep ? [{   // a middle deck as deck 3, with its deep constructs (version 6 stage 6)
+      title: `Test run: ${d.name} as deck 3, rank ${G.data.rules.deep.from} crew`,
+      fn: () => App.showTestRun(d, {}, undefined, true),
+    }] : [])));
     // the test-run buttons at the top (Roger, 28 Nov 2026), then the measurements and questions; "Forget the codex" at the bottom
     const sh = $("sheet"); sh.innerHTML = "";
     App.sheetHead(sh, "Test notes");
@@ -8720,13 +8801,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The confirmation for a test run, with the deck's variation points to pick (version 6 stage 4; prototype-brief-v6.md section
   // 7.2): one big button a point, showing what it is set to; a tap moves it on to the next option, and round to "by the seed".
   // picks: point → option id, for the points picked so far.
-  App.showTestRun = function (d, picks, scroll) {
-    const G = App.G, first = d.position === "first", points = G.varyOf(d.id, {});
+  // deep: the deck as deck 3 of a run, with its deep constructs and the deck 3 arrival (version 6 stage 6).
+  App.showTestRun = function (d, picks, scroll, deep) {
+    const G = App.G, first = d.position === "first", points = G.varyOf(d.id, {}), n = deep ? G.data.rules.deep.from : d.depth;
     const sh = $("sheet"); sh.innerHTML = "";
-    App.sheetHead(sh, first ? `New run: ${d.name}?` : `Test run: ${d.name}?`, () => App.showNotes());
+    App.sheetHead(sh, first ? `New run: ${d.name}?` : `Test run: ${d.name}${deep ? " as deck 3" : ""}?`, () => App.showNotes());
     const body = document.createElement("div"); body.className = "body";
     body.innerHTML = (first ? `<p>Starts a new run on ${d.name} with a fresh crew. The run in progress is lost.</p>`
-      : `<p>Starts a new run on ${d.name} with a rank ${d.depth} crew: ${App.arrivalText(G.data.rules.arrivals[d.depth])}. ` +
+      : `<p>Starts a new run on ${d.name} with a rank ${n} crew: ${App.arrivalText(G.data.rules.arrivals[n])}. ` +
+        (deep ? `As deck 3 it has one more construct: ${d.deep.note}. ` : "") +
         "The run in progress is lost. Restart goes back to the cryo vault.</p>") +
       (points.length ? `<p class="note">This deck varies from run to run. Tap a point to pick its option; “by the seed” leaves it to chance, as in a normal run.` +
         points.filter(p => p.shuffle).map(p => ` ${p.name[0].toUpperCase() + p.name.slice(1)}: always dealt by the seed.`).join("") + `</p>` : "");
@@ -8736,10 +8819,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       sh.appendChild(opt(p.name[0].toUpperCase() + p.name.slice(1), now ? now.name + (now === p.options[0] ? " (as drawn)" : "") : "by the seed", () => {
         const i = p.options.indexOf(now), next = Object.assign({}, picks);
         if (i + 1 < p.options.length) next[p.id] = p.options[i + 1].id; else delete next[p.id];
-        App.showTestRun(d, next, sh.scrollTop);
+        App.showTestRun(d, next, sh.scrollTop, deep);
       }, now ? "on" : ""));
     }
-    sh.appendChild(wide(first ? "Start the run" : "Start the test run", () => { hide(); App.testDeck(d.id, undefined, picks); App.update(); }, "primary"));
+    sh.appendChild(wide(first ? "Start the run" : "Start the test run", () => { hide(); App.testDeck(d.id, undefined, picks, deep); App.update(); }, "primary"));
     openSheet(true, scroll);
   };
   // The options this deck drew for its variation points, in words (version 6 stage 4): shown only here, on the test notes.
@@ -8757,6 +8840,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       `<div class="note">The game saves after every turn. Close it any time and it carries on where you were.</div>` +
       `<div class="note">Run seed <b>${App.G.S.rng ? App.G.S.rng.seed : "–"}</b>: the run's own dice. The same seed replays the same run (test hook: <code>__crawler.restart(seed)</code>).</div>` +
       `<div class="note">The codex is kept between runs on this phone, so a new run already knows what earlier runs learned. "Forget the codex" clears it.</div>` +
+      `<div class="note">Version 6, stage 6: a run is three decks, the cryo vault then water reclamation and Engineering in an order the seed picks; a middle deck played third has one more construct, a Welder patrolling the long way round; the end panel shows the pack by kind at each lift. A run saved before this keeps its two decks.</div>` +
       `<div class="note">Version 6, stage 4: each run deck now varies by the run's seed. Cryo vault: the Watch salvage is dealt across its five squares; the east ambush sits in the maintenance alcove or a new alcove off the spine; the bay Stripper sleeps or paces the bay; the store room has a door, closed or sealed. Water reclamation: the salvage and the bay's coolant are dealt across three squares; the west ambush sits in the west alcove or a new alcove off the bay passage; the settling hall pair both sleep, or one walks the hall; the valve store has a door, closed or sealed. The first terminal on each deck says what it can. Before that, stage 3 with the six changes queued for stage 4: the view back to 90 degrees across with the crew's square halved; adjacency is all 8 squares for effects (not through a wall corner); every throwable has a radius of effect (thermite, coolant and power cell 1, water bottle 0, flare 2), at full strength, the crew included if inside it, explained in the codex after the first throw; throwing to a range, 1 to 4, with the other ranges under the throw; lobbing over a Welder (Average), stopped by a Stripper; every throw in a fight rolls; the flare lights 2 round and dazzles within 1; the lamp reaches 3, the square in front two levels brighter. From the stage 3 play test: fire burns 30 turns and lights the squares round it; a cut fuel line spills 3 steps; sprinklers leave a Spray you can see only 2 squares through, for 10 turns; Light it with the cutter (front row, outside a fight); a Smoke: disadvantage tag on attacks; fire and smoke drawn as one, nothing shown past smoke; close-up use on a construct in a fight rolls (thermite and cells Intellect + Engineering + 2, the others Agility + 2) · build ${build ? build.content : "unbuilt"}</div>`;
   };
   // Shown when a fight ends (the engine sends what happened; the wording lives here).
@@ -8822,9 +8906,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // A test run on one library deck, with the crew a run would usually bring to it (data/rules.js "arrivals" for the deck's
   // depth; a fresh crew on deck 1). From the test notes, so Roger can play deck 2 without the cryo vault first.
   // choices: options picked for the deck's variation points (version 6 stage 4); the rest are drawn by the seed.
-  function testDeck(deckId, seed, choices) {
-    G.newGame(typeof seed === "number" ? seed : undefined, deckId, choices);
-    G.arrive(G.data.rules.arrivals[G.deck().depth] || null);
+  // deep: a middle deck played as deck 3, with its deep constructs and the deck 3 arrival (version 6 stage 6).
+  function testDeck(deckId, seed, choices, deep) {
+    G.newGame(typeof seed === "number" ? seed : undefined, deckId, choices, !!deep);
+    G.arrive(G.data.rules.arrivals[deep ? G.data.rules.deep.from : G.deck().depth] || null);
     G.seedCodex(loadCodex()); tStart = null; $("sheetOverlay").hidden = true; $("mapOverlay").hidden = true; G.setIntents(); App.update(); save();
   }
   App.testDeck = testDeck;
