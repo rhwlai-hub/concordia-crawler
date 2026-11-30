@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 20:17">
+<meta name="build" content="2026-11-30 20:22">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -2434,8 +2434,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // A step that is a list is a group: if more than one of its actions is possible, the page offers them as a choice.
   // "@states": the actions offered by states on the square ahead (data/states.js).
   // Light it (the stage 3 play test) was in the group until the stage 4 and 5 play test (Roger, 30 Nov 2026: too easy to press by
-  // mistake); it is now a try, offered from the look card only (tries.lightIt).
-  exploreOrder: ["engage", ["@feature", "@states"], "treat", "wait"],
+  // mistake), then a try on the look card only. The look card's Try… row went later that day, so it is back in the group
+  // (Roger), with "ask": an ask row is never done on one tap. Where it is the only thing in its group, the button's ordinary
+  // action (Treat or Wait) stays first and Light it is offered beside it as a choice (engine/actions.js exploreChoices).
+  exploreOrder: ["engage", ["@feature", "@states", "lightIt"], "treat", "wait"],
   explore: {
     engage: {
       requires: [{ cond: "enemyVisibleAhead" }], uses: "fight",
@@ -2548,6 +2550,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       uses: "turn", requires: [{ cond: "termRead" }, { cond: "sprinklerTerminal" }, { cond: "sprinklersPowered" }],
       label: "Set off the {sprinklerRoom} sprinklers", who: "Soaks the room, fires out · loud, from the room",
       then: [{ effect: "sprinklers", set: "spray" }],
+    },
+    // Light it: the cutter's carrier, from the front row, puts Heat on something flammable straight ahead (a crate, insulation, a
+    // fuel slick) to start a fire on purpose. No roll. Outside a fight only. ask: never done on one tap (see exploreOrder).
+    // The same act as tries.lightIt, which the engine's tests and the checking tools still use.
+    lightIt: {
+      ask: true, actor: { tool: "cut" }, force: "tool", uses: "turn", noise: "normal",
+      requires: [{ cond: "actorUp" }, { cond: "frontRow" }, { cond: "aheadCatches" }],
+      label: "Light it", who: "{actor} sets the {featureName} alight with the cutter",
+      then: [{ effect: "log", text: "{actor} puts the cutter to the {featureName}." }, { effect: "applyForce", at: "ahead" }],
     },
     // Charging the lamp at a powered junction box: rules.lamp junctionCharge a turn.
     chargeLamp: {
@@ -5742,7 +5753,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const roll = rollOf(row, ctx);
       if (roll) ctx.mod = roll.mod;
       const who = typeof row.who === "object" ? row.who[Object.keys(row.who).find(c => holds(c, ctx))] : row.who;
-      out.push({ kind: id, label: fill(ctx.usesElse && row.labelElse ? row.labelElse : row.label, ctx), who: fill(who, ctx) + noiseTag(noiseOf(row, ctx)), m: ctx.m, t: ctx.t, mod: ctx.mod, item, ctx, noise: noiseOf(row, ctx) });
+      out.push({ kind: id, label: fill(ctx.usesElse && row.labelElse ? row.labelElse : row.label, ctx), who: fill(who, ctx) + noiseTag(noiseOf(row, ctx)), m: ctx.m, t: ctx.t, mod: ctx.mod, item, ctx, noise: noiseOf(row, ctx), ask: !!row.ask });
     }
     return out;
   }
@@ -5755,18 +5766,23 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
   // Everything the context button could do now: the first step of the explore order that offers anything.
   // A group step (a list) offers all of its actions together, so the page can let the player choose.
+  // An "ask" row (data/actions.js: Light it) is never the button's one-tap action: where a group offers nothing but ask rows, they
+  // are held and offered after the next step's action (Treat or Wait), so the first choice, which a single tap or the autopilot
+  // takes, is the ordinary one and the page offers the rest as a choice.
   function exploreChoices() {
+    let held = [];
     for (const step of A.exploreOrder) {
       const ids = (Array.isArray(step) ? step : [step]).flatMap(stepIds);
       const out = [];
       for (const id of ids) {
         const offers = exploreOffers(id);
-        if (!Array.isArray(step) && offers.length) return [offers[0]];
+        if (!Array.isArray(step) && offers.length) return [offers[0]].concat(held);
         out.push(...offers);
       }
-      if (out.length) return out;
+      if (out.length && out.every(o => o.ask)) held = held.concat(out);
+      else if (out.length) return out.concat(held);
     }
-    return [];
+    return held;
   }
   function exploreContext() { const c = exploreChoices(); return c.length ? Object.assign({}, c[0], { choices: c.length }) : null; }
   function runOffer(c, table) {
