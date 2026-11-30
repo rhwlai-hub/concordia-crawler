@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 16:26">
+<meta name="build" content="2026-11-30 16:58">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -1247,8 +1247,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * Its own set-up: the fire trap (prototype-brief-v6.md section 8.1, decided with Roger 29 Nov 2026). Two repair units (a Welder and a
  * Stripper) sleep among the drums in the fuel store, on the bay circuit: when EJ-3 is restored they wake and hunt. The store has
  * sprinklers on the mains, switched at their terminal on the spine (12,12); its door (7,12) is open, on the spine; the auxiliary
- * generator feed (a fuel line) runs through its back wall (7,16) and is cut from the fuel passage behind (7,17). Cut, it slicks the
- * whole store floor (3 steps) and the passage round the cut, not the doorway; cut from behind the wall, nobody inside wakes. Light
+ * drum manifold's fuel valve (7,16; a cut fuel line until 30 Nov 2026) is opened from the fuel passage behind (7,17). Opened, it
+ * slicks the whole store floor, not the doorway nor the passage; behind the wall, quietly, nobody inside wakes. Light
  * the slick from the doorway (Light it; or a throw) and it goes up loud: they wake, burning. Step back and shut the door: constructs
  * can't open doors, and fire does 1D6 a turn, so they burn out inside. With the sprinklers left on, the fire is drowned at once,
  * loudly, and leaves spray. The store's breaker (4,10), on the spine by the lobby, is a second way: no power, no sprinklers, but the
@@ -1341,7 +1341,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "##o##.....K##.......#############.##",
     "#.###.....##T.......#############.##",
     "#.###.....###.......#############.##",
-    "#.#####F#####.......#############.##",
+    "#.#####Y#####.......#############.##",
     "#..........##.......#############.##",
     "#.##############o################.##",
     "#.K.......######.################.##",
@@ -1422,7 +1422,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "· Junction box EJ-3: the control room, north-east. The short way is through the turbine hall; the long way, the east passage.\n" +
         "· Turbine hall: its breaker is on the spine by the hall door. Tripped, the hall goes dark and its machines slow, but EJ-3 " +
         "is on the same breaker: reset it before you try the box.\n" +
-        "· Fuel store: beside this lobby. Its systems panel is on the spine.\n" +
+        "· Fuel store: beside this lobby. Its systems panel is on the spine; its manifold valve in the fuel passage behind it.\n" +
         "· Cable gallery: south-west, off the west passage. Lights failed; emergency flares in the locker by its door.\n" +
         "· Deck lift: south-east.",
       textIf: [
@@ -1444,10 +1444,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       title: "Shift log",
       text: "WATCH SHIFT LOG · ENGINEERING WORKSHOP\n\n" +
         "Two of them have nested in the fuel store, among the drums. Asleep for now. When the bay feed comes back, so do they.\n\n" +
-        "Okafor's idea: kill the store sprinklers at the panel on the spine, cut the generator feed from the fuel passage " +
-        "behind the store, then put a flame to it from the door and shut them in. Nobody's had the nerve yet.\n\n" +
+        "Okafor's idea: kill the store sprinklers at the panel on the spine, open the drum manifold valve in the fuel passage " +
+        "behind the store to flood its floor, then put a flame to it from the door and shut them in. Nobody's had the nerve yet.\n\n" +
         "Don't light it with the sprinklers on. They'll drown it, and the noise will wake the whole deck.",
-      teaches: ["fuelSpill"],
+      teaches: ["fuelUp"],
     },
     "12,12": {
       room: "spine", hint: true,
@@ -1455,11 +1455,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       text: "FUEL STORE · ENVIRONMENT\n\n" +
         "Sprinklers: {sprinklerStatus}. Supply: mains.\n" +
         "Store breaker: on the spine by the up-lift lobby.\n" +
-        "Auxiliary generator feed: through the store's back wall, from the fuel passage. Stencilled: DO NOT CUT.",
+        "Drum manifold: valve in the fuel passage, behind the store. Opened, it floods the store floor. Stencilled: KEEP SHUT.",
     },
   },
   junction: { x: 28, y: 1, circuit: "bay", room: "controlRoom", name: "EJ-3" },
-  valves: {},
+  // The fuel store's manifold valve (Roger, 30 Nov 2026: was a fuel line to cut, whose slick appeared through the wall): in the
+  // fuel passage, flooding the store's floor (listed squares: the store's room rectangle includes its wall and doorway, which stay
+  // dry).
+  valves: {
+    "7,16": { floods: [[5, 9, 13], [5, 9, 14], [5, 9, 15]], name: "fuel store", room: "fuelPassage",
+              log: "The wheel turns stiffly, then gives. Fuel gurgles through the main, and the smell of it seeps under the store's door." },
+  },
   mend: { nodes: {} },
   sprinklers: { fuelStore: { terminal: "12,12" } },
   // Variation points (version 6 stage 4; prototype-brief-v6.md section 7), drafted with the deck.
@@ -1764,7 +1770,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *             "seal" (a way through, but only by an action: the sealed door), "cut" (opened by cutting; counted only where
  *             the deck says so). A feature that isn't solid is always a way through
  *   sleeper   inside the deck's bay, this holds a sleeper (the validator checks the bay has one)
- *   floods    a valve: the state the squares it floods are given
+ *   floods    a valve: the state the squares it floods are given (wet; fuel for a fuel valve). fluid: the word for what it lets
+ *             out, in its options ({fluid}; Water if left out)
  *   cut fields also: regrow names the state a cut square is given while a node feeds it; noise: cutting it is this loud
  *   powered   a powered door (version 6 stage 2): in a section whose breaker is tripped it sticks, and only its stuckActions
  *             are offered (a shut door can be forced; an open one can't be closed)
@@ -1787,7 +1794,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     D: "sealedDoor", c: "closedDoor", o: "openDoor",
     T: "terminal", J: "junction", L: "lift", P: "pod", M: "growth",
     V: "valve", E: "cable", e: "cableLive", N: "node", B: "breaker",
-    C: "crate", K: "locker", I: "insulation", F: "fuelPipe", f: { f: "floor", st: ["fuel"] }, U: "liftUp", G: "turbine",
+    C: "crate", K: "locker", Y: "fuelValve", I: "insulation", F: "fuelPipe", f: { f: "floor", st: ["fuel"] }, U: "liftUp", G: "turbine",
   },
   types: {
     wall: {
@@ -2004,6 +2011,21 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       lookIf: [{ when: "always", text: "It runs by {besideRooms}." }],
       lookKnown: { codex: "fuelSpill", text: "Cut, it spills a fuel slick onto the deck beside it." },
       map: { fill: "#b8a23a", key: "Fuel line" },
+    },
+    // A fuel valve (Roger, 30 Nov 2026; environment.md section 9): a valve wheel on a fuel main. Opened, it floods the room in the
+    // deck's "valves" entry with a fuel slick, as a water valve floods its room with water; once open it stays open. fluid: the
+    // word the options use ({fluid}).
+    fuelValve: {
+      char: "Y", solid: true, opaque: true, material: "steel", draw: "fuelValve", actions: ["openValve"], opensTo: "fuelValveOpen", floods: "fuel", fluid: "Fuel",
+      bump: "A valve wheel on a fuel main.",
+      look: { title: "Fuel valve", text: "A yellow-banded fuel main with a valve wheel, stencilled DRUM MANIFOLD. The pipe runs through the wall into the {floods}. Shut." },
+      lookKnown: { codex: "fuelUp", text: "Opened, it floods the {floods} floor with fuel: a slick that goes up from a flame or a spark." },
+      map: { fill: "#c9a83a", line: "#3a2e10", key: "Fuel valve" },
+    },
+    fuelValveOpen: {
+      char: "y", solid: true, opaque: true, material: "steel", draw: "fuelValveOpen", fluid: "Fuel", bump: "The fuel valve is wound open.",
+      look: { title: "Fuel valve, open", text: "Wound fully open. Fuel gurgles through the main into the {floods}." },
+      map: { fill: "#8a7428", line: "#3a2e10", key: "Fuel valve, open" },
     },
     fuelPipeCut: {
       char: "g", solid: true, opaque: true, material: "steel", draw: "fuelPipeCut", bump: "A cut fuel line.",
@@ -2356,7 +2378,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     },
     openValve: {
       menu: "ahead", requires: [{ cond: "feature:openValve" }],
-      title: "Open the valve ahead", sub: "Water floods the {floodsName}",
+      title: "Open the valve ahead", sub: "{fluid} floods the {floodsName}",
       checks: [{ cond: "feature:openValve", fail: "{actor}: the valve is already open." }],
       then: [{ effect: "openValve" }],
     },
@@ -2464,7 +2486,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       then: [{ effect: "log", text: "{actor} sprays {item} over the {featureName}." }, { effect: "applyForce", at: "ahead" }, { effect: "learnItem" }],
     },
     openValve: {
-      uses: "turn", label: "Open the valve", who: "Floods the {floodsName}",
+      uses: "turn", label: "Open the valve", who: "{fluid} floods the {floodsName}",
       then: [{ effect: "openValve" }],
     },
     // Breakers and the lamp (version 6 stage 2; environment.md section 8).
@@ -5275,6 +5297,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "expect": return expectText(ctx);
       case "featureName": { const [x, y] = ahead(); return squareName(x, y); }
       case "floodsName": { const [x, y] = ahead(); return K.floodsName(x, y); }
+      case "fluid": { const [x, y] = ahead(); return featureAt(x, y).fluid || "Water"; }
       case "useWord": return ctx.item !== undefined ? useWordOf(ctx.item) : "Use";
       case "at": return atText(ctx);
       // a throw's radius of effect, in words, and a warning when the crew is inside it (only for a known item)
@@ -7105,6 +7128,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const a0 = type === "valveOpen" ? Math.PI / 4 : 0;
       for (let i = 0; i < 2; i++) { const a = a0 + i * Math.PI / 2; seg(q, 0.5 - 0.2 * Math.cos(a), 0.42 - 0.2 * Math.sin(a), 0.5 + 0.2 * Math.cos(a), 0.42 + 0.2 * Math.sin(a), rgb([200, 60, 52], k), Math.max(1.5, lw * 3)); }
       if (type === "valveOpen") poly(sub(q, 0.46, 0.54, 0.86, 0.95), rgb([60, 110, 140], k * 0.8));
+    } else if (type === "fuelValve" || type === "fuelValveOpen") {
+      // a yellow-banded fuel main with a black wheel (turned: spokes rotated, a dark drip at the foot) (30 Nov 2026)
+      poly(sub(q, 0.42, 0.58, 0.19, 0.86), rgb([150, 132, 60], k));
+      for (const t0 of [0.26, 0.7]) poly(sub(q, 0.42, 0.58, t0, t0 + 0.04), rgb([30, 26, 14], k));
+      ctx.strokeStyle = rgb([40, 40, 44], k); ctx.lineWidth = Math.max(1.5, lw * 3.5);
+      path(ell(q, 0.5, 0.48, 0.2, 0.2), true); ctx.stroke();
+      const a0 = type === "fuelValveOpen" ? Math.PI / 4 : 0;
+      for (let i = 0; i < 2; i++) { const a = a0 + i * Math.PI / 2; seg(q, 0.5 - 0.2 * Math.cos(a), 0.48 - 0.2 * Math.sin(a), 0.5 + 0.2 * Math.cos(a), 0.48 + 0.2 * Math.sin(a), rgb([40, 40, 44], k), Math.max(1.5, lw * 3)); }
+      if (type === "fuelValveOpen") poly(sub(q, 0.46, 0.54, 0.86, 0.95), rgb([90, 80, 30], k * 0.8));
     } else if (type === "cable" || type === "cableLive" || type === "cableDead") {
       // an open duct panel with a thick cable running down to the floor; cut: a gap and sparks, or blackened when dead
       poly(sub(q, 0.3, 0.7, 0.2, 0.84), rgb([28, 32, 38], k));
