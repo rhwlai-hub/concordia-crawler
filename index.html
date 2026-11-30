@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 17:57">
+<meta name="build" content="2026-11-30 18:12">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -3175,7 +3175,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * so both agree on what a square is, what counts as a way through, and what the par is. Plain JavaScript, no state.
  *
  *   Layout.feature(deck, FT, x, y)      the feature at a square, through the legend (FT: data/features.js)
- *   Layout.passFor(deck, FT, level)     which squares a route may use: "open", "actions" or "all" (see wayAt)
+ *   Layout.passFor(deck, FT, level)     which squares a route may use: "construct", "open", "actions" or "all" (see wayAt)
  *   Layout.distances(deck, FT, from, pass)   steps from some squares to every square reachable, and the way back
  *   Layout.roomSquares / inRoom / enemySquare / floodSquares / encounters / patrolWalk
  *   Layout.par(deck, DATA)              the par: the walk to the junction box, plus an allowance per encounter beside it
@@ -3222,10 +3222,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // How a route may pass a square: "open" (not solid), or a solid feature's way (data/features.js): "door" (anyone opens it),
   // "seal" (only by an action), "cut" (opened by cutting). null: no way through.
   function wayAt(deck, FT, x, y) { const F = feature(deck, FT, x, y); return F.solid ? (F.way || null) : "open"; }
-  // Levels: "open" (walking, and doors anyone opens), "actions" (also sealed doors, and growth if the deck says so: cutWays),
+  // Levels: "construct" (walking only: constructs can't open doors; a patrol walks this way, the code review of stage 6),
+  // "open" (walking, and doors anyone opens), "actions" (also sealed doors, and growth if the deck says so: cutWays),
   // "all" (every way, cutting included).
   function passFor(deck, FT, level) {
-    const ok = level === "open" ? ["open", "door"]
+    const ok = level === "construct" ? ["open"] : level === "open" ? ["open", "door"]
       : level === "actions" ? ["open", "door", "seal"].concat(deck.cutWays ? ["cut"] : [])
       : ["open", "door", "seal", "cut"];
     return (x, y) => ok.indexOf(wayAt(deck, FT, x, y)) >= 0;
@@ -3328,7 +3329,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
   // The squares a patrol walks: the shortest walk between each of its points and the next, round the loop.
   function patrolWalk(deck, FT, patrol) {
-    const pass = passFor(deck, FT, "open"), out = [];
+    const pass = passFor(deck, FT, "construct"), out = [];
     for (let i = 0; i < patrol.length; i++) {
       const a = patrol[i], b = patrol[(i + 1) % patrol.length];
       const { prev, dist } = distances(deck, FT, [a], pass);
@@ -6960,7 +6961,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     function newGame(seed, deckId, choices, deep) { setState(newState(seed, deckId, choices, deep)); K.busy = false; return S; }
     // A save from an older version, brought up to this one (architecture.md section 6, "saves that convert"), step by step, in
     // place; null if it can't be. 4.7 (version 4) → 5.3: the fixed "blue milk" label becomes this run's label for coolant; finds
-    // are added. 5.3 (one deck a run) → 5.5: the save gets its run. A run on the cryo vault becomes a two-deck run on it; a run on
+    // are added. 5.3 (one deck a run) → 5.5: the save gets its run. A run on the cryo vault becomes a run planned now (three decks
+    // since version 6 stage 6; two when it was written); a run on
     // a later deck was a test run, so it is that deck alone. A cryo vault run already past its lift goes on to the next deck.
     // The stepping switch (opts) is dropped: the −1 is always on. A save that names a deck the library no longer has is refused.
     function upgrade(st) {
@@ -8695,7 +8697,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const G = App.G, S = G.S, T = G.data.items.types, res = (S.run && S.run.results) || [];
     if (!res.length) return "";
     const line = r => { const k = r.leave && r.leave.kinds; if (!k) return "–"; const bits = Object.keys(T).filter(id => k[id]).map(id => `${k[id]} ${(k[id] === 1 ? T[id].name : T[id].plural).toLowerCase()}`); return bits.length ? bits.join(", ") : "nothing"; };
-    return `<div class="timer"><b>The pack at each lift</b><br>` + res.map((r, i) => `Deck ${i + 1}, ${r.name}${r.deep ? " (as deck 3)" : ""}: ${line(r)}`).join("<br>") + `</div>`;
+    return `<div class="timer"><b>The pack at each lift</b><br>` + res.map((r, i) => `Deck ${i + 1}, ${r.name}: ${line(r)}`).join("<br>") + `</div>`;
   };
   App.confirmRestart = function () {
     if (App.G.busy) return;
@@ -8786,7 +8788,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       title: d.position === "first" ? `New run: ${d.name}, options picked` : `Test run: ${d.name}, rank ${d.depth} crew${d.played ? "" : " (unplayed)"}`,
       fn: () => App.showTestRun(d, {}),
     }].concat(d.deep ? [{   // a middle deck as deck 3, with its deep constructs (version 6 stage 6)
-      title: `Test run: ${d.name} as deck 3, rank ${G.data.rules.deep.from} crew`,
+      title: `Test run: ${d.name} as deck ${G.data.rules.deep.from}, rank ${G.data.rules.deep.from} crew`,
       fn: () => App.showTestRun(d, {}, undefined, true),
     }] : [])));
     // the test-run buttons at the top (Roger, 28 Nov 2026), then the measurements and questions; "Forget the codex" at the bottom
@@ -8805,11 +8807,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   App.showTestRun = function (d, picks, scroll, deep) {
     const G = App.G, first = d.position === "first", points = G.varyOf(d.id, {}), n = deep ? G.data.rules.deep.from : d.depth;
     const sh = $("sheet"); sh.innerHTML = "";
-    App.sheetHead(sh, first ? `New run: ${d.name}?` : `Test run: ${d.name}${deep ? " as deck 3" : ""}?`, () => App.showNotes());
+    App.sheetHead(sh, first ? `New run: ${d.name}?` : `Test run: ${d.name}${deep ? " as deck " + G.data.rules.deep.from : ""}?`, () => App.showNotes());
     const body = document.createElement("div"); body.className = "body";
     body.innerHTML = (first ? `<p>Starts a new run on ${d.name} with a fresh crew. The run in progress is lost.</p>`
       : `<p>Starts a new run on ${d.name} with a rank ${n} crew: ${App.arrivalText(G.data.rules.arrivals[n])}. ` +
-        (deep ? `As deck 3 it has one more construct: ${d.deep.note}. ` : "") +
+        (deep ? `As deck ${G.data.rules.deep.from} it has one more construct: ${d.deep.note}. ` : "") +
         "The run in progress is lost. Restart goes back to the cryo vault.</p>") +
       (points.length ? `<p class="note">This deck varies from run to run. Tap a point to pick its option; “by the seed” leaves it to chance, as in a normal run.` +
         points.filter(p => p.shuffle).map(p => ` ${p.name[0].toUpperCase() + p.name.slice(1)}: always dealt by the seed.`).join("") + `</p>` : "");
