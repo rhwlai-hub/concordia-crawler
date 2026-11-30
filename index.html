@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 16:22">
+<meta name="build" content="2026-11-30 16:26">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -5982,7 +5982,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         const n = legResult(p, leg);
         if (!n) { blocked = true; break; }
         if (n.slid) slid = true;
-        p = n; setPos(p); moved = true; pickUp(p.x, p.y); K.fireHarmCrew(); noteSight(); wakeCheck(); io.update(); await io.sleep(170);
+        p = n; setPos(p); moved = true; pickUp(p.x, p.y); K.passSign(p.x, p.y); K.fireHarmCrew(); noteSight(); wakeCheck(); io.update(); await io.sleep(170);
       }
       if (blocked) log(moved ? "The way is blocked: the crew stops short." : "The way is blocked: the crew stays put.");
       else if (run) log("The crew runs.");
@@ -6229,7 +6229,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (enemyAt(tx, ty)) { log(`A ${enemyAt(tx, ty).name} blocks the way.`); io.emit("shake"); return false; }
     // walking into a state the crew isn't already standing in (for example, into flooded floor)
     for (const st of statesAt(tx, ty)) if (STATES[st].enter && !hasState(S.px, S.py, st)) log(STATES[st].enter);
-    S.px = tx; S.py = ty; pickUp(tx, ty);
+    S.px = tx; S.py = ty; pickUp(tx, ty); K.passSign(tx, ty);
     // onto slippery footing, the crew slides on the same way until it's off it or something is in the way
     const sl = slideFrom(tx, ty, dx, dy, (x, y) => !!enemyAt(x, y));
     if (sl.slid) { S.px = sl.x; S.py = sl.y; pickUp(sl.x, sl.y); log("The crew slides across the ice."); }
@@ -6405,8 +6405,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *
  * Room signs (the stage 4 and 5 play test, Roger 30 Nov 2026; environment.md section 9): a door or doorway (a feature with
  * "sign") carries the name of the room beyond it, seen from the crew's side; never a passage (a room drawn as runs, or marked
- * passage: true). signAt says what a sign shows; readSign is the one function here that changes the game: looking at a sign
- * records its room in S.signs, and the map then prints the room's name (roomLabels).
+ * passage: true). signAt says what a sign shows (always its name). passSign is the one function here that changes the game
+ * (Roger, 30 Nov 2026: tapping a sign does nothing; walking through the door labels the map): when the crew steps onto a door or
+ * doorway with a sign, the rooms either side of it (not passages) go into S.signs, and the map prints their names (roomLabels).
  */
 (function (root, part) {
   // the vocabulary, for the deck validator (engine/validate.js); "role:", "state:", "known:" and "sprinklersOn:" etc. take a name
@@ -6547,13 +6548,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     }
     return null;
   }
-  // Looking at a sign: its room is read, and the map labels it from then on.
-  function readSign(x, y) {
-    const sg = signAt(x, y);
-    if (!sg) return null;
-    S.signs = S.signs || {};
-    S.signs[sg.room] = 1;
-    return Object.assign(sg, { read: true });
+  // The crew walking through a door or doorway with a sign: the named rooms either side of it are labelled on the map.
+  function passSign(x, y) {
+    if (!featureAt(x, y).sign || K.solidAt(x, y)) return;
+    for (const [dx, dy] of [[0, 1], [1, 0]]) for (const s of [-1, 1]) {
+      const a = x + dx * s, b = y + dy * s;
+      if (K.solidAt(a, b)) continue;
+      const r = roomsAt(a, b).find(id => !passageRoom(id));
+      if (r) { S.signs = S.signs || {}; S.signs[r] = 1; }
+    }
   }
   // Where the map prints each read room's name: the middle of its open squares.
   function roomLabels() {
@@ -6606,7 +6609,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return { title: `${e.name}, ${cond}`, text: [L.enemies[e.type] || "", ...state].join(" ").trim(), where: whereText(e.x, e.y), kind: "enemy", id: e.id };
   }
 
-  return { whereText, inBay, describeSquare, describeEnemy, floodsName, terminalScreen, signAt, readSign, roomLabels };
+  return { whereText, inBay, describeSquare, describeEnemy, floodsName, terminalScreen, signAt, passSign, roomLabels };
 });
 
 </script>
@@ -6954,7 +6957,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       "exploreContext", "exploreChoices", "treatFor", "act", "rest", "worldTurn",
       "packCount", "packList", "chargesLeft", "itemName", "known", "codexEntry", "codexList", "codexIds", "seedCodex", "forgetCodex", "learn",
       "applyForce", "expectFor", "openValve", "fedBy", "waterFrom", "enemyArmour", "enemySpeed", "enemyStates", "turnsLeft",
-      "describeSquare", "describeEnemy", "whereText", "terminalScreen", "signAt", "readSign", "roomLabels",
+      "describeSquare", "describeEnemy", "whereText", "terminalScreen", "signAt", "passSign", "roomLabels",
       "deckTurn", "turnsToLoss", "powerTry", "restorePower", "restPlan", "restRun", "shortOfEnd",
       "initMod", "actionPlace", "packOptions", "tryTarget", "lastPackOption", "bayFed", "baySection", "breakerSection", "breakerSectionId", "toggleLamp", "swapPlaces",
       "lampOn", "lampBoost", "sectionCut", "sectionLive", "stuckAt", "actionsAt", "strikeAdv", "settle", "deadAt", "wiredSectionAt", "catchesAt", "catcherAt", "burningAt", "harmAt", "smokyAt", "glowAt", "veilAt", "veiled", "fireTurn", "spray", "sprinklersOn", "roomPowered", "missForce", "around", "radiusSquares", "blastTargets", "blastSquares", "throwRanges", "defaultRange", "throwLanding", "crewInBlast", "radiusOf",
@@ -7304,15 +7307,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     flare: (q, k) => drawFlare(q, k), fuel: (q, k) => drawFuel(q, k), scorch: (q, k) => drawScorch(q, k), fire: (q, k) => drawFlames(q, k) };
   const FLOOR_ORDER = ["fuel", "scorch", "water", "ice", "scar", "frost", "flare", "fire"];
   // A room sign (the stage 4 and 5 play test, 30 Nov 2026; engine/look.js signAt): a pale plate at the top of a door or doorway,
-  // naming the room beyond it. Until the crew has looked at it (tapped it), it shows only lines of lettering; once read, the name
-  // itself, when the plate is big enough to letter.
+  // naming the room beyond it, lettered when the plate is big enough (Roger, 30 Nov 2026: always the name; walking through the
+  // door labels the map, engine/look.js passSign).
   function drawSign(q, k, x, y) {
     const sg = G.signAt(x, y);
     if (!sg) return;
     const P = sub(q, 0.2, 0.8, 0.025, 0.115);
     poly(P, rgb([206, 198, 172], k));
     const x0 = P[0][0], x1 = P[1][0], y0 = P[0][1], y1 = P[3][1], h = y1 - y0, w = x1 - x0;
-    if (sg.read && h >= 7) {
+    if (h >= 7) {
       ctx.save(); ctx.fillStyle = rgb([28, 32, 38], 1); ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = `600 ${Math.round(h * 0.72)}px system-ui, sans-serif`;
       ctx.fillText(sg.name.toUpperCase(), (x0 + x1) / 2, (y0 + y1) / 2 + h * 0.04, w * 0.9);
@@ -7892,7 +7895,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       }
       paint(g, X, Y, s, L);
     }
-    // the names of rooms whose sign the crew has read (the stage 4 and 5 play test, 30 Nov 2026; engine/look.js roomLabels),
+    // the names of rooms whose door (with its sign) the crew has walked through (the stage 4 and 5 play test, 30 Nov 2026; engine/look.js roomLabels),
     // over the middle of each room, under the marks
     const font = getComputedStyle(document.body).fontFamily, fsz = Math.max(9, Math.min(12, s * 0.9));
     g.font = "600 " + fsz + "px " + font; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
@@ -7980,14 +7983,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
 
   // ---------- Tap to look: a small card near the finger describing what is drawn there. Free, in or out of a fight;
-  // it changes nothing, except that looking at a room sign reads it (engine/look.js readSign). It closes on a tap anywhere else, or when the view changes.
+  // it changes nothing. It closes on a tap anywhere else, or when the view changes.
   let lookKey = null;
   const viewKey = () => { const S = App.G.S; return [S.px, S.py, S.dir, S.turn, S.round, S.mode].join(","); };
   App.lookAt = function (x, y) {
     const G = App.G, hit = App.hitTest(x, y);
     if (!hit) { App.hideLook(); return null; }
-    // a room sign is read by looking at it: the map labels the room from then on, and the plate shows its name
-    if (hit.kind === "square" && G.readSign(hit.x, hit.y)) App.render();
     const d = hit.kind === "enemy" ? G.describeEnemy(G.S.enemies.find(e => e.id === hit.id)) : G.describeSquare(hit.x, hit.y);
     $("lookTitle").textContent = d.title; $("lookWhere").textContent = d.where; $("lookText").textContent = d.text;
     // the square ahead, or the construct in line ahead: a Try… row (free experimentation)
