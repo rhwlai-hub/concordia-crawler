@@ -9,10 +9,10 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 18:12">
+<meta name="build" content="2026-11-30 20:14">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
-/* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
+/* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
 :root {
   --hull: #0c1015;
   --panel: #151b22;
@@ -60,18 +60,6 @@ h1 b { color: var(--danger); font-weight: 700; }
   color: var(--text); background: var(--panel); border: 1px solid var(--line);
   border-radius: 6px; padding: 8px 12px; min-height: 36px;
 }
-#order {
-  display: flex; align-items: center; gap: 4px; min-height: 24px; overflow-x: auto;
-  font-size: 11px; white-space: nowrap; scrollbar-width: none;
-}
-#order .lbl { color: var(--dim); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
-#order .arr { color: var(--dim); }
-.chip { border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; background: var(--panel); color: var(--text); }
-.chip.before { border-color: var(--danger); color: var(--danger-text); }
-.chip.crewchip { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); font-weight: 600; }
-.chip.out { opacity: .5; }
-.chip.heard { opacity: .6; border-style: dashed; }
-.chip.now { outline: 2px solid var(--text); outline-offset: 1px; }
 #viewWrap {
   position: relative; flex: 1 1 0; min-height: 130px; max-height: 400px;
   border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #000;
@@ -84,11 +72,6 @@ h1 b { color: var(--danger); font-weight: 700; }
 @keyframes fl { from { opacity: .45; } to { opacity: 0; } }
 #viewWrap.shake { animation: sh .22s; }
 @keyframes sh { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-#pv {
-  position: absolute; right: 8px; top: 8px; pointer-events: none;
-  background: var(--amber); color: var(--amber-ink); border-radius: 4px; padding: 3px 7px;
-  font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase;
-}
 #lookCard {
   position: absolute; z-index: 3; width: min(78%, 290px); box-sizing: border-box;
   background: rgba(21, 27, 34, .96); border: 1px solid var(--amber); border-radius: 6px; padding: 8px 10px;
@@ -100,16 +83,13 @@ h1 b { color: var(--danger); font-weight: 700; }
 #lookTry { align-self: flex-start; margin-top: 4px; min-height: 40px; min-width: 96px; padding: 6px 14px; border-radius: 6px;
   border: 1px solid var(--amber); background: var(--amber); color: var(--amber-ink); font: 700 13px var(--display); letter-spacing: .05em; }
 #view { cursor: help; }
-/* Contacts off the view (archive/prototype-brief-v5.md section 5b): one short warning line, and markers on the view's edges */
+/* Contacts off the view (archive/prototype-brief-v5.md section 5b): markers on the view's edges (the early-strike warning went with
+   the fixed turn order, 30 Nov 2026) */
 #threats { position: absolute; inset: 0; pointer-events: none; }
-.threat.warn { position: absolute; left: 50%; top: 36px; transform: translateX(-50%); max-width: calc(100% - 96px); box-sizing: border-box;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--danger); border: 1px solid var(--danger); color: #fff;
-  font-weight: 600; font-size: 11px; border-radius: 4px; padding: 3px 7px; }
 .edgeMark { position: absolute; pointer-events: auto; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 0;
   background: none; border: 0; color: var(--text); font: 600 11px var(--mono); }
 .edgeMark > b { display: grid; place-items: center; min-width: 40px; min-height: 40px; box-sizing: border-box; padding: 0 6px;
   background: rgba(12,16,21,.88); border: 1px solid var(--amber); border-radius: 6px; color: var(--amber); font: 700 15px var(--display); }
-.edgeMark.before > b { background: var(--danger); border-color: var(--danger); color: #fff; }
 .edgeMark.open > b { outline: 2px solid var(--text); outline-offset: 1px; }
 .edgeMark.heard > b { opacity: .55; border-style: dashed; }
 .edgeMark.left { left: 4px; top: 50%; transform: translateY(-50%); }
@@ -119,9 +99,6 @@ h1 b { color: var(--danger); font-weight: 700; }
 .edgeMark.ahead { top: 64px; left: 50%; transform: translateX(-50%); flex-direction: column; }
 .markDetail { display: flex; flex-direction: column; gap: 2px; max-width: 62vw; text-align: left; }
 .markDetail span { background: rgba(12,16,21,.92); border: 1px solid var(--line); border-left: 3px solid var(--amber); border-radius: 4px; padding: 3px 7px; white-space: nowrap; }
-.markDetail span.early { border-left-color: var(--danger); color: var(--danger-text); }
-#order .lbl.before { color: var(--danger-text); background: rgba(229, 84, 75, .22); border-radius: 4px; padding: 2px 5px; }
-#order .lbl.after { margin-left: 4px; }
 #log {
   height: 50px; overflow: hidden; display: flex; flex-direction: column; gap: 1px;
   font-size: 12px; line-height: 16px; color: var(--dim);
@@ -160,7 +137,6 @@ h1 b { color: var(--danger); font-weight: 700; }
 .crew .plan.idle { color: var(--dim); }
 .crew.down { opacity: .5; }
 .crew.down .plan { color: var(--danger); }
-.crew.target { border-color: var(--danger); }
 #ctx {
   min-height: 52px; width: 100%; box-sizing: border-box; border-radius: 8px; border: 0; background: var(--amber); color: var(--amber-ink);
   font: 700 17px var(--display); letter-spacing: .06em; text-transform: uppercase;
@@ -222,9 +198,9 @@ h1 b { color: var(--danger); font-weight: 700; }
 #combatCtl { display: flex; flex-direction: column; gap: 6px; }
 #moveLine { font-size: 11px; line-height: 15px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #moveLine b { color: var(--amber); font-weight: 600; }
-.row3 { display: grid; grid-template-columns: .8fr 1fr 1.7fr; gap: 6px; }
+.row2 { display: grid; grid-template-columns: 1fr 1.7fr; gap: 6px; }
 #execBtn { min-height: 54px; border-radius: 8px; border: 0; background: var(--danger); color: #fff; font: 700 17px var(--display); letter-spacing: .06em; text-transform: uppercase; }
-#repeatBtn, #clearBtn { min-height: 54px; border-radius: 8px; background: var(--panel); color: var(--text); border: 1px solid var(--line); font: 600 12px var(--mono); }
+#repeatBtn { min-height: 54px; border-radius: 8px; background: var(--panel); color: var(--text); border: 1px solid var(--line); font: 600 12px var(--mono); }
 button:disabled { opacity: .4; }
 button:active:not(:disabled) { filter: brightness(1.25); }
 button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
@@ -312,11 +288,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     <button class="hbtn" id="restartBtn" type="button">Restart</button>
   </header>
   <div id="statusRow"><div id="status"></div><button class="lampBtn" id="lampBtn" type="button" aria-pressed="false">Lamp</button></div>
-  <div id="order" hidden></div>
   <div id="viewWrap">
     <canvas id="view"></canvas>
     <div id="threats"></div>
-    <div id="pv" hidden>Preview of your move</div>
     <div id="lookCard" hidden role="status"><b id="lookTitle"></b><span id="lookWhere"></span><span id="lookText"></span><button type="button" id="lookTry" hidden>Try…</button></div>
     <div id="flash"></div>
   </div>
@@ -348,10 +322,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       <button type="button" data-m="sr"><b>▶</b>Step</button>
       <button type="button" data-m="ta"><b>⟲</b>About</button>
     </div>
-    <div class="row3">
-      <button type="button" id="clearBtn">Reset</button>
-      <button type="button" id="repeatBtn">Repeat last</button>
-      <button type="button" id="execBtn">Execute</button>
+    <div class="row2">
+      <button type="button" id="repeatBtn">Repeat orders</button>
+      <button type="button" id="execBtn">Act</button>
     </div>
   </div>
 </div>
@@ -398,7 +371,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   holdBonus: 1,         // attacks on a round the crew holds
   braceArmour: 2,       // extra armour while braced (until the crew's next turn)
   disableTurns: 2,      // a disabled arm or legs lasts the enemy's next this many turns
-  openedInit: 12,       // crew initiative when it opens fire on a dormant enemy
   plateRange: 3,        // at this range or more, a plated enemy uses its plated armour
   droneRange: 5,        // Technician's drone reaches enemies this close (in any direction)
   surgeryMin: 2,        // field surgery always restores at least this much
@@ -428,8 +400,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   wetTurns: 20,         // water poured or thrown on the deck dries after this many turns (a valve's flood stays)
   shortTurns: 20,       // a terminal shorted by water works again after this many turns
   slipPenalty: 2,       // in a fight, a crew member who fails the Agility roll after the party slid: this off attacks
-  retreatPenalty: 2,    // a backward step in a fight: this off that round's attacks, in place of stepPenalty
+  // (retreatPenalty, 2 off attacks for a backward step, went with the fixed turn order, 30 Nov 2026: a backward step is stepPenalty)
   retreatNoRun: true,   // a run can't include a backward step (turn about first)
+  // When an earlier action in the same crew turn has removed a crew member's target (combat.md section 6; Claude's default of
+  // 30 Nov 2026, for Roger to confirm): retarget: the same action at the next construct they can reach, if there is one; aim:
+  // otherwise they aim instead, this on their next weapon attack (0: they hold, as before). (tune)
+  targetGone: { retarget: true, aim: 1 },
   // Noise (interactions.md section 10, "Noise"): how far each level carries, in walking steps; closed doors stop it.
   noise: { quiet: 0, normal: 3, loud: 6 },
   // The derived clock (archive/prototype-brief-v5.md section 4; engine/layout.js). (tune)
@@ -455,7 +431,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   //   marks: practice marks earned before the lift (they decide whether a skill is ready, so what the first offer is)
   //   rankUps: rank-ups at the lift, each crew member taking their first offer; then Endurance is full
   //   wounds: Strength and Agility lost, carried over
-  //   pack: carried, added to the deck's own pack (unknown: true carries this run's Watch label, as in a deck's pack)
+  //   pack: carried, added to the deck's own pack
   // Deck 2, measured 27 Nov 2026 from 400 simulated cryo vault runs (full tour, resting player, stepping penalty on; 389
   // reached the lift). Marks: the commonest (3 is the per-deck cap). First offers then: Varga Agility (all runs), Osei Firearms
   // (76%), Lindqvist Firearms (all), Tamm Firearms (70%). Wounds: each one's average, rounded (Osei loses Agility in 47% of
@@ -465,13 +441,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     2: { note: "rank 2, the standard arrival from the cryo vault", rankUps: 1,
          marks: [{ firearms: 3 }, { firearms: 3, close: 3, engineering: 2 }, { firearms: 3, medicine: 2 }, { firearms: 3, systems: 3 }],
          wounds: [{ str: 1 }, { str: 1, agi: 2 }, {}, {}],
-         pack: [{ item: "coolant", n: 2 }, { item: "coolant", n: 1, unknown: true }] },
+         pack: [{ item: "coolant", n: 3 }] },
     // Deck 3 (version 6 stage 6): NOT measured (no simulation run; Roger, 30 Nov 2026: simulation only when he asks). A guess for
     // the test notes' "as deck 3" run: deck 2's arrival with a second rank-up, the same wounds, and a kit and a canister more.
     3: { note: "rank 3, a guess at the arrival from two decks (not measured)", rankUps: 2,
          marks: [{ firearms: 3 }, { firearms: 3, close: 3, engineering: 2 }, { firearms: 3, medicine: 2 }, { firearms: 3, systems: 3 }],
          wounds: [{ str: 1 }, { str: 1, agi: 2 }, {}, {}],
-         pack: [{ item: "coolant", n: 2 }, { item: "coolant", n: 1, unknown: true }, { item: "medkit", n: 1 }, { item: "cell", n: 1, unknown: true }] },
+         pack: [{ item: "coolant", n: 3 }, { item: "medkit", n: 1 }, { item: "cell", n: 1 }] },
   },
   // Lighting (environment.md section 8; prototype-brief-v6.md section 4). Each square is lit, dim or dark: the darkest of its
   // section's circuit (powered: lit; unpowered: dim, on emergency lighting; a section whose lights are out: dark) and of the
@@ -496,10 +472,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // this many turns where one was last seen or heard. fastLouder: a construct moving more than 1 square in a turn is one level
   // louder (Roger, 28 Nov 2026), so a running Stripper is heard at 3 squares. (tune)
   known: { markTurns: 5, fastLouder: true },
-  // The crew's initiative modifier (prototype-brief-v6.md section 4b, Roger 28 Nov 2026): "average", the average Agility modifier
-  // of the crew standing when the fight starts, rounded the ordinary way (0.5 up); "best" (before version 6 stage 2), the best.
-  // Current Agility (wounds count), rolled once per fight.
-  initiative: "average",
   // The party lamp (environment.md section 8; version 6 stage 2). Switched for free; while on, the reach squares straight ahead
   // are one light level brighter (dark to dim, dim to lit), and constructs see the crew from the lit distance (8) whatever the
   // light. battery: full charge, 1 used per deck turn while on; low: the warning; at 0 it goes out. A power cell refills it
@@ -593,7 +565,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   { name: "Tamm", role: "Technician", col: "#8b9be0", slot: 3, ch: { str: 5, agi: 9, end: 7, int: 10, res: 7 }, wound: "str",
     skills: { systems: 1, firearms: 0, engineering: 0 }, weapons: ["sidearm"], armour: 1, history: "Polymer vest. One term, signals research.",
     caps: { firearms: 1, close: 0, engineering: 2, systems: 3, medicine: 0, people: 0 }, grow: ["int", "agi", "end", "str"],
-    orders: [{ act: "drone", if: "targetStrikingUnharried" }, { act: "attack", pick: "bestChance" }, { act: "drone" }] },
+    orders: [{ act: "drone", if: "targetInReachUnharried" }, { act: "attack", pick: "bestChance" }, { act: "drone" }] },
 ]);
 
 </script>
@@ -706,7 +678,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *               and the map prints its name once the crew has read one
  *   slots       single squares where an encounter can go: { name, at: [x, y], holds: "ambush" }. A variation point can move an
  *               ambush from one slot to another (vary, below)
- *   pack        the shared crew pack at the start (data/items.js). unknown: true carries a Watch label (shuffled each run)
+ *   pack        the shared crew pack at the start (data/items.js)
  *   finds       items lying on the deck, by square "x,y": pack entries, picked up by walking onto the square
  *   clock       optional: { sleepers, every } set by hand. Left out, the clock comes from the deck's par (data/rules.js "par"
  *               and "clock"; engine/layout.js). The vault leaves it out: the rule gives it 40 sleepers, 1 lost every 15 turns
@@ -868,17 +840,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     maintenanceAlcove: { name: "maintenance alcove", at: [8, 15], holds: "ambush" },  // off the maintenance passage
     spineAlcove:       { name: "spine alcove", at: [13, 5], holds: "ambush" },        // off the spine, between the store room and the bay
   },
-  pack: [{ item: "medkit", n: 3 }, { item: "coolant", n: 2 }, { item: "coolant", n: 1, unknown: true }, { item: "thermite", n: 1, unknown: true }],
+  pack: [{ item: "medkit", n: 3 }, { item: "coolant", n: 3 }, { item: "thermite", n: 1 }],
   // Watch salvage (version 5 stage 3): a water bottle in the wake room, a power cell in the store room. (tune)
   // More, carefully (archive/prototype-brief-v5.md section 5b, after the stage 3 play test): three more canisters in optional rooms off
   // the main route, so exploring pays at a cost on the clock: the cryo bay's far corner, the repair station (among its sleeping
   // Welders) and the tank room's far end.
   finds: {
-    "4,2": [{ item: "water", n: 1, unknown: true }],
-    "11,2": [{ item: "cell", n: 1, unknown: true }],
-    "14,4": [{ item: "coolant", n: 1, unknown: true }],
-    "16,8": [{ item: "thermite", n: 1, unknown: true }],
-    "13,12": [{ item: "cell", n: 1, unknown: true }],
+    "4,2": [{ item: "water", n: 1 }],
+    "11,2": [{ item: "cell", n: 1 }],
+    "14,4": [{ item: "coolant", n: 1 }],
+    "16,8": [{ item: "thermite", n: 1 }],
+    "13,12": [{ item: "cell", n: 1 }],
   },
   // Constructs (difficulty stage: seven encounters, mostly in pairs; archive/prototype-brief-v4.md section 7).
   enemies: [
@@ -910,7 +882,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "· Junction box SJ-4: the service room, south-west. Its door is sealed; the maintenance passage also reaches it.\n" +
         "· Lift short cut: Mend growth across it again. Cut it and it grows back once the power's on.\n" +
         "· Deck lift: south-east, past the repair station.\n" +
-        "· Watch salvage: the wake room and the store room. Their labels are their own: test before you trust.",
+        "· Watch salvage: the wake room and the store room. The Watch's nicknames are on everything; the contents are stamped underneath.",
       textIf: [
         { when: "vary:storeDoor=sealed", text: "Store room: door sealed by the Watch. Bypass the seal, or cut it." },
         { when: "vary:bayStripper=pacing", text: "Motion sensor, cryo bay 1: something is walking between the pods." },
@@ -1134,12 +1106,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     bayAlcove:         { name: "bay passage alcove", at: [6, 9], holds: "ambush" },    // off the bay passage, below the bay door
   },
   // The deck's own pack, added to what the crew carries down (archive/prototype-brief-v5.md section 7: 1 kit and 1 canister). (tune)
-  pack: [{ item: "medkit", n: 1 }, { item: "cell", n: 1, unknown: true }],
+  pack: [{ item: "medkit", n: 1 }, { item: "cell", n: 1 }],
   finds: {
     "8,7": [{ item: "coolant", n: 1 }],                  // the bay's service locker
     "2,7": [{ item: "medkit", n: 1 }],                   // the bay's first-aid locker
-    "26,9": [{ item: "thermite", n: 1, unknown: true }],  // Watch salvage in optional rooms (archive/prototype-brief-v5.md section 5b):
-    "9,15": [{ item: "water", n: 1, unknown: true }],     //   the valve store, and the far end of the filtration catwalk
+    "26,9": [{ item: "thermite", n: 1 }],  // Watch salvage in optional rooms (archive/prototype-brief-v5.md section 5b):
+    "9,15": [{ item: "water", n: 1 }],     //   the valve store, and the far end of the filtration catwalk
   },
   // Wall lockers (30 Nov 2026, the stage 4 and 5 play test): the valve store's first-aid locker, which the deck plan names.
   crates: {
@@ -1409,11 +1381,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     maintAlcove:  { name: "maintenance alcove", at: [11, 23], holds: "ambush" },  // off the maintenance passage
   },
   // The deck's own pack, added to what the crew carries down (as water reclamation's: 1 kit and 1 canister). (tune)
-  pack: [{ item: "medkit", n: 1 }, { item: "water", n: 1, unknown: true }],
+  pack: [{ item: "medkit", n: 1 }, { item: "water", n: 1 }],
   finds: {
-    "17,14": [{ item: "thermite", n: 1, unknown: true }],  // Watch salvage on the workshop benches
-    "9,19": [{ item: "cell", n: 1, unknown: true }],      // the far end of the dark cable gallery, past its Stripper (30 Nov 2026: was on the workshop floor)
-    "5,13": [{ item: "coolant", n: 1, unknown: true }],    // the fuel store's shelves: what burning it out wins
+    "17,14": [{ item: "thermite", n: 1 }],  // Watch salvage on the workshop benches
+    "9,19": [{ item: "cell", n: 1 }],      // the far end of the dark cable gallery, past its Stripper (30 Nov 2026: was on the workshop floor)
+    "5,13": [{ item: "coolant", n: 1 }],    // the fuel store's shelves: what burning it out wins
   },
   // Wall lockers (30 Nov 2026, the stage 4 and 5 play test: the flare's "locker" made real): by square, what each holds.
   crates: {
@@ -1602,9 +1574,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   slots: {},
   pack: [{ item: "medkit", n: 2 }, { item: "coolant", n: 1 }, { item: "flare", n: 2 }],
   finds: {
-    "5,4": [{ item: "cell", n: 1 }],                       // a known power cell in the wake room: for the lamp, or to throw
-    "20,6": [{ item: "flare", n: 1, unknown: true }],      // an unknown flare outside the dark store, to try naming one
-    "12,9": [{ item: "water", n: 1, unknown: true }],      // an unknown water bottle in the workshop
+    "5,4": [{ item: "cell", n: 1 }],                       // a power cell in the wake room: for the lamp, or to throw
+    "20,6": [{ item: "flare", n: 1 }],      // a flare outside the dark store
+    "12,9": [{ item: "water", n: 1 }],      // a water bottle in the workshop
   },
   enemies: [
     { type: "welder", id: "w1", room: "workshop", x: 11, y: 9, awake: false },
@@ -1710,12 +1682,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   slots: {},
   pack: [{ item: "medkit", n: 2 }, { item: "thermite", n: 1 }, { item: "coolant", n: 1 }, { item: "water", n: 1 }],
   finds: {
-    "4,3": [{ item: "cell", n: 1 }],                       // a known power cell in the wake room: short it across a fuel slick
+    "4,3": [{ item: "cell", n: 1 }],                       // a power cell in the wake room: short it across a fuel slick
   },
   crates: {
     "9,3": [{ item: "thermite", n: 1 }],
     "11,3": [{ item: "medkit", n: 1 }],
-    "13,3": [{ item: "water", n: 1, unknown: true }],
+    "13,3": [{ item: "water", n: 1 }],
   },
   enemies: [
     { type: "welder", id: "w1", room: "fuelRoom", x: 6, y: 9, awake: false },
@@ -2127,8 +2099,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   replaces  states it takes the place of when applied (Ice replaces Wet); their turns are kept for when it becomes them
  *   offline   the square's feature can't be used while it holds (a shorted terminal)
  *   enemy     the same state on a construct: turns (its own turns), armour and plated (replace its armour),
- *             speed (replaces its speed), intent (its intent line), look (tap-to-look), hud (the view's line), apply and end (log lines),
- *             strikeAdv (its strikes roll at this: -1 disadvantage), tag (added to its intent line). A state with only "enemy" is
+ *             speed (replaces its speed), status (its status line while it holds it: engine/enemies.js statusText), look (tap-to-look), hud (the view's line), apply and end (log lines),
+ *             strikeAdv (its strikes roll at this: -1 disadvantage), tag (added to its status line). A state with only "enemy" is
  *             a construct's state only (Dazzled)
  */
 (function (root, part) {
@@ -2148,7 +2120,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     map: { fill: "#8fb8d0", key: "Frozen" },
     enemy: {
       turns: 2, armour: 0, plated: 0, speed: 0,
-      intent: "Frozen: can't move",
+      status: "Frozen: can't move",
       look: "Rimed with frost: brittle, and it can't move.",
       hud: "BRITTLE: ARMOUR 0 WHILE FROZEN",
       apply: "Frost races over the {target}'s plating. It locks rigid, brittle.",
@@ -2255,7 +2227,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   rollLob     a throw lobbed over a construct rolls this instead (version 6 stage 4's queue: Average, rules.lobBonus)
  *   roll        { ch, skill } a 2D6 test; { weapon: true } uses the weapon's characteristic and skill plus the hold or move modifier;
  *               rollElse: the roll when the "else" actor does it ({ ch, flat } is the characteristic plus a flat modifier);
- *               { ch, skill, flat }: both; { item: field }: the item's own roll (data/items.js "closeRoll"), rollUnknown for an unknown item
+ *               { ch, skill, flat }: both; { item: field }: the item's own roll (data/items.js "closeRoll")
  *   target      fight: "enemyAhead", "huntersInRange" (range: a rules number; only those the crew can see), "crew" (each crew member),
  *               "otherCrew" (each of the other three), or left out
  *   perWeapon   fight: one option per weapon carried; weaponRequires: like requires, checked for each weapon
@@ -2271,7 +2243,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   afterRoll   effects applied after the roll, whatever the result
  *   onSuccess, onFail, onMishap   effects; a failed roll that is a mishap uses onMishap if the row has one
  *   then        effects for a row with no roll
- *   perItem     one option per pack entry with this verb (data/items.js "verbs"): {item} is its name (or its unknown label)
+ *   perItem     one option per pack entry with this verb (data/items.js "verbs"): {item} is its name
  *   force       the force the action applies: a name in data/interactions.js, or "item" (the item's force) or "tool" (the actor's tool's)
  *   uses        explore: "turn" (a deck turn passes), "none", or "fight" (it starts a fight)
  *   noise       how loud it is (interactions.md section 10, "Noise"): quiet (left out), normal, loud; "weapon": the weapon's
@@ -2283,7 +2255,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   {name} in any text is filled in: actor, target, weapon, weaponLower, dir, kits, targetPos and actorPos (a crew
  *   member's position, in words), breakerSection (the breaker ahead's section), wiredSection (the section the fixture ahead is wired to), lampBattery, lampMax, lampCharge, itemA (the item
  *   with its article, for log lines), effect, healed,
- *   doorEnemy, pct, braceArmour, disableTurns, weaponDamage, plateWord, dmg, item, expect (the codex's expected result once known,
+ *   doorEnemy, pct, braceArmour, aim (a crew member's aim when their target was gone), disableTurns, weaponDamage, plateWord, dmg, item, expect (the codex's expected result once known,
  *   otherwise that it's untried), featureName (the feature ahead), useWord (the item's word for "use"), sprinklerRoom (the room
  *   whose sprinklers the terminal ahead controls), role:<role> (that crew member's name), at (where a try goes, in words), floodsName (the room the valve ahead floods, from the deck), chargesLeft
  *   (the item's charges left, in words), emptiesCan (what a throw uses, in words), scatter (where a missed throw burst), blast (a known
@@ -2296,12 +2268,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   restorePower, logTerminal (the terminal ahead's screen, title and text, into the log as one entry), useKit, wakeVisible, startCombat { opened }, weaponHit { ... }, useItem (one from the pack entry),
  *   applyForce { at: "target" | "ahead" | "crew" | "burst" | "try" | "scatter" } (the row's force, through data/interactions.js;
  *   scatter: where a missed throw lands, chosen by the scatter effect), useItem { all } (one charge, or with all: true the rest of the
- *   canister), scatter (a missed throw: a square short of the construct or beyond it, even chance; beyond when it's adjacent), learnItem (an unknown
- *   item used: a hint under its label, and its name once only one kind fits), noise { level, source } (louder than the action itself), openValve;
- *   learnThrow (the first throw of a known item teaches its radius: data/items.js "throwCodex"); version 6 stage 3: openCrate (the crate ahead's contents into the pack), sprinklers { set: "off" | "on" | "spray" } (the room
+ *   canister), scatter (a missed throw: a square short of the construct or beyond it, even chance; beyond when it's adjacent),
+ *   noise { level, source } (louder than the action itself), openValve;
+ *   learnThrow (the first throw of an item teaches its radius: data/items.js "throwCodex"); version 6 stage 3: openCrate (the crate ahead's contents into the pack), sprinklers { set: "off" | "on" | "spray" } (the room
  *   whose sprinklers the terminal ahead controls), missForce (a miss with a weapon whose data/weapons.js "missForce" can start a fire).
  * Conditions: enemyAhead, enemyAheadAdjacentFront, weaponReach, kits, targetDown, targetHurt, targetEndZero, targetAhead,
- *   targetAheadAdjacent, targetStrikingUnharried, feature:<action>, noEnemyInDoorway, termRead, actorUp (who would do it is up),
+ *   targetAheadAdjacent, targetInReachUnharried (the construct could strike the crew in its next turn as things stand, and isn't
+ *   harried: engine/enemies.js canStrikeNext; it replaced targetStrikingUnharried, which read the intent, 30 Nov 2026), feature:<action>, noEnemyInDoorway, termRead, actorUp (who would do it is up),
  *   woundedCrew, targetThere (the target is another crew member), enemyVisibleAhead, powered, unpowered (the bay's power),
  *   frontRow, hasItem, carries:<tool verb>, targetWounded, lampLow (the lamp isn't full); version 6 stage 3: crateHolds (the crate ahead
  *   holds something), sprinklerTerminal (the terminal ahead controls a room's sprinklers), sprinklersOn, sprinklersOff,
@@ -2399,16 +2372,16 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     throw: {
       force: "item", noise: "loud", roll: { ch: "agi", flat: "throwBonus" }, rollLob: { ch: "agi", flat: "lobBonus" }, sighted: true, viaAlt: true,
       cost: [{ effect: "useItem", all: true }],
-      onSuccess: [{ effect: "log", text: "{actor} throws {itemA}." }, { effect: "applyForce", at: "burst" }, { effect: "learnItem" }, { effect: "learnThrow" }],
-      onFail: [{ effect: "scatter" }, { effect: "log", text: "{actor} throws {itemA} and misses: it bursts {scatter}." }, { effect: "applyForce", at: "scatter" }, { effect: "learnItem" }, { effect: "learnThrow" }],
+      onSuccess: [{ effect: "log", text: "{actor} throws {itemA}." }, { effect: "applyForce", at: "burst" }, { effect: "learnThrow" }],
+      onFail: [{ effect: "scatter" }, { effect: "log", text: "{actor} throws {itemA} and misses: it bursts {scatter}." }, { effect: "applyForce", at: "scatter" }, { effect: "learnThrow" }],
     },
     // Close-up use on a construct in a fight (the stage 3 play test, Roger 29 Nov 2026): Spray, Set, Short, Light or Pour at a
-    // construct rolls the item's closeRoll (data/items.js); an unknown item rolls rollUnknown (as a throw, so the odds don't give
-    // it away). A miss wastes the charge. Reached only through the pack's spray and use ("tries" fightAtConstruct).
+    // construct rolls the item's closeRoll (data/items.js). A miss wastes the charge. Reached only through the pack's spray and
+    // use ("tries" fightAtConstruct).
     closeUse: {
-      force: "item", noise: "item", roll: { item: "closeRoll" }, rollUnknown: { ch: "agi", flat: "throwBonus" }, sighted: true, viaAlt: true,
+      force: "item", noise: "item", roll: { item: "closeRoll" }, sighted: true, viaAlt: true,
       cost: [{ effect: "useItem" }],
-      onSuccess: [{ effect: "practice" }, { effect: "log", text: "{actor} gets {itemA} onto the {target}." }, { effect: "applyForce", at: "try" }, { effect: "learnItem" }],
+      onSuccess: [{ effect: "practice" }, { effect: "log", text: "{actor} gets {itemA} onto the {target}." }, { effect: "applyForce", at: "try" }],
       onFail: [{ effect: "log", text: "{actor} fumbles {itemA}: wasted." }],
     },
     cut: {
@@ -2453,7 +2426,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   fightFallback: "brace",
   messages: {
     down: "Down. Needs the medic, or gets up on 1 Endurance when the fight ends.",
+    // an earlier action this crew turn removed the target (rules.targetGone): turned on another, aimed instead, or (both off) held
     targetGone: "{actor} holds: target already down.",
+    retarget: "{actor}'s target is already down: {actor} turns on the {target}.",
+    aimInstead: "{actor}'s target is already down: {actor} aims instead (+{aim} to the next attack).",
   },      // the order given when nothing in a crew member's own list (data/crew.js "orders") fits
 
   // ---------- The context button outside a fight. "@feature": the actions the feature ahead offers (data/features.js).
@@ -2465,7 +2441,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   explore: {
     engage: {
       requires: [{ cond: "enemyVisibleAhead" }], uses: "fight",
-      label: "Open fire", who: "Start the fight: the crew acts first",
+      label: "Open fire", who: "Start the fight: the crew's turn first",
       then: [{ effect: "wakeVisible" }, { effect: "startCombat", opened: true }],
     },
     bypass: {
@@ -2525,7 +2501,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       actor: { any: true }, perItem: "spray", force: "item", uses: "turn", requires: [{ cond: "actorUp" }],
       label: "Spray {item}", who: "{expect} · {chargesLeft}",
       cost: [{ effect: "useItem" }],
-      then: [{ effect: "log", text: "{actor} sprays {item} over the {featureName}." }, { effect: "applyForce", at: "ahead" }, { effect: "learnItem" }],
+      then: [{ effect: "log", text: "{actor} sprays {item} over the {featureName}." }, { effect: "applyForce", at: "ahead" }],
     },
     openValve: {
       uses: "turn", label: "Open the valve", who: "{fluid} floods the {floodsName}",
@@ -2602,13 +2578,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // crew can see, otherwise the square right ahead), "underfoot" (the floor the crew stands on: the force goes on the floor only,
   // and the crew isn't hurt, though a shock in water they stand in reaches them as any shock does), "crew" (the crew itself: the
   // front row takes it; was "here" before version 6 stage 2), "burst" (where a throw bursts), "lamp" (the party lamp).
+  // A row lists only the targets its verb allows: no canister offers "crew" (Roger, 30 Nov 2026: canisters are never used on the
+  // crew; a thrown burst still catches a crew inside its radius). "crew" stays for a later item meant for the crew (a medical one).
   // reach: squares for "ahead" (a number or a data/rules.js name). squaresOnly: never a construct. A try uses a turn and the
   // item whatever happens, with no warning first.
   // In a fight (version 6 stage 2: "Use the pack…" on a crew card) every try is one crew member's action for the round.
   // front: targets only the front row can use in a fight (close up); the others work from either row. fightAs: in a fight, a try
   // resolves as this fight row, whatever it is aimed at (a throw rolls Agility + rules.throwBonus, and a miss scatters).
   // fightAtConstruct: in a fight, a try whose target is a construct resolves as this fight row (close-up use rolls the item's
-  // closeRoll; the stage 3 play test); at a square, underfoot or the crew it stays sure.
+  // closeRoll; the stage 3 play test); at a square or underfoot it stays sure.
   // requires: as on the other rows (lampLow: the charge is offered only while the lamp isn't full).
   // exploreOnly: offered outside a fight only (not among the pack's options on a crew card in a fight).
   tries: {
@@ -2623,22 +2601,22 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       then: [{ effect: "log", text: "{actor} puts the cutter to the {featureName}." }, { effect: "applyForce", at: "try" }],
     },
     spray: {
-      perItem: "spray", targets: ["ahead", "underfoot", "crew"], front: ["ahead", "underfoot"], fightAtConstruct: "closeUse", reach: "sprayRange", actor: { any: true }, force: "item", uses: "turn", noise: "item",
+      perItem: "spray", targets: ["ahead", "underfoot"], front: ["ahead", "underfoot"], fightAtConstruct: "closeUse", reach: "sprayRange", actor: { any: true }, force: "item", uses: "turn", noise: "item",
       label: "Spray {item} {at}", who: "{expect} · {chargesLeft}",
       cost: [{ effect: "useItem" }],
-      then: [{ effect: "log", text: "{actor} sprays {itemA} {at}." }, { effect: "applyForce", at: "try" }, { effect: "learnItem" }],
+      then: [{ effect: "log", text: "{actor} sprays {itemA} {at}." }, { effect: "applyForce", at: "try" }],
     },
     use: {
-      perItem: "use", targets: ["ahead", "underfoot", "crew"], front: ["ahead", "underfoot"], fightAtConstruct: "closeUse", reach: 1, actor: { any: true }, force: "item", uses: "turn", noise: "item",
+      perItem: "use", targets: ["ahead", "underfoot"], front: ["ahead", "underfoot"], fightAtConstruct: "closeUse", reach: 1, actor: { any: true }, force: "item", uses: "turn", noise: "item",
       label: "{useWord} {item} {at}", who: "{expect} · {chargesLeft}",
       cost: [{ effect: "useItem" }],
-      then: [{ effect: "log", text: "{actor} uses {itemA} {at}." }, { effect: "applyForce", at: "try" }, { effect: "learnItem" }],
+      then: [{ effect: "log", text: "{actor} uses {itemA} {at}." }, { effect: "applyForce", at: "try" }],
     },
     throw: {
       perItem: "throw", targets: ["burst"], actor: { any: true }, force: "item", uses: "turn", noise: "loud", fightAs: "throw",
       label: "Throw {item} {at}", who: "{expect} · {blast} · {emptiesCan}",
       cost: [{ effect: "useItem", all: true }],
-      then: [{ effect: "log", text: "{actor} throws {itemA}. It bursts." }, { effect: "applyForce", at: "try" }, { effect: "learnItem" }, { effect: "learnThrow" }],
+      then: [{ effect: "log", text: "{actor} throws {itemA}. It bursts." }, { effect: "applyForce", at: "try" }, { effect: "learnThrow" }],
     },
     cut: {
       targets: ["ahead"], front: ["ahead"], squaresOnly: true, actor: { tool: "cut" }, force: "tool", uses: "turn", noise: "normal",
@@ -2660,15 +2638,16 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 /* Crawler: items carried in the shared crew pack (equipment.md; interactions.md section 10).
  *
  * A row is one kind of item, built on a template from equipment.md:
- *   template  canister (used on what's ahead, here, or thrown) or medical (used on a crew member)
+ *   template  canister (used on what's ahead or underfoot, or thrown) or medical (used on a crew member)
  *   force     what it applies (a force in data/interactions.js)
  *   verbs     what the crew can do with it (data/actions.js rows name the verb and offer one option per pack entry with it):
  *               spray   coolant: reaches up to rules.sprayRange squares ahead, or the crew's own square
  *               use     the others, close up: the square or construct right ahead, or the crew's own square ("useWord")
  *               throw   to a range the player picks, 1 to rules.throwRange squares ahead (over a low construct; stopped by a wall, a
  *                       shut door or a tall construct); it bursts there and on everything within its radius
- *               charge  the power cell: refills the party lamp (rules.lamp) and is used up (version 6 stage 2). Never offered for an
- *                       unknown item
+ *               charge  the power cell: refills the party lamp (rules.lamp) and is used up (version 6 stage 2)
+ *             Which targets a verb allows is on its row in data/actions.js "tries" (targets): a canister's are what's ahead,
+ *             underfoot, and a throw; none offers the crew (Roger, 30 Nov 2026). A thrown burst still catches the crew inside its radius.
  *   useWord   the word for "use" on the option (Set, Short, Pour)
  *   charges   how many uses one canister holds (archive/prototype-brief-v5.md section 5b): a Spray, a Use or a try takes one; a Throw takes
  *             whatever is left in the canister. Left out: 1. The pack shows the charges left. (tune) Coolant holds 1 again
@@ -2683,12 +2662,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   closeRoll the roll when it is used close up (spray, set, short, light, pour) on a construct in a fight (the stage 3 play test,
  *             Roger 29 Nov 2026): { ch, skill, flat } (flat: a number or a data/rules.js name). Thermite and power cells:
  *             Intellect + Engineering + 2 (Routine); the others: Agility + rules.throwBonus, as a throw. A miss wastes the charge.
- *             At the floor, underfoot, the crew, or outside a fight: no roll. An unknown one rolls the fight row's rollUnknown
- *   name, plural, text   what the pack shows; idName: its name in the line when an unknown one is identified ("It's a flare!")
- * Unknown items (interactions.md section 7): a pack entry or a find with unknown: true shows a Watch label, not the item.
- *   Each run shuffles the labels across the kinds that can carry one (unknownKinds), so a label means something different
- *   every run. The game names an item when only one kind could have caused what the crew saw (engine/items.js).
- * labels: the Watch's labels, in our own words. Their text describes the container, never what's inside.
+ *             At the floor, underfoot, or outside a fight: no roll
+ *   name, plural, text   what the pack shows; nameA: its name with its article, for log lines ("a flare", "coolant")
+ * Every item is known from the moment it is found (Roger, 30 Nov 2026; interactions.md section 7): it shows its own name and
+ *   offers its own verbs. The Watch's labels stay as flavour: each canister's text ends with the one label the Watch gave
+ *   that kind (no longer shuffled). What an item does to a given thing is still learned in the codex.
  * The pack a deck starts with, and items lying on the deck, are in its deck file, data/decks/ ("pack", "finds").
  */
 (function (root, part) {
@@ -2702,42 +2680,34 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     },
     coolant: {
       closeRoll: { ch: "agi", flat: "throwBonus" },
-      template: "canister", radius: 1, throwCodex: "blastCoolant", name: "Coolant", plural: "Coolant", idName: "coolant", force: "cold", verbs: ["spray", "throw"], noise: "quiet", charges: 1,
-      text: "A canister of cryo coolant from the vault's own lines. Spray it at what's ahead, or throw it.",
+      template: "canister", radius: 1, throwCodex: "blastCoolant", name: "Coolant", plural: "Coolant", nameA: "coolant", force: "cold", verbs: ["spray", "throw"], noise: "quiet", charges: 1,
+      text: "A canister of cryo coolant from the vault's own lines. Spray it at what's ahead, or throw it. The Watch has written BLUE MILK on it in grease pencil.",
     },
     thermite: {
       closeRoll: { ch: "int", skill: "engineering", flat: 2 },
-      template: "canister", radius: 1, throwCodex: "blastThermite", name: "Thermite charge", plural: "Thermite charges", idName: "a thermite charge", force: "heat", verbs: ["use", "throw"], useWord: "Set", noise: "loud", charges: 2,
-      text: "A cutting charge from a breaching kit. Set it against what's right ahead, or throw it. It burns white-hot, and loud.",
+      template: "canister", radius: 1, throwCodex: "blastThermite", name: "Thermite charge", plural: "Thermite charges", nameA: "a thermite charge", force: "heat", verbs: ["use", "throw"], useWord: "Set", noise: "loud", charges: 2,
+      text: "A cutting charge from a breaching kit. Set it against what's right ahead, or throw it. It burns white-hot, and loud. The Watch wrapped it in faded cloth and stitched GRANDMOTHER along the hem.",
     },
     cell: {
       closeRoll: { ch: "int", skill: "engineering", flat: 2 },
-      template: "canister", radius: 1, throwCodex: "blastCell", name: "Power cell", plural: "Power cells", idName: "a power cell", force: "electricity", verbs: ["use", "throw", "charge"], useWord: "Short", noise: "normal", charges: 2,
-      text: "A heavy-duty power cell. Short it across what's right ahead, throw it to burst, or use it to refill the lamp.",
+      template: "canister", radius: 1, throwCodex: "blastCell", name: "Power cell", plural: "Power cells", nameA: "a power cell", force: "electricity", verbs: ["use", "throw", "charge"], useWord: "Short", noise: "normal", charges: 2,
+      text: "A heavy-duty power cell. Short it across what's right ahead, throw it to burst, or use it to refill the lamp. The Watch painted a big 9 on it, NUMBER NINE, with a row of tally marks.",
     },
     // Light, the fifth force (version 6 stage 2; interactions.md section 10, the Light column). Light only, not Heat (Roger,
     // 28 Nov 2026): it starts no fires.
     flare: {
       closeRoll: { ch: "agi", flat: "throwBonus" },
-      template: "canister", radius: 2, throwCodex: "blastFlare", name: "Flare", plural: "Flares", idName: "a flare", force: "light", verbs: ["use", "throw"], useWord: "Light", noise: "normal", charges: 1,
-      text: "A signal flare from an emergency locker. Strike it and set it down, or throw it: hard white light for 20 turns that dazzles whatever stands in it. Thrown, it's loud.",
+      template: "canister", radius: 2, throwCodex: "blastFlare", name: "Flare", plural: "Flares", nameA: "a flare", force: "light", verbs: ["use", "throw"], useWord: "Light", noise: "normal", charges: 1,
+      text: "A signal flare from an emergency locker. Strike it and set it down, or throw it: hard white light for 20 turns that dazzles whatever stands in it. Thrown, it's loud. The Watch painted LUCKY round it in yellow.",
     },
     water: {
       closeRoll: { ch: "agi", flat: "throwBonus" },
-      template: "canister", radius: 0, throwCodex: "blastWater", name: "Water bottle", plural: "Water bottles", idName: "a water bottle", force: "water", verbs: ["use", "throw"], useWord: "Pour", noise: "quiet", charges: 2,
-      text: "A litre of clean water in a squeeze bottle. Pour it on what's right ahead, or throw it.",
+      template: "canister", radius: 0, throwCodex: "blastWater", name: "Water bottle", plural: "Water bottles", nameA: "a water bottle", force: "water", verbs: ["use", "throw"], useWord: "Pour", noise: "quiet", charges: 2,
+      text: "A litre of clean water in a squeeze bottle. Pour it on what's right ahead, or throw it. The Watch scratched QUIET SONG into it, beside a child's drawing of a bird.",
     },
   },
   // The item Treat and field surgery use up (data/actions.js "kits", "useKit"), and a deck written before the pack starts with.
   kit: "medkit",
-  unknownKinds: ["coolant", "thermite", "cell", "water", "flare"],
-  labels: {
-    blueMilk: { name: "\"Blue milk\"", text: "A dented canister with a Watch label in grease pencil: BLUE MILK. Something shifts inside. What it does, nobody wrote down." },
-    grandmother: { name: "\"Grandmother\"", text: "A squat canister wrapped in faded cloth, GRANDMOTHER stitched along the hem. Heavier than it looks." },
-    numberNine: { name: "\"Number nine\"", text: "A scratched canister with a big hand-painted 9 and a row of tally marks. The Watch counted something with it." },
-    lucky: { name: "\"Lucky\"", text: "A canister with LUCKY painted round it in yellow, and a strip of tape where someone counted to twelve." },
-    quietSong: { name: "\"Quiet song\"", text: "A slim canister with QUIET SONG scratched into the paint, and a child's drawing of a bird." },
-  },
   packSlots: 8,            // kinds of entry the pack holds
 });
 
@@ -2746,7 +2716,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 /* Crawler: the material × force table (interactions.md section 10, the table pass agreed with Roger, 27 Nov 2026).
  *
  * A force (Cold, Heat, Electricity, Water, Light) is applied to a target: a square (its feature and any states on it), a construct
- * ("enemy") or the crew's own square ("crew": the front row takes it, or the back row if nobody in the front row is standing). The FIRST row that matches is the result, so rows run
+ * ("enemy") or the crew's own square ("crew": the front row takes it, or the back row if nobody in the front row is standing; only by
+ * accident, a thrown burst with the crew inside its radius: no canister is used on the crew, Roger 30 Nov 2026). The FIRST row that matches is the result, so rows run
  * from the most particular (a state on the square, a kind of feature) to the most general (a material). Every cell of the
  * agreed table is a row: an effect, an observation ("see": something seen, no game effect), or a deliberate "nothing".
  * Electricity on something frozen has no row of its own: it acts as if the thing weren't frozen.
@@ -2864,7 +2835,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     { id: "electricityMend", force: "electricity", material: "mendmetal", name: "Mend growth", see: "The {name} pulses brighter, drinking the current.", seen: "It drinks the current" },
     { id: "heatMend", force: "heat", material: "mendmetal", name: "Mend metal", see: "The {name} glows dull red, then cools.", seen: "Glows red, then cools" },
     { id: "waterMend", force: "water", material: "mendmetal", name: "Mend growth", nothing: true },
-    // ---------- The crew: an item used on the party's own square. The front row takes it (the back row if the front row is down).
+    // ---------- The crew: a force that reaches the party's own square, by accident (a thrown burst with the crew inside its radius;
+    // the player can't choose to use a canister on the crew, Roger 30 Nov 2026). The front row takes it (the back row if the front row is down).
     { id: "heatCrew", force: "heat", on: "crew", name: "the crew", effects: [{ effect: "crewDamage", dice: 1, sides: 3 }], codex: "crewBurn" },
     { id: "coldCrew", force: "cold", on: "crew", name: "the crew", effects: [{ effect: "crewDamage", dice: 1, sides: 3 }], codex: "crewFrost" },
     { id: "electricityCrew", force: "electricity", on: "crew", name: "the crew", effects: [{ effect: "crewDamage", dice: 1, sides: 6 }], codex: "crewShock" },
@@ -3059,7 +3031,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   legs: { f: "forward", b: "back", sl: "left", sr: "right", tl: "turn left", tr: "turn right", ta: "turn about" },
   // Noise (interactions.md section 10): the word on an option that isn't quiet, and the log line when a noise wakes or draws
   // something, in words the crew could know (never what or where). By source (an action, "shock", "alarm"), else by level.
-  noiseWords: { normal: "Noise", loud: "Loud", unknown: "May be loud" },
+  noiseWords: { normal: "Noise", loud: "Loud" },
   noise: {
     normal: "The noise carries down the deck. Something out there answers.",
     loud: "The din echoes through the deck. Something answers.",
@@ -3080,9 +3052,26 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     heard: { normal: "Something heavy moving {dir}.", loud: "A loud scrape of metal {dir}." },
     heardDirs: { ahead: "ahead", behind: "behind you", left: "to your left", right: "to your right" },
     someone: "Something", heardLine: "Heard {dir}: something moving", hunting: "Something is still hunting you.",
-    leftUnseen: "Something is still out there, hunting.",
-    // the short warning on the view when constructs strike before the crew moves (more detail on the edge markers)
-    strikes: "{name} strikes {target} before your move", closes: "{name} closes and strikes before your move", many: "{n} strike before your move" },
+    leftUnseen: "Something is still out there, hunting." },
+  // A construct's status line (engine/enemies.js statusText), on the look card, the view and the edge markers: what it is doing or
+  // what holds it, as the crew can see it, never a forecast. harried: added while its next strike is at disadvantage; held: a
+  // state that stops it moving, with no status of its own (data/states.js "status").
+  status: { dormant: "Dormant", stunned: "Locked up: skips its next turn", held: "Held fast: can't move", patrol: "Patrolling",
+    shut: "Shut out by a door", close: "Right on you", noarm: "Arm disabled: can't strike", nolegs: "Legs disabled: can't move",
+    hunting: "Hunting: lost sight of you", closing: "Closing in", harried: " (harried)" },
+  // The fight (combat.md section 3, the fixed turn order of 30 Nov 2026): the log line when a fight starts, by who started it, and
+  // the lines for a party move that can't be made.
+  combat: {
+    start: { opened: "The crew opens fire: your turn, then the constructs'.", woke: "Contact! The constructs move first.",
+             met: "Contact! Your move: the crew acts first." },
+    moved: "The crew has made its move this round. Pick actions, then Act.",
+    runStarted: "The crew is running: make the rest of the run, or End run.",
+    runFull: "A run is two moves at most.", runOneTurn: "A run allows one turn.",
+    runNoBack: "A run can't include a backward step. Turn about first, then run.",
+    blocked: "Blocked: the crew can't move that way.", ran: "The crew runs.",
+    skid: "The crew skids across the ice.", offBalance: "{name} is off balance: −{n} to attacks this round.",
+    repeat: "Last round's orders again, where they're still possible.",
+  },
   // Lighting (version 6 stage 1; environment.md section 8): the look card's line for a square's light, the note on a fight option
   // at a construct in the dark, and the log line when restoring a circuit's power lights it.
   light: {
@@ -3148,9 +3137,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       stripper: "Tall, narrow and fast, with two long blades for peeling plating. Each hit tears armour off until the lift.",
     },
   },
-  // Test questions for version 6 stage 4, seed variation inside a deck (prototype-brief-v6.md section 7.7), a reminder of the
-  // stage 3 play-test changes still to check (section 14), and version 6 stage 5, the Engineering deck (section 8, as built).
+  // Test questions: the fixed turn order (30 Nov 2026), then version 6 stage 4, seed variation inside a deck
+  // (prototype-brief-v6.md section 7.7), a reminder of the stage 3 play-test changes still to check (section 14), and version 6
+  // stage 5, the Engineering deck (section 8, as built).
   questions: [
+    "The fixed turn order: do fights still feel fair at the start, now the constructs move first when they start it?",
+    "Moving at once, then Act: is a round still quick (under about 10 seconds for an easy one)? Do you miss Reset?",
+    "A target already down: is turning on the next construct, or aiming (+1 next attack), the right default?",
     "Does the cryo vault feel different enough on a second and third run? And water reclamation?",
     "Did any combination feel unfair? (The line below these questions says what this deck drew.)",
     "Did the terminal words always match what you found: a sealed door, something moving in the bay or the hall?",
@@ -4028,8 +4021,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
 </script>
 <script>/* ../engine/enemies.js */
-/* Crawler engine part: the constructs. Sight, intent (the forecast shown to the player), movement (hunting,
- * flanking, patrols), strikes, waking, and when a fight starts and ends.
+/* Crawler engine part: the constructs. Sight, what the crew can tell of each (its status line: a fact, never a forecast),
+ * movement (hunting, flanking, patrols), strikes, waking, and when a fight starts and ends. In a fight each construct takes its
+ * whole turn in the constructs' turn (engine/round.js); there is no initiative and no intent (the fixed turn order of 30 Nov 2026).
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -4038,10 +4032,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   'use strict';
   const R = K.R, DIRS = K.DIRS, ENEMY_TYPES = K.DATA.enemies, ST = K.DATA.states, io = K.io;
   let S; K.onState(v => { S = v; });
-  const { key, distFrom, distAvoiding, distMap, manhattan, los, relDir, getPos, setPos, up, rowOf, sideOf, hitCrew, test, rollDice, rollD, log, slideFrom,
+  const { key, distFrom, distAvoiding, distMap, manhattan, los, relDir, up, rowOf, sideOf, hitCrew, test, rollD, log, slideFrom,
     seenFrom, viewAt, sectionCutAt, smokyAt, harmAt } =
-    K.use("key", "distFrom", "distAvoiding", "distMap", "manhattan", "los", "relDir", "getPos", "setPos", "up", "rowOf", "sideOf", "hitCrew", "test",
-    "rollDice", "rollD", "log", "slideFrom", "seenFrom", "viewAt", "sectionCutAt", "smokyAt", "harmAt");
+    K.use("key", "distFrom", "distAvoiding", "distMap", "manhattan", "los", "relDir", "up", "rowOf", "sideOf", "hitCrew", "test",
+    "rollD", "log", "slideFrom", "seenFrom", "viewAt", "sectionCutAt", "smokyAt", "harmAt");
 
   const enemyAt = (x, y) => S.enemies.find(e => e.alive && e.x === x && e.y === y);
   const living = () => S.enemies.filter(e => e.alive);
@@ -4052,7 +4046,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // or rules.light by level). The dark hides the crew; it doesn't spoil a construct's strike once it's on them.
   const canSee = e => manhattan(e) <= seenFrom() && los(e.x, e.y, S.px, S.py);
   function noteSight() { for (const e of hunters()) if (canSee(e)) e.lastSeen = { x: S.px, y: S.py }; }
-  const actsBefore = e => S.mode === "combat" && e.init !== null && e.init > S.init.crew;
 
   // ---------- States on a construct (data/states.js "enemy"), counted in its own turns. Frozen: armour 0, can't move.
   const enemyStates = e => Object.keys(e.st || {}).map(s => Object.assign({ id: s }, ST[s].enemy));
@@ -4087,7 +4080,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (!Object.keys(e.st).length) delete e.st;
   }
 
-  // ---------- Intent (a forecast, shown to the player)
+  // ---------- Who a construct strikes: picked when it strikes, at random from the crew on the side it strikes from (the front row
+  // from ahead, the back row from behind, that side's pair from the left or right), or anyone standing if that side is all down.
   function pickTarget(e) {
     const dir = relDir(e.x, e.y), alive = S.crew.filter(up);
     let pool;
@@ -4103,35 +4097,33 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (dir === "behind") return rowOf(m) === "back" || !S.crew.some(c => up(c) && rowOf(c) === "back");
     return sideOf(m) === dir || !S.crew.some(c => up(c) && sideOf(c) === dir);
   }
-  function forecast(e) {
-    if (!e.awake) return { kind: "dormant" };
-    if (e.stun) return { kind: "stunned" };
-    const held = heldBy(e);
-    if (held && manhattan(e) !== 1) return { kind: "held", text: held.intent };
-    if (e.patrol && !e.lastSeen && !canSee(e)) return { kind: "patrol" };
+  // ---------- What the crew can tell (replaces the intent of version 3 to 6; Roger, 30 Nov 2026). Facts on the board only: what
+  // a construct is doing or what holds it, never what it will do or whom it will strike.
+  // canStrikeNext: it could strike the crew in its next turn as things stand (right next to the crew, or able to see them and
+  // within its speed of a square next to them, by walking distance), with its arm working and nothing holding it. A fact the
+  // player can work out from the board; the drone's default order (data/crew.js) and the view's red line read it.
+  function canStrikeNext(e) {
+    if (!e.alive || !e.awake || e.stun || e.arm) return false;
+    if (e.patrol && !e.lastSeen && !canSee(e)) return false;
+    if (manhattan(e) === 1) return true;
+    if (heldBy(e) || e.legs || !canSee(e)) return false;
     const D = distMap()[key(e.x, e.y)];
-    if (D === undefined) return { kind: "shut" };
-    const before = actsBefore(e);
-    if (manhattan(e) === 1) {
-      if (e.arm) return { kind: "noarm" };
-      const prev = e.intent && e.intent.kind === "strike" ? S.crew[e.intent.target] : null;
-      const t = (prev && up(prev) && validTarget(e, prev)) ? prev : pickTarget(e);
-      return t ? { kind: "strike", target: S.crew.indexOf(t), before } : { kind: "idle" };
-    }
-    if (e.legs) return { kind: "nolegs" };
-    if (!canSee(e)) return { kind: "hunting" };
-    if (D - 1 <= enemySpeed(e) && !e.arm) return { kind: "charge", before };
-    return { kind: "advance" };
+    return D !== undefined && D - 1 <= enemySpeed(e);
   }
-  // Enemies ahead of the crew in the order act on where the crew stands now;
-  // the rest act on where the crew will be after its move.
-  function setIntents() {
-    const cur = getPos();
-    for (const e of living()) {
-      setPos(S.mode === "combat" && S.rs && actsBefore(e) ? S.rs : cur);
-      e.intent = forecast(e);
-    }
-    setPos(cur);
+  // Its status line (data/text.js "status"), for the look card, the view and the edge markers. A state on it adds its tag
+  // (data/states.js), so a wind-up for a heavy hit can be a state with its own tag and status, like Frozen.
+  function statusText(e) {
+    const W = K.DATA.text.status, t = (e.bane ? W.harried : "") + enemyStates(e).map(s => s.tag || "").join("");
+    if (!e.awake) return W.dormant;
+    if (e.stun) return W.stunned + t;
+    const held = heldBy(e);
+    if (held && manhattan(e) !== 1) return (held.status || W.held) + t;
+    if (e.patrol && !e.lastSeen && !canSee(e)) return W.patrol;
+    if (distMap()[key(e.x, e.y)] === undefined) return W.shut;
+    if (manhattan(e) === 1) return (e.arm ? W.noarm : W.close) + t;
+    if (e.legs) return W.nolegs + t;
+    if (!canSee(e)) return W.hunting + t;
+    return W.closing + t;
   }
   // ---------- What the crew knows (prototype-brief-v6.md section 4, decided with Roger 28 Nov 2026): only what it can see or hear.
   // Seen: a construct any of the four can see, all round, within the crew's sight for the light on its square (engine/map.js
@@ -4172,7 +4164,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (crewSees(e)) return "seen";
     return ((S.known || {})[e.id] || {}).how === "heard" ? "heard" : null;
   }
-  // The hunting constructs the crew knows of (the edge markers and the order strip).
+  // The hunting constructs the crew knows of (the edge markers).
   function inContact() { return hunters().filter(e => knownAs(e)); }
   function noteContacts() {
     const was = S.known || {}, now = {}, D = distMap();
@@ -4196,26 +4188,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     }
     S.known = now;
   }
-  const strikeIntent = e => e.intent && (e.intent.kind === "strike" || e.intent.kind === "charge");
-  function intentText(e) {
-    const i = e.intent || { kind: "dormant" };
-    const t = (e.bane ? " (harried)" : "") + enemyStates(e).map(s => s.tag || "").join("");
-    switch (i.kind) {
-      case "strike": return (i.before ? "Strikes " + S.crew[i.target].name + " before you move" : "Will strike " + S.crew[i.target].name) + t;
-      case "charge": return (i.before ? "Closes and strikes before you move" : "Will close and strike") + t;
-      case "advance": return "Advancing" + t;
-      case "hunting": return "Hunting: lost sight of you" + t;
-      case "patrol": return "Patrolling";
-      case "shut": return "Shut out by a door";
-      case "nolegs": return "Legs disabled: can't move";
-      case "noarm": return "Arm disabled: can't strike";
-      case "stunned": return "Locked up: skips its turn";
-      case "held": return i.text;
-      case "dormant": return "Dormant";
-      default: return "Waiting";
-    }
-  }
-
   // ---------- Movement
   // One square towards the lowest distance. A construct that steps onto slippery footing slides on (data/states.js footing)
   // and can't strike that turn.
@@ -4277,7 +4249,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (canSee(e)) e.lastSeen = { x: S.px, y: S.py };
   }
 
-  // ---------- A construct's turn in a fight
+  // ---------- A construct's turn in a fight: its whole turn (move up to its speed, then strike if it ends next to the crew) before
+  // the next construct's (engine/round.js constructsTurn). Locked up, a disabled arm or legs and its states count its own turns.
   async function enemyTurn(e) {
     if (!e.awake || !e.alive) return;
     S.acting = e.id;
@@ -4289,8 +4262,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       if (e.slid) log(`The ${e.name} is still skidding and can't strike.`);
       else if (e.arm) log(`The ${e.name}'s arm hangs useless.`);
       else {
-        let t = e.intent && e.intent.kind === "strike" ? S.crew[e.intent.target] : null;
-        if (!t || !up(t) || !validTarget(e, t)) t = pickTarget(e);
+        const t = pickTarget(e);
         if (t) {
           const r = test(e.atk, strikeAdv(e)), where = relDir(e.x, e.y);
           const from = where === "ahead" ? "" : where === "behind" ? " from behind" : " from the " + where;
@@ -4333,7 +4305,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function wake(e, msg, at) {
     if (e.awake) return;
     e.awake = true; e.lastSeen = at ? { x: at.x, y: at.y } : { x: S.px, y: S.py };
-    if (S.mode === "combat") e.init = rollDice(2);
     if (msg) log(msg);
     if (e.group) for (const o of living()) if (o.group === e.group && !o.awake) wake(o, null, at);
   }
@@ -4370,19 +4341,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const D = distMap();
     return hunters().every(e => { const d = D[key(e.x, e.y)]; return d === undefined || (d > R.escape && !canSee(e)); });
   }
-  return { strikeAdv, noise, enemyAt, living, hitEnemy, hunters, canSee, noteSight, actsBefore, enemyStates, enemyArmour, enemySpeed, tickEnemyStates, pickTarget, validTarget, forecast, setIntents, strikeIntent, inContact, noteContacts, crewSees, knownAs,
-    intentText, stepToward, flankStep, patrolStep, enemyMove, enemyTurn, wakeCheck, wake, contact, fightOver };
+  return { strikeAdv, noise, enemyAt, living, hitEnemy, hunters, canSee, noteSight, enemyStates, enemyArmour, enemySpeed, tickEnemyStates, pickTarget, validTarget, canStrikeNext, statusText, inContact, noteContacts, crewSees, knownAs,
+    stepToward, flankStep, patrolStep, enemyMove, enemyTurn, wakeCheck, wake, contact, fightOver };
 });
 
 </script>
 <script>/* ../engine/items.js */
-/* Crawler engine part: the shared crew pack (data/items.js), items lying on the deck, unknown labels, and the codex
+/* Crawler engine part: the shared crew pack (data/items.js), items lying on the deck, and the codex
  * (what the crew has learned; data/interactions.js).
  *
- * The pack is a list of entries { item, n, unknown? }: an item kind, how many, and whether it carries a Watch label.
- * Each run gives every kind that can carry a label its own label, shuffled by the run's seed (S.labels: kind → label),
- * without touching the run's dice. A kind is named for the run (S.idd) when only one kind could have caused everything
- * the crew has seen its label do (S.hints: label → { cand: kinds still possible, tries: what was seen }).
+ * The pack is a list of entries { item, n, ch? }: an item kind, how many, and the charges left in the one in use.
+ * Every item is known from the moment it is found (Roger, 30 Nov 2026): no labels to see through, no naming by deduction.
  * The codex is S.codex: { entry id: { how } }, how being "tried" (found by doing it this run), "told" (a terminal said so)
  * or "before" (known from an earlier run; the page keeps the codex between runs and passes it in with seedCodex).
  * Every table row is a codex entry: its own (data/interactions.js "codex"), or one made from the row's words.
@@ -4397,17 +4366,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const { log } = K.use("log");
   const ROWS = {};
   for (const r of IX.table) ROWS[r.id] = r;
-  const KINDS = ITEMS.unknownKinds || [];
-
-  // ---------- Labels for a new run: a shuffle from the seed (mulberry32 on a mixed seed, so the run's dice aren't used)
-  function newLabels(seed) {
-    const g = { a: ((seed >>> 0) ^ 0x9E3779B9) >>> 0 }, rnd = () => K.mulberry(g);
-    const ids = Object.keys(ITEMS.labels);
-    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-    const out = {};
-    KINDS.forEach((k, i) => { out[k] = ids[i % ids.length]; });
-    return out;
-  }
 
   // ---------- The pack
   // A deck's starting pack; a deck written before the pack (tests) gives only its medical kits.
@@ -4416,25 +4374,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return [{ item: ITEMS.kit, n: deck.kits || 0 }];
   }
   const packCount = item => S.pack.filter(p => p.item === item).reduce((a, p) => a + p.n, 0);
-  const isUnknown = i => !!S.pack[i] && !!S.pack[i].unknown && !(S.idd || {})[S.pack[i].item];
-  const labelOf = i => (S.labels || {})[S.pack[i].item];
-  // What the crew can do with an entry. An unknown one offers only what any canister could: use it close up, or throw it.
-  const verbsOf = i => (isUnknown(i) ? ["use", "throw"] : ITEMS.types[S.pack[i].item].verbs || []);
+  // What the crew can do with an entry: its item's own verbs.
+  const verbsOf = i => ITEMS.types[S.pack[i].item].verbs || [];
   const packWith = verb => S.pack.map((p, i) => i).filter(i => S.pack[i].n > 0 && verbsOf(i).indexOf(verb) >= 0);
-  // What the pack shows for an entry: its label until the kind is named, then the item's own name.
+  // What the pack shows for an entry: the item's own name.
   function itemName(i, plural) {
-    const p = S.pack[i], T = ITEMS.types[p.item];
-    if (isUnknown(i)) return ITEMS.labels[labelOf(i)].name;
+    const T = ITEMS.types[S.pack[i].item];
     return plural ? T.plural || T.name : T.name;
   }
-  function itemText(i) {
-    if (!isUnknown(i)) return ITEMS.types[S.pack[i].item].text;
-    const L = labelOf(i), H = (S.hints || {})[L];
-    return ITEMS.labels[L].text + (H && H.tries.length ? " Tried: " + H.tries.join("; ") + "." : "");
-  }
-  const useWordOf = i => (isUnknown(i) ? "Use" : ITEMS.types[S.pack[i].item].useWord || "Use");
+  const itemText = i => ITEMS.types[S.pack[i].item].text;
+  const useWordOf = i => ITEMS.types[S.pack[i].item].useWord || "Use";
   const itemNoise = i => (S.pack[i] ? ITEMS.types[S.pack[i].item].noise || "quiet" : "quiet");
-  // Use one from an entry. An emptied entry stays in the pack showing 0 (so the codex line and the label stay clear).
+  // Use one from an entry. An emptied entry stays in the pack showing 0, so planned actions keep their places.
   // Charges (archive/prototype-brief-v5.md section 5b): an entry's n counts canisters; ch is the charges left in the one in use (left
   // out: full). A use takes one charge; all: true (a throw) takes whatever is left in the canister.
   const perCan = i => (S.pack[i] && ITEMS.types[S.pack[i].item].charges) || 1;
@@ -4449,18 +4400,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return true;
   }
   function useOne(item) { const i = S.pack.findIndex(p => p.item === item && p.n > 0); return i >= 0 && useItem(i); }
-  // Into the pack: joins an entry of the same kind (and the same labelling), or starts a new one.
+  // Into the pack: joins an entry of the same kind, or starts a new one.
   // pack: the crew's (default), or another state's (the run's next deck, being made).
   function addToPack(p, pack) {
     pack = pack || S.pack;
-    const e = pack.find(q => q.item === p.item && !!q.unknown === !!p.unknown);
-    if (e) e.n += p.n; else pack.push({ item: p.item, n: p.n, unknown: !!p.unknown });
+    const e = pack.find(q => q.item === p.item);
+    if (e) e.n += p.n; else pack.push({ item: p.item, n: p.n });
   }
   // What the pack sheet lists. An entry used up is hidden when another entry holds the same kind of item;
   // entries keep their places so planned actions stay right.
   function packList() {
     const shown = (p, i) => p.n > 0 || !S.pack.some((o, j) => j !== i && o.item === p.item && (o.n > 0 || j < i));
-    return S.pack.map((p, i) => ({ i, item: p.item, n: p.n, charges: chargesLeft(i), per: perCan(i), name: itemName(i, p.n !== 1), text: itemText(i), unknown: isUnknown(i),
+    return S.pack.map((p, i) => ({ i, item: p.item, n: p.n, charges: chargesLeft(i), per: perCan(i), name: itemName(i, p.n !== 1), text: itemText(i),
       template: ITEMS.types[p.item].template, verbs: verbsOf(i) })).filter((p, k) => shown(S.pack[k], k));
   }
 
@@ -4468,7 +4419,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const findsAt = (x, y) => ((S.finds || {})[x + "," + y]) || null;
   function findName(p) {
     const T = ITEMS.types[p.item];
-    const name = p.unknown && !(S.idd || {})[p.item] ? ITEMS.labels[S.labels[p.item]].name : (p.n === 1 ? T.name : T.plural || T.name).toLowerCase();
+    const name = (p.n === 1 ? T.name : T.plural || T.name).toLowerCase();
     return (p.n > 1 ? p.n + " × " : "") + name;
   }
   function pickUp(x, y) {
@@ -4479,43 +4430,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     log(`Found: ${F.map(findName).join(", ")}. Into the pack.`);
     return true;
   }
-
-  // ---------- Unknown labels: hints, and naming (interactions.md section 10)
-  // The kinds a label could still be: consistent with everything seen, and not a kind already named under another label.
-  function candidates(L) {
-    const H = (S.hints || {})[L], base = H ? H.cand : KINDS;
-    return base.filter(k => !(S.idd[k] && S.labels[k] !== L));
-  }
-  function identify(kind) {
-    if (!kind || S.idd[kind]) return false;
-    S.idd[kind] = true;
-    log(`It's ${ITEMS.types[kind].idName || ITEMS.types[kind].name.toLowerCase()}! ${ITEMS.labels[S.labels[kind]].name} identified.`);
-    io.emit("identified", { kind });
-    return true;
-  }
-  // Name every label that only one kind could now be (naming one can settle another).
-  function resolveNames() {
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const L of Object.keys(S.hints || {})) {
-        const c = candidates(L);
-        if (c.length === 1 && !S.idd[c[0]] && S.labels[c[0]] === L) { identify(c[0]); changed = true; }
-      }
-    }
-  }
-  // What a try with an unknown entry showed: consistent is the kinds that would have looked the same; text, what was seen.
-  function noteTry(i, consistent, text) {
-    if (!isUnknown(i)) return;
-    const L = labelOf(i);
-    S.hints = S.hints || {};
-    const H = S.hints[L] = S.hints[L] || { cand: KINDS.slice(), tries: [] };
-    H.cand = H.cand.filter(k => consistent.indexOf(k) >= 0);
-    H.tries.push(text);
-    resolveNames();
-  }
-  // Labels with hints, for the codex.
-  const hintList = () => Object.keys(S.hints || {}).filter(L => !KINDS.some(k => S.labels[k] === L && S.idd[k]))
-    .map(L => ({ label: ITEMS.labels[L].name, tries: S.hints[L].tries.slice() }));
 
   // ---------- The codex
   const known = id => !!(S.codex && S.codex[id]);
@@ -4558,8 +4472,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const codexSize = () => ALL.length;
   function forgetCodex() { S.codex = {}; }
 
-  return { newLabels, newPack, packCount, packWith, verbsOf, itemName, isUnknown, labelOf, itemText, useWordOf, itemNoise, useItem, chargesLeft, perCan, useOne, addToPack,
-    packList, findsAt, findName, pickUp, candidates, identify, resolveNames, noteTry, hintList,
+  return { newPack, packCount, packWith, verbsOf, itemName, itemText, useWordOf, itemNoise, useItem, chargesLeft, perCan, useOne, addToPack,
+    packList, findsAt, findName, pickUp,
     known, isEntry, codexFill, codexEntry, learn, used, seedCodex, codexList, codexIds, codexSize, forgetCodex };
 });
 
@@ -4630,9 +4544,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (row.catches && t.kind === "square") { const c = catcherAt(t.x, t.y, row.force); return (c && c.row.catchCodex) || "catches"; }
     return row.id;
   }
-  // What the crew would see, as a token: two results that look the same give the same token (any "nothing seen";
-  // the two ways of jamming a door). Used to work out what an unknown item is.
-  const signature = (row, t) => (!row || row.nothing ? "nothing" : codexOf(row, t));
   // The kind of result: "effect", "seen" (an observation) or "nothing".
   const resultKind = row => (!row || row.nothing ? "nothing" : row.effects ? "effect" : "seen");
 
@@ -5103,7 +5014,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     throw new Error("forces: unknown state end " + name);
   }
 
-  return { applyForce, rowFor, codexOf, signature, resultKind, expectFor, squareName, targetName, waterFrom, releaseAt, settle,
+  return { applyForce, rowFor, codexOf, resultKind, expectFor, squareName, targetName, waterFrom, releaseAt, settle,
     openValve, fedBy, nodeDies, stateEnd, louder, addNoise, spill, smokeAround, fireHarmCrew, fireHarmEnemy, fireTurn, missForce, spray,
     sprinklersOn, roomPowered, sprinklerRoomsAt, sprinklerRoomOf };
 });
@@ -5219,22 +5130,22 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     io = K.io, terminal = K.terminal;
   let S; K.onState(v => { S = v; });
   const { key, featureAt, hasAction, setFeature, rel, enemyAhead, relDir, computeVisible, manhattan, enemyAt, living, hunters, noteSight, wakeCheck, wake,
-    strikeIntent, up, isDown, hurt, wounded, rowOf, byRole, modFor, heal, practice, chance, test, d6, rollDice, dm, pct, log, aimBonus, isRun,
-    startCombat, restorePower, statesAt, packWith, packCount, itemName, isUnknown, useItem, useOne, learn, applyForce, expectFor, squareName, openValve,
-    enemyArmour, solidAt, rowFor, signature, resultKind, codexOf, codexEntry, noteTry, useWordOf, itemNoise, louder, addNoise, noise, targetName,
+    canStrikeNext, up, isDown, hurt, wounded, rowOf, byRole, modFor, heal, practice, chance, test, d6, rollDice, dm, pct, log, aimBonus, isRun,
+    startCombat, restorePower, statesAt, packWith, packCount, itemName, useItem, useOne, learn, applyForce, expectFor, squareName, openValve,
+    enemyArmour, solidAt, resultKind, useWordOf, itemNoise, louder, addNoise, noise, targetName,
     chargesLeft, perCan, attackAdvAt, crewSees, actionsAt, lightOn, settle, counts, throwLanding, throwRanges, defaultRange, radiusOf, blastTargets,
     crewInBlast, scatterThrow, rangeText } =
     K.use("key", "featureAt", "hasAction", "setFeature", "rel", "enemyAhead", "relDir", "computeVisible", "manhattan", "enemyAt", "living", "hunters",
-    "noteSight", "wakeCheck", "wake", "strikeIntent", "up", "isDown", "hurt", "wounded", "rowOf", "byRole", "modFor", "heal", "practice", "chance",
+    "noteSight", "wakeCheck", "wake", "canStrikeNext", "up", "isDown", "hurt", "wounded", "rowOf", "byRole", "modFor", "heal", "practice", "chance",
     "test", "d6", "rollDice", "dm", "pct", "log", "aimBonus", "isRun", "startCombat", "restorePower", "statesAt", "packWith", "packCount", "itemName",
-    "isUnknown", "useItem", "useOne", "learn", "applyForce", "expectFor", "squareName", "openValve", "enemyArmour", "solidAt", "rowFor", "signature",
-    "resultKind", "codexOf", "codexEntry", "noteTry", "useWordOf", "itemNoise", "louder", "addNoise", "noise", "targetName", "chargesLeft", "perCan",
+    "useItem", "useOne", "learn", "applyForce", "expectFor", "squareName", "openValve", "enemyArmour", "solidAt",
+    "resultKind", "useWordOf", "itemNoise", "louder", "addNoise", "noise", "targetName", "chargesLeft", "perCan",
     "attackAdvAt", "crewSees", "actionsAt", "lightOn", "settle", "counts", "throwLanding", "throwRanges", "defaultRange", "radiusOf", "blastTargets",
     "crewInBlast", "scatterThrow", "rangeText");
 
   // ---------- The square in front of the crew, and what an item would reach
   const ahead = () => rel(1, 0);
-  const TEXT = K.DATA.text, KINDS = ITEMS.unknownKinds || [], LAMP = R.lamp || { battery: 100, junctionCharge: 20 };
+  const TEXT = K.DATA.text, LAMP = R.lamp || { battery: 100, junctionCharge: 20 };
   // seenOnly: only what the crew can see counts (engine/throwing.js "counts").
   // Ahead, for an item used close up: a construct in line within reach (nothing solid between), or else the square right ahead.
   function aheadTarget(reach, squaresOnly, seenOnly) {
@@ -5269,11 +5180,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function noiseOf(row, ctx) {
     let n = (ctx.usesElse && row.noiseElse) || row.noise || "quiet";
     if (n === "weapon") n = (ctx.w && WEAPONS[ctx.w].noise) || "quiet";
-    if (n === "item") n = ctx.item !== undefined ? (isUnknown(ctx.item) ? "unknown" : itemNoise(ctx.item)) : "quiet";
+    if (n === "item") n = ctx.item !== undefined ? itemNoise(ctx.item) : "quiet";
     return n;
   }
   const noiseTag = level => (level && level !== "quiet" ? " · " + TEXT.noiseWords[level] : "");
-  const realNoise = (row, ctx) => { const n = noiseOf(row, ctx); return n === "unknown" ? itemNoise(ctx.item) : n; };
+  const realNoise = noiseOf;
 
   // ---------- Named conditions. ctx: { m: actor, a: enemy ahead ({ e, d }), t: target (enemy or crew member), w: weapon id }
   function holds(c, ctx) {
@@ -5288,7 +5199,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "weaponReach": { const Wp = WEAPONS[ctx.w]; return Wp.ranged || (!!a && a.d === 1 && rowOf(ctx.m) === "front"); }
       case "targetAhead": return !!a && a.e === t;
       case "targetAheadAdjacent": return !!a && a.e === t && a.d === 1;
-      case "targetStrikingUnharried": return strikeIntent(t) && !t.bane;
+      // the construct could strike the crew in its next turn as things stand, and isn't harried yet (the drone's default order;
+      // it replaced targetStrikingUnharried, which read the intent, with the fixed turn order of 30 Nov 2026)
+      case "targetInReachUnharried": return canStrikeNext(t) && !t.bane;
       case "targetDown": return isDown(t);
       case "targetHurt": return hurt(t);
       case "targetEndZero": return t.cur.end === 0;
@@ -5336,9 +5249,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "weaponLower": return Wp ? Wp.name.toLowerCase() : "";
       case "dir": return t ? relDir(t.x, t.y) : "";
       case "kits": return packCount(ITEMS.kit);
-      case "item": { if (ctx.item === undefined) return ""; const n = itemName(ctx.item); return n[0] === '"' ? n : n.charAt(0).toLowerCase() + n.slice(1); }
-      // the item with its article, for log lines ("a flare", "coolant"; an unknown one by its label)
-      case "itemA": { if (ctx.item === undefined) return ""; if (isUnknown(ctx.item)) return itemName(ctx.item); const T = ITEMS.types[S.pack[ctx.item].item]; return T.idName || T.name.toLowerCase(); }
+      case "item": { if (ctx.item === undefined) return ""; const n = itemName(ctx.item); return n.charAt(0).toLowerCase() + n.slice(1); }
+      // the item with its article, for log lines ("a flare", "coolant")
+      case "itemA": { if (ctx.item === undefined) return ""; const T = ITEMS.types[S.pack[ctx.item].item]; return T.nameA || T.name.toLowerCase(); }
       case "chargesLeft": {
         if (ctx.item === undefined) return "";
         const c = chargesLeft(ctx.item);
@@ -5356,9 +5269,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "fluid": { const [x, y] = ahead(); return featureAt(x, y).fluid || "Water"; }
       case "useWord": return ctx.item !== undefined ? useWordOf(ctx.item) : "Use";
       case "at": return atText(ctx);
-      // a throw's radius of effect, in words, and a warning when the crew is inside it (only for a known item)
+      // a throw's radius of effect, in words, and a warning when the crew is inside it
       case "blast": {
-        if (ctx.item === undefined || isUnknown(ctx.item) || !ctx.tgt) return "";
+        if (ctx.item === undefined || !ctx.tgt) return "";
         const r = radiusOf(ctx.item), T = TEXT.throwing;
         return (r ? T.radius.replace("{r}", r) : T.one) + (crewInBlast(ctx.tgt, r) ? " · " + T.crewIn : "") + (ctx.tgt.lob ? " · " + T.lob : "");
       }
@@ -5371,6 +5284,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "lampMax": return LAMP.battery;
       case "lampCharge": return LAMP.junctionCharge;
       case "braceArmour": return R.braceArmour;
+      case "aim": return ctx.aim;
       case "disableTurns": return R.disableTurns;
       case "effect": return ctx.r ? ctx.r.effect : "";
       case "healed": return ctx.healed;
@@ -5382,7 +5296,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "weaponDamage": {
         const a = ctx.a, aim = aimBonus(), arm = Wp.ignoresArmour ? 0 : enemyArmour(a.e, a.d);
         return (Wp.dice + "D6" + (Wp.plus ? "+" + Wp.plus : "")) + (Wp.ignoresArmour ? ", ignores armour" : ", minus armour " + arm) +
-          (aim > 0 ? " · aimed +" + aim : aim < 0 ? (S.move.legs.indexOf("b") >= 0 ? " · retreating −" : " · moving −") + (-aim) : "");
+          (aim > 0 ? " · aimed +" + aim : aim < 0 ? " · moving −" + (-aim) : "") + (ctx.m && ctx.m.aim ? " · aimed last round +" + ctx.m.aim : "");
       }
       default: throw new Error("actions: unknown word {" + n + "}");
     }
@@ -5412,7 +5326,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function expectText(ctx) {
     const row = ctx.row;
     if (!row) return "";
-    if (ctx.item !== undefined && isUnknown(ctx.item)) return "Unknown: try it and see";
     const t = forceTarget(row, ctx);
     if (t && t.kind === "lamp") return "";
     return (t && expectFor(forceOf(row, ctx), t)) || "No effect known";
@@ -5425,12 +5338,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function rollOf(row, ctx) {
     let r = (ctx.usesElse && row.rollElse) ? row.rollElse : (ctx.lob && row.rollLob) ? row.rollLob : row.roll;
     if (!r) return null;
-    // the item's own roll (data/items.js "closeRoll"; the stage 3 play test); an unknown item rolls the row's rollUnknown
-    if (r.item) r = (ctx.item !== undefined && S.pack[ctx.item] && !isUnknown(ctx.item) && ITEMS.types[S.pack[ctx.item].item][r.item]) || row.rollUnknown;
+    // the item's own roll (data/items.js "closeRoll"; the stage 3 play test); an item without one doesn't roll
+    if (r.item) { r = ctx.item !== undefined && S.pack[ctx.item] ? ITEMS.types[S.pack[ctx.item].item][r.item] : null; if (!r) return null; }
     const t = ctx.t, dark = row.sighted && t && S.enemies.indexOf(t) >= 0 ? attackAdvAt(t.x, t.y) : 0;
     // a crew member dazzled by a flare (data/interactions.js "lightCrew"): their next sighted roll is at disadvantage
     const adv = row.sighted && dazzledNow(ctx.m) ? Math.min(dark, -1) : dark;
-    if (r.weapon) { const Wp = WEAPONS[ctx.w]; return { mod: modFor(ctx.m, Wp.ch, Wp.skill) + aimBonus() - (ctx.m.offBalance ? R.slipPenalty : 0), skill: Wp.skill, adv }; }
+    // m.aim: a crew member whose target was gone aimed instead (resolveCrew, rules.targetGone): this on their next weapon attack
+    if (r.weapon) { const Wp = WEAPONS[ctx.w]; return { mod: modFor(ctx.m, Wp.ch, Wp.skill) + aimBonus() + (ctx.m.aim || 0) - (ctx.m.offBalance ? R.slipPenalty : 0), skill: Wp.skill, adv }; }
     // a characteristic plus a flat modifier: Strength and Agility as they are now (wounds count), the others as they are
     if (r.flat !== undefined) {
       const v = (r.ch === "str" || r.ch === "agi" || r.ch === "end") ? ctx.m.cur[r.ch] : ctx.m.base[r.ch];
@@ -5511,20 +5425,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const s = scatterThrow(ctx.tgt);
       ctx.scatterAt = s.at; ctx.scatterWord = s.word;
     },
-    // The row's force on its target (and, for a burst, the squares it reaches). Before it happens, for an unknown item, what each
-    // kind it could be would have shown there, so learnItem can work out which kinds fit what was seen.
+    // The row's force on its target (and, for a burst, the squares it reaches).
     applyForce: (p, ctx) => {
       const f = forceOf(ctx.row, ctx);
       if (!f) return;
       const ts = forceTargets(p.at, ctx);
       if (!ts.length) return;
-      if (ctx.item !== undefined && isUnknown(ctx.item)) {
-        ctx.predict = {};
-        for (const k of KINDS) ctx.predict[k] = signature(rowFor(ITEMS.types[k].force, ts[0]), ts[0]);
-      }
       const fctx = { actorName: ctx.m ? ctx.m.name : "The crew" };
-      ctx.what = ts[0].kind === "crew" ? "on the crew" : "on the " + targetName(ts[0]);
-      ctx.primary = ts[0];
       ts.forEach((t, i) => {
         if (t.kind === "crew" && t.sub && fctx.crewShocked) return;      // already shocked in the water: not twice
         fctx.release = !!t.sub;                                           // the rest of a blast: effects only, no observations
@@ -5537,17 +5444,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       if (bursts && ts[0].kind === "enemy") ctx.noiseAt = { x: ts[0].e.x, y: ts[0].e.y };
       if (fctx.noise) addNoise(ctx, fctx.noise);
     },
-    // An unknown item used: a hint under its label, and its name once only one kind could have done what was seen.
-    learnItem: (p, ctx) => {
-      if (!ctx.predict) return;
-      const truth = S.pack[ctx.item].item, sig = ctx.predict[truth], r = ctx.result;
-      const seen = !r || r.nothing ? "nothing seen" : r.seen ? r.seen.toLowerCase() : codexEntry(codexOf(r, ctx.primary)).expect.toLowerCase();
-      noteTry(ctx.item, KINDS.filter(k => ctx.predict[k] === sig), (ctx.what || "") + ", " + seen);
-    },
     noise: (p, ctx) => { addNoise(ctx, p.level); if (p.source) ctx.noiseSrc = p.source; },
-    // The first throw of a known item teaches its radius of effect (data/items.js "throwCodex").
+    // The first throw of an item teaches its radius of effect (data/items.js "throwCodex").
     learnThrow: (p, ctx) => {
-      if (ctx.item === undefined || !S.pack[ctx.item] || isUnknown(ctx.item)) return;
+      if (ctx.item === undefined || !S.pack[ctx.item]) return;
       const T = ITEMS.types[S.pack[ctx.item].item];
       if (T.throwCodex) learn(T.throwCodex, "tried");
     },
@@ -5557,7 +5457,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     teach: () => { const [x, y] = ahead(), T = terminal(key(x, y)); for (const id of (T && T.teaches) || []) learn(id, "told"); },
     openValve: () => { const [x, y] = ahead(); openValve(x, y); },
     wakeVisible: () => { const vis = computeVisible(); for (const e of living()) if (vis.has(key(e.x, e.y))) wake(e); },
-    startCombat: (p) => startCombat(!!p.opened),
+    // the fight's opening constructs' turn plays out after this action (engine/round.js), so nothing is returned to wait on
+    startCombat: (p) => { startCombat(p.opened ? "opened" : "woke"); },
     weaponHit: async (p, ctx) => {
       const Wp = WEAPONS[ctx.w], tgt = ctx.t, a = ctx.a, r = ctx.r;
       let extra = 0;
@@ -5676,7 +5577,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
           if (ctx.tgt.kind === "enemy") act.target = ctx.tgt.e.id;
           out.push({ act, pack: true, title: fill(row.label, ctx).replace(/\s+$/, ""), sub, p, noise: noiseOf(row, ctx), tag: tag || undefined,
             range, isDefault: range === dflt, rangeText: range !== undefined ? rangeText(ctx.tgt, range) : null,
-            crewIn: range !== undefined && !isUnknown(item) && crewInBlast(ctx.tgt, radiusOf(item)), lob: !!ctx.tgt.lob });
+            crewIn: range !== undefined && crewInBlast(ctx.tgt, radiusOf(item)), lob: !!ctx.tgt.lob });
         }
       }
     }
@@ -5726,13 +5627,33 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The crew member who can use a fight action (for the page's wording), or null.
   function whoCan(id) { const row = FIGHT[id] || EXPLORE[id]; const role = row && (row.who || (row.actor && row.actor.role)); return role ? byRole(role) || null : null; }
 
+  // When an earlier action this crew turn has removed a crew member's target (rules.targetGone; Claude's default of 30 Nov 2026,
+  // for Roger to confirm): the same action at the next construct they can reach (the best odds), if retarget is on and there is
+  // one; otherwise they aim instead, rules.targetGone.aim on their next weapon attack (m.aim, until it is used or the fight ends).
+  function retarget(i, act) {
+    const TG = R.targetGone || {};
+    if (!TG.retarget) return null;
+    const alt = options(i).out.filter(o => o.act.type === act.type && o.act.w === act.w && o.act.item === act.item && typeof o.act.target === "string"
+      && (S.enemies.find(e => e.id === o.act.target) || {}).alive).sort((x, y) => (y.p || 0) - (x.p || 0))[0];
+    return alt ? alt.act : null;
+  }
   // In a fight: resolve one crew member's action.
   async function resolveCrew(i) {
     const m = S.crew[i], act = S.plan[i];
     if (!up(m) || !act) return;
     if (act.type === "try") return resolveTry(m, act);
     const enemy = typeof act.target === "string" ? S.enemies.find(e => e.id === act.target) : null;
-    if (enemy && !enemy.alive) { log(fill(A.messages.targetGone, { m })); return; }
+    if (enemy && !enemy.alive) {
+      const alt = retarget(i, act), TG = R.targetGone || {};
+      if (alt) {
+        S.plan[i] = alt;
+        log(fill(A.messages.retarget, { m, t: S.enemies.find(e => e.id === alt.target) }));
+        return resolveCrew(i);
+      }
+      if (TG.aim) { m.aim = TG.aim; log(fill(A.messages.aimInstead, { m, aim: TG.aim })); }
+      else log(fill(A.messages.targetGone, { m }));
+      return;
+    }
     const ctx = { m, a: enemyAhead(), w: act.w || null, t: enemy || (typeof act.target === "number" ? S.crew[act.target] : null), item: act.item };
     let row = FIGHT[act.type];
     if (!row) return;
@@ -5742,6 +5663,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     await runEffects(row.cost, ctx);
     const outcome = rollAndChoose(row, ctx);
     if (row.sighted) useDazzle(m);
+    if (m.aim && ctx.r && row.roll && row.roll.weapon) delete m.aim;       // the aim is used up by the attack it helped
     await runEffects(row.afterRoll, ctx);
     await runEffects(outcome, ctx);
     settle();                                              // the world settles after each crew member's action
@@ -5885,7 +5807,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
             ctx.tgt = tryTarget(row, at, true, range);
             if (!ctx.tgt) continue;
             out.push({ kind: id, item, at, range, isDefault: range === dflt, rangeText: range !== undefined ? rangeText(ctx.tgt, range) : null,
-              crewIn: range !== undefined && !isUnknown(item) && crewInBlast(ctx.tgt, radiusOf(item)), lob: !!ctx.tgt.lob,
+              crewIn: range !== undefined && crewInBlast(ctx.tgt, radiusOf(item)), lob: !!ctx.tgt.lob,
               label: fill(row.label, ctx), who: fill(row.who, ctx) + noiseTag(noiseOf(row, ctx)), ctx, noise: noiseOf(row, ctx) });
           }
         }
@@ -5928,31 +5850,60 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
 </script>
 <script>/* ../engine/round.js */
-/* Crawler engine part: the combat round. Initiative, the party move (hold, step, turn, run), the round itself,
- * and the end of a fight.
+/* Crawler engine part: the combat round. The fixed turn order (combat.md section 3, Roger 30 Nov 2026): a round is the
+ * constructs' turn, then the crew's turn. No initiative roll and no intents.
+ *   The constructs' turn: each hunting construct takes its whole turn (engine/enemies.js enemyTurn) before the next starts,
+ *     fastest first, and among equal speeds the nearest the crew (walking distance) first. The order is fixed when the turn
+ *     starts, so a construct that joins the fight acts from the next constructs' turn.
+ *   The crew's turn: the party move, made the moment it is tapped (combatMove: the crew moves and sees, then chooses its
+ *     actions; trying a move costs the move), then one tap (executeRound) sets off every crew member's action in slot order.
+ *     Then the deck turn, and the next round's constructs' turn.
+ *   Whoever started the fight has already acted (startCombat). The constructs start it (an ambush, or the crew's step or action
+ *     waking one or showing it the crew): the step was the crew's turn, so the fight begins with the constructs' turn. The crew
+ *     starts it with Open fire (data/actions.js "engage", which wakes the constructs in view but fires nothing itself): the fight
+ *     begins with the crew's turn, and its actions are the opening shot; the constructs go next. A hunting construct that walks
+ *     into contact in its own move outside a fight: that move was its turn, so the crew's turn comes first.
+ * The opening constructs' turn is played out after the action or step that started the fight; K.pending (G.idle()) is its promise.
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
   else (root.CrawlerEngineParts = root.CrawlerEngineParts || {}).round = part;
 })(typeof self !== 'undefined' ? self : this, function (K) {
   'use strict';
-  const R = K.R, DIRS = K.DIRS, isTurnLeg = K.isTurnLeg, io = K.io;
+  const R = K.R, DIRS = K.DIRS, isTurnLeg = K.isTurnLeg, io = K.io, TX = K.DATA.text.combat;
   let S; K.onState(v => { S = v; });
-  const { solidAt, getPos, setPos, enemyAt, hunters, noteSight, wakeCheck, setIntents, enemyTurn, fightOver, up, isDown, wounded, dm, rollDice, log, replan,
-    validAct, resolveCrew, deckTurn, slideFrom, test, chance, noise, pickUp, noteContacts } =
-    K.use("solidAt", "getPos", "setPos", "enemyAt", "hunters", "noteSight", "wakeCheck", "setIntents", "enemyTurn", "fightOver", "up", "isDown", "wounded",
-    "dm", "rollDice", "log", "replan", "validAct", "resolveCrew", "deckTurn", "slideFrom", "test", "chance", "noise", "pickUp", "noteContacts");
+  const { solidAt, getPos, setPos, enemyAt, hunters, noteSight, wakeCheck, enemyTurn, fightOver, up, isDown, wounded, dm, log, replan,
+    validAct, resolveCrew, deckTurn, slideFrom, test, chance, noise, pickUp, noteContacts, distMap, key, manhattan, enemySpeed } =
+    K.use("solidAt", "getPos", "setPos", "enemyAt", "hunters", "noteSight", "wakeCheck", "enemyTurn", "fightOver", "up", "isDown", "wounded",
+    "dm", "log", "replan", "validAct", "resolveCrew", "deckTurn", "slideFrom", "test", "chance", "noise", "pickUp", "noteContacts", "distMap",
+    "key", "manhattan", "enemySpeed");
+  const slotOrder = () => [0, 1, 2, 3].sort((a, b) => S.crew[a].slot - S.crew[b].slot);
 
-  // ---------- Initiative
-  function ensureInit() { for (const e of hunters()) if (e.init === null) e.init = rollDice(2); }
-  // Highest first. The crew acts as one block and wins ties.
-  function order() {
-    const list = hunters().map(e => ({ e, init: e.init, crew: false }));
-    list.push({ crew: true, init: S.init.crew + 0.5 });
-    return list.sort((a, b) => b.init - a.init);
+  // ---------- The constructs' turn
+  // The order: fastest first (its speed as its states leave it), then the nearest the crew by walking distance (one shut out
+  // counts as furthest), then as the crow flies, then the deck's own order.
+  function constructOrder() {
+    const D = distMap();
+    return hunters().map((e, i) => {
+      const d = D[key(e.x, e.y)];
+      return { e, i, v: enemySpeed(e), d: d === undefined ? Infinity : d, m: manhattan(e) };
+    }).sort((a, b) => b.v - a.v || a.d - b.d || a.m - b.m || a.i - b.i).map(x => x.e);
+  }
+  async function constructsTurn() {
+    for (const e of constructOrder()) {
+      if (S.crew.every(isDown)) break;
+      if (e.alive && e.awake) await enemyTurn(e);
+    }
+    S.acting = null;
+  }
+  // After the constructs' turn: the crew lost, the fight over, or the crew's turn.
+  function afterConstructs() {
+    if (S.crew.every(isDown)) crewLost();
+    else if (fightOver()) endFight();
+    else beginCrewTurn();
   }
 
-  // ---------- Party move (one per round)
+  // ---------- The party move (one per round), made at once
   function legResult(p, leg) {
     if (leg === "tl") return { x: p.x, y: p.y, dir: (p.dir + 3) % 4 };
     if (leg === "tr") return { x: p.x, y: p.y, dir: (p.dir + 1) % 4 };
@@ -5964,145 +5915,129 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const sl = slideFrom(nx, ny, dx, dy, (x, y) => !!enemyAt(x, y));
     return sl.slid ? { x: sl.x, y: sl.y, dir: p.dir, slid: true } : { x: nx, y: ny, dir: p.dir };
   }
-  // Whether the planned move slides the party (for the move line and the balance odds).
-  function previewSlides() {
-    let p = { ...S.rs };
-    for (const leg of S.move.legs) { const n = legResult(p, leg); if (!n) return false; if (n.slid) return true; p = n; }
-    return false;
-  }
   // A crew member's chance to keep their balance after the party slid: an Agility roll.
   const balanceChance = m => chance(dm(m.cur.agi), 0);
-  function previewPos() {
-    let p = { ...S.rs };
-    for (const leg of S.move.legs) { const n = legResult(p, leg); if (!n) break; p = n; }
-    return p;
-  }
   const isRun = () => S.move.run && S.move.legs.length > 0;
   const isHold = () => S.move.legs.length === 0;
-  // Holding aims (+1). A backward step is a retreat: rules.retreatPenalty off that round's attacks, always (combat.md
-  // section 3). Any other step or turn costs rules.stepPenalty, always (the test switch was removed in version 5 stage 5).
+  const moved = () => S.move.legs.length > 0;
+  // Holding aims (rules.holdBonus). Any step or turn, backward steps included, costs rules.stepPenalty off that round's attacks
+  // (the −2 for a backward step went with the fixed turn order, Roger 30 Nov 2026).
   const aimBonus = () => {
     if (S.mode !== "combat") return 0;
     if (isHold()) return R.holdBonus;
-    if (R.retreatPenalty && S.move.legs.indexOf("b") >= 0) return -R.retreatPenalty;
     return -(R.stepPenalty || 0);
   };
-  function applyMoveChange() {
-    setPos(previewPos());
-    replan(); setIntents(); io.update();
-  }
+  const refused = msg => { log(msg); io.emit("shake"); io.update(); return false; };
+  // A move tapped in the crew's turn: the crew moves now. Not a run: one step or turn, and then the move is spent. A run (Run
+  // tapped first, before any move): up to rules.partySpeed legs, one of them a turn and none a backward step, each made as it is
+  // tapped; the last leg ends the crew's turn (a run has no actions), and "End run" ends it after one.
+  // Returns false if refused; after a run's last leg, the promise of the rest of the round.
   function combatMove(a) {
-    if (K.busy || S.mode !== "combat" || S.over) return;
+    if (K.busy || S.mode !== "combat" || S.over) return false;
     const mv = S.move;
-    let legs;
     if (mv.run) {
-      if (mv.legs.length >= R.partySpeed) { log("A run is two moves at most. Reset to change it."); io.update(); return; }
-      if (isTurnLeg(a) && mv.legs.some(isTurnLeg)) { log("A run allows one turn."); io.update(); return; }
-      if (a === "b" && R.retreatNoRun) { log("A run can't include a backward step. Turn about first, then run."); io.emit("shake"); io.update(); return; }
-      legs = [...mv.legs, a];
-    } else legs = [a];
-    let p = { ...S.rs };
-    for (const leg of legs) {
-      p = legResult(p, leg);
-      if (!p) { log("Blocked: the crew can't move that way."); io.emit("shake"); io.update(); return; }
+      if (mv.legs.length >= R.partySpeed) return refused(TX.runFull);
+      if (isTurnLeg(a) && mv.legs.some(isTurnLeg)) return refused(TX.runOneTurn);
+      if (a === "b" && R.retreatNoRun) return refused(TX.runNoBack);
+    } else if (moved()) return refused(TX.moved);
+    const n = legResult(getPos(), a);
+    if (!n) return refused(TX.blocked);
+    mv.legs.push(a);
+    if (mv.run && mv.legs.length === 1) log(TX.ran);
+    setPos(n); pickUp(n.x, n.y); K.passSign(n.x, n.y); K.fireHarmCrew(); noteSight(); wakeCheck();
+    // after a slide, each crew member rolls Agility to keep their balance; a fall is rules.slipPenalty off attacks this round
+    if (n.slid) {
+      log(TX.skid);
+      for (const m of S.crew.filter(up)) {
+        if (m.offBalance) continue;
+        m.offBalance = !test(dm(m.cur.agi), 0).ok;
+        if (m.offBalance) log(TX.offBalance.replace("{name}", m.name).replace("{n}", R.slipPenalty));
+      }
     }
-    mv.legs = legs;
-    applyMoveChange();
+    if (S.crew.every(isDown)) { crewLost(); io.update(); return true; }   // walked into fire with everyone on their last legs
+    replan(); noteContacts(); io.update();
+    if (mv.run && mv.legs.length >= R.partySpeed) return executeRound();
+    return true;
   }
+  // Run on or off: only before the crew has moved this round.
   function toggleRun() {
-    if (K.busy || S.mode !== "combat" || S.over) return;
-    S.move = { run: !S.move.run, legs: [] };
-    applyMoveChange();
-  }
-  function resetMove() {
-    if (K.busy || S.mode !== "combat" || S.over) return;
-    S.move = { run: false, legs: [] };
-    S.custom = [false, false, false, false];
-    log("Move reset: the crew holds and aims.");
-    applyMoveChange();
+    if (K.busy || S.mode !== "combat" || S.over) return false;
+    if (moved()) return refused(S.move.run ? TX.runStarted : TX.moved);
+    S.move.run = !S.move.run;
+    replan(); io.update();
+    return true;
   }
 
-  // The crew's initiative modifier (rules.initiative): the average Agility modifier of those standing, rounded the ordinary way
-  // (0.5 up), or before version 6 stage 2 the best. Current Agility: wounds count.
-  function initMod() {
-    const mods = S.crew.filter(up).map(m => dm(m.cur.agi));
-    if (!mods.length) return -2;
-    if (R.initiative === "best") return Math.max(...mods, -2);
-    return Math.floor(mods.reduce((a, b) => a + b, 0) / mods.length + 0.5);
-  }
-  function startCombat(opened) {
+  // ---------- Starting a fight. how: "woke" (the constructs start it: an ambush, a construct woken or shown the crew by the crew's
+  // step or action), followed at once by the constructs' turn; "opened" (the crew opened fire: its first turn is the opening
+  // shot) and "met" (a hunting construct walked into contact in its own move outside a fight): the crew's turn first.
+  // (true and false, from before the turn order: true is "opened", false "woke".)
+  function startCombat(how) {
+    how = how === true ? "opened" : how === false || !how ? "woke" : how;
     S.mode = "combat"; S.round = 1;
-    S.init = { crew: opened ? R.openedInit : rollDice(2) + initMod(), opened };
-    for (const e of S.enemies) e.init = null;
     S.fight = { rounds: [], downed: [], startTurn: S.turn };
-    log(opened ? `The crew opens fire first: initiative ${R.openedInit}. Pick a move, check actions, Execute.`
-               : "Combat. Enemies left of CREW in the strip act before you move.");
-    beginRound();
+    S.move = { run: false, legs: [] };
+    S.plan = [null, null, null, null]; S.custom = [false, false, false, false];
+    S.acting = null; S.roundNoise = null;
+    log(TX.start[how] || TX.start.woke);
+    if (how !== "woke") { beginCrewTurn(); return Promise.resolve(); }
+    K.busy = true;
+    S.acting = "constructs";
+    // played out after the action or step that started the fight has finished (its noise made, the world settled)
+    const p = Promise.resolve().then(async () => {
+      try { if (S.mode === "combat" && !S.over) { await constructsTurn(); afterConstructs(); } } finally { K.busy = false; if (K.pending === p) K.pending = null; io.update(); }
+    });
+    K.pending = p;
+    return p;
   }
-  function beginRound() {
-    ensureInit();
-    S.rs = getPos();
+  // The promise of whatever is being played out now (the opening constructs' turn, or a round), or one already settled.
+  const idle = () => K.pending || Promise.resolve();
+  function beginCrewTurn() {
     S.move = { run: false, legs: [] };
     S.plan = [null, null, null, null]; S.custom = [false, false, false, false];
     S.acting = null; S.roundNoise = null;
     // the action order for this round: slot order now (a Swap during the round changes it from the next round)
-    S.roundOrder = [0, 1, 2, 3].sort((a, b) => S.crew[a].slot - S.crew[b].slot);
-    S.crew.forEach(m => { m.offBalance = false; });
-    setIntents(); replan(); noteContacts();
+    S.roundOrder = slotOrder();
+    // braced lasts until the crew's next turn; off balance is this round's
+    S.crew.forEach(m => { m.offBalance = false; m.brace = false; });
+    replan(); noteContacts();
     io.roundStart();
   }
-  async function crewTurn(legs, run) {
+  // The crew's actions, in slot order (none on a run).
+  async function crewActions() {
     S.acting = "crew";
-    S.crew.forEach(m => { m.brace = false; });
-    let slid = false;
-    if (legs.length) {
-      let p = getPos(), blocked = false, moved = false;
-      for (const leg of legs) {
-        const n = legResult(p, leg);
-        if (!n) { blocked = true; break; }
-        if (n.slid) slid = true;
-        p = n; setPos(p); moved = true; pickUp(p.x, p.y); K.passSign(p.x, p.y); K.fireHarmCrew(); noteSight(); wakeCheck(); io.update(); await io.sleep(170);
-      }
-      if (blocked) log(moved ? "The way is blocked: the crew stops short." : "The way is blocked: the crew stays put.");
-      else if (run) log("The crew runs.");
-    }
-    // After a slide, each crew member rolls Agility to keep their balance; a fall is rules.slipPenalty off attacks this round.
-    if (slid) {
-      log("The crew skids across the ice.");
-      for (const m of S.crew.filter(up)) {
-        m.offBalance = !test(dm(m.cur.agi), 0).ok;
-        if (m.offBalance) log(`${m.name} is off balance: −${R.slipPenalty} to attacks this round.`);
-      }
-    }
     io.update();
-    if (!run) for (const i of (S.roundOrder || [0, 1, 2, 3].sort((a, b) => S.crew[a].slot - S.crew[b].slot)).slice()) {
+    if (!isRun()) for (const i of (S.roundOrder || slotOrder()).slice()) {
       if (!S.plan[i] || !up(S.crew[i])) continue;
       await resolveCrew(i); io.update(); await io.sleep(280);
     }
     // The round's noise: its loudest action, made where the crew stands.
     if (S.roundNoise) { noise(S.roundNoise.level, S.px, S.py, S.roundNoise.source); S.roundNoise = null; }
+    S.acting = null;
   }
+  // One tap: the crew's actions, the deck turn, then the next round's constructs' turn, up to the crew's next turn.
   async function executeRound() {
     if (K.busy || S.mode !== "combat" || S.over) return;
     const secs = io.roundEnd();
     S.fight.rounds.push(secs);
     K.busy = true;
-    const legs = S.move.legs.slice(), run = isRun();
-    S.lastPlan = S.plan.map(a => (a ? { ...a } : null));
-    S.lastMove = { run: S.move.run, legs };
-    setPos(S.rs); io.update();
-    for (const c of order()) {
-      if (S.crew.every(isDown)) break;
-      if (c.crew) await crewTurn(legs, run);
-      else if (c.e.alive) await enemyTurn(c.e);
+    let done;
+    const p = new Promise(r => { done = r; });
+    K.pending = p;
+    try {
+      S.lastPlan = S.plan.map(a => (a ? { ...a } : null));
+      await crewActions();
+      deckTurn();
+      S.round++;
+      if (S.crew.every(isDown)) crewLost();
+      else {
+        S.acting = "constructs"; io.update();
+        await constructsTurn();
+        afterConstructs();
+      }
+    } finally {
+      K.busy = false; if (K.pending === p) K.pending = null; done(); io.update();
     }
-    S.round++; S.acting = null;
-    S.move = { run: false, legs: [] };
-    deckTurn();
-    if (S.crew.every(isDown)) crewLost();
-    else if (fightOver()) endFight();
-    else beginRound();
-    K.busy = false; io.update();
   }
   function crewLost() {
     S.over = true; S.mode = "explore";
@@ -6120,35 +6055,28 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const left = hunters();
     const f = closeFight(left.length ? "broke contact" : "won");
     left.forEach(e => { e.escaped = true; });
-    for (const e of S.enemies) e.init = null;
-    S.mode = "explore"; S.plan = [null, null, null, null]; S.roundOrder = null;
+    S.mode = "explore"; S.plan = [null, null, null, null]; S.roundOrder = null; S.acting = null;
+    S.move = { run: false, legs: [] };
     // Endurance doesn't come back all at once: anyone down gets up on 1, and the rest returns with time (see rest).
     const wasDown = S.crew.filter(isDown).map(m => m.name);
-    S.crew.forEach(m => { if (isDown(m)) m.cur.end = Math.min(1, m.base.end); m.brace = false; m.offBalance = false; });
+    S.crew.forEach(m => { if (isDown(m)) m.cur.end = Math.min(1, m.base.end); m.brace = false; m.offBalance = false; delete m.aim; });
     S.restTurns = 0;
     const st = stats(f.rounds);
     log(`Fight over: ${st.n} rounds, average ${st.avg} s, longest ${st.max} s.`);
-    setIntents(); noteContacts();
+    noteContacts();
     // the constructs left hunting: named if the crew has seen them on this deck, otherwise only counted (prototype-brief-v6.md section 4)
     const ever = S.everSeen || {};
     io.emit("fightOver", { left: left.filter(e => ever[e.id]).map(e => e.name), unseen: left.filter(e => !ever[e.id]).length, stats: st, wasDown, wounded: S.crew.some(wounded) });
   }
+  // Repeat last: last round's orders again where they are still possible (the move is made by tapping it, so it isn't repeated).
   function repeatRound() {
-    if (K.busy || !S.lastPlan || S.mode !== "combat") return;
-    S.move = { run: S.lastMove.run, legs: [] };
-    let p = { ...S.rs };
-    for (const leg of S.lastMove.legs) {
-      if (isTurnLeg(leg)) continue;   // repeating a turn would spin the crew round
-      const n = legResult(p, leg); if (!n) break;
-      p = n; S.move.legs.push(leg);
-    }
-    setPos(p);
+    if (K.busy || !S.lastPlan || S.mode !== "combat" || S.over) return;
     S.lastPlan.forEach((a, i) => {
       if (a && up(S.crew[i]) && validAct(i, a)) { S.plan[i] = { ...a }; S.custom[i] = true; }
       else { S.plan[i] = null; S.custom[i] = false; }
     });
-    replan(); setIntents();
-    log("Repeating last round's move and orders where possible."); io.update();
+    replan();
+    log(TX.repeat); io.update();
   }
 
   // ---------- Round timer summaries (the page measures the time; the engine keeps it per fight)
@@ -6159,11 +6087,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
   // Each crew member's place in the action order (0 first): in a fight, this round's order; otherwise slot order now.
   function actionPlace(i) {
-    const ord = S.mode === "combat" && S.roundOrder ? S.roundOrder : [0, 1, 2, 3].sort((a, b) => S.crew[a].slot - S.crew[b].slot);
+    const ord = S.mode === "combat" && S.roundOrder ? S.roundOrder : slotOrder();
     return ord.indexOf(i);
   }
-  return { initMod, actionPlace, previewSlides, balanceChance, ensureInit, order, legResult, previewPos, isRun, isHold, aimBonus, combatMove, toggleRun, resetMove,
-    startCombat, beginRound, crewTurn, executeRound, crewLost, closeFight, endFight, repeatRound, stats };
+  return { actionPlace, balanceChance, constructOrder, constructsTurn, legResult, isRun, isHold, aimBonus, combatMove, toggleRun,
+    startCombat, idle, beginCrewTurn, crewActions, executeRound, crewLost, closeFight, endFight, repeatRound, stats };
 });
 
 </script>
@@ -6182,9 +6110,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     K.use("sectionAt", "sectionCut");
   const { settle, fireTurn, fireHarmCrew } =
     K.use("settle", "fireTurn", "fireHarmCrew");
-  const { key, enemyAt, living, hunters, canSee, noteSight, wakeCheck, wake, contact, enemyMove, startCombat, setIntents, up, wounded, log, doExploreContext,
+  const { key, enemyAt, living, hunters, canSee, noteSight, wakeCheck, wake, contact, enemyMove, startCombat, up, wounded, log, doExploreContext,
     solidAt, featureAt, statesAt, hasState, tickStates, tickEnemyStates, doTreat, slideFrom, pickUp, doTry, noteContacts } =
-    K.use("key", "enemyAt", "living", "hunters", "canSee", "noteSight", "wakeCheck", "wake", "contact", "enemyMove", "startCombat", "setIntents", "up",
+    K.use("key", "enemyAt", "living", "hunters", "canSee", "noteSight", "wakeCheck", "wake", "contact", "enemyMove", "startCombat", "up",
     "wounded", "log", "doExploreContext", "solidAt", "featureAt", "statesAt", "hasState", "tickStates", "tickEnemyStates", "doTreat", "slideFrom",
     "pickUp", "doTry", "noteContacts");
 
@@ -6207,8 +6135,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (!S.lamp) S.lamp = { on: false, battery: LAMP.battery };
     if (!S.lamp.on && S.lamp.battery <= 0) { log(K.DATA.text.lamp.flat); io.update(); return false; }
     S.lamp.on = !S.lamp.on;
-    if (S.mode === "combat") { K.replan(); setIntents(); }
-    else setIntents();
+    if (S.mode === "combat") K.replan();
     noteContacts();
     io.update();
     return true;
@@ -6294,7 +6221,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const tail = { full: "Everyone's Endurance is back.", lost: "Resting stopped: the bay lost a sleeper.",
       seen: "Resting stopped: something is moving out there.", fight: "Resting stopped: contact!" }[why];
     if (S.mode !== "combat" && !S.over) log(`Rested ${turns} turn${turns === 1 ? "" : "s"}${got.length ? ": Endurance back for " + got.join(", ") : ""}. ${tail}`);
-    if (S.mode === "explore") setIntents();
     noteContacts();
     io.update();
     return { turns, why, gained };
@@ -6327,12 +6253,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
   // One deck turn outside a fight: the clock runs, Endurance recovers, hunting enemies keep moving.
   // Returns true if the bay lost a sleeper.
+  // A fight that starts here (combat.md section 3, the fixed turn order): if the crew's step or action woke a construct or put the
+  // crew in sight of one (an ambush is one of these), the step was the crew's turn and the fight opens with the constructs' turn.
+  // If instead a hunting construct walks into contact in its own move here, that move was its turn: the crew's turn comes first.
   function worldTurn() {
     const lost = deckTurn();
     if (S.over) return lost;                               // the crew was lost this turn (a fire, a shock): the world stops there
     rest();
     noteSight(); wakeCheck();
-    if (contact()) { startCombat(false); return lost; }
+    if (contact()) { startCombat("woke"); return lost; }
     for (const e of hunters()) {
       if (e.stun) { e.stun--; tickEnemyStates(e); continue; }
       enemyMove(e);
@@ -6340,7 +6269,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       if (e.arm) e.arm--;
       tickEnemyStates(e);
     }
-    if (contact()) startCombat(false);
+    if (contact()) startCombat("met");
     return lost;
   }
   // Out of a fight, two crew members trade places (dragging one card onto another; version 6 stage 2). Free, like turning: no deck
@@ -6350,7 +6279,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const a = S.crew[i], b = S.crew[j], s = a.slot;
     a.slot = b.slot; b.slot = s;
     log(`${a.name} and ${b.name} swap places: ${a.name} ${K.DATA.text.slots[a.slot].toLowerCase()}, ${b.name} ${K.DATA.text.slots[b.slot].toLowerCase()}.`);
-    setIntents(); io.update();
+    io.update();
     return true;
   }
   // kind: f b sl sr (steps), tl tr (turns), ctx (the context button; arg: which choice), treat (arg: the crew member, from their card).
@@ -6367,8 +6296,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     else if (kind === "treat") used = doTreat(arg);
     else if (kind === "try") used = doTry(arg && arg.filter, arg && arg.n);
     if (used === "turn" && !S.over) worldTurn();            // not once the crew is lost (a shock in the water it stood in)
-    if (S.mode === "explore") { setIntents(); noteContacts(); }
+    if (S.mode === "explore") noteContacts();
     io.update();
+    return K.pending || undefined;                           // a fight started: the promise of its opening constructs' turn
   }
 
   return { deckTurn, turnsToLoss, restorePower, shortOfEnd, restPlan, restRun, move, rest, worldTurn, act, baySection, bayFed, breakerSectionId,
@@ -6387,8 +6317,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   'use strict';
   const R = K.R, io = K.io;
   let S; K.onState(v => { S = v; });
-  const { dm, log, readySkills, skillLevel, nextLevel, advanceState, setState, deckResult, packTally, deckById, setIntents } =
-    K.use("dm", "log", "readySkills", "skillLevel", "nextLevel", "advanceState", "setState", "deckResult", "packTally", "deckById", "setIntents");
+  const { dm, log, readySkills, skillLevel, nextLevel, advanceState, setState, deckResult, packTally, deckById } =
+    K.use("dm", "log", "readySkills", "skillLevel", "nextLevel", "advanceState", "setState", "deckResult", "packTally", "deckById");
 
   // ---------- The lift and the rank-up (skills-progression.md sections 6 and 9)
   function charOffer(m, c) {
@@ -6440,7 +6370,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       // the lift goes on down: the next deck starts at its own start, with the crew, pack and codex carried over
       setState(advanceState(S));
       K.busy = false;
-      setIntents();
       io.emit("deckDone", { result, next: next.id, run: S.run });
     } else {
       S.lift = null;
@@ -6500,8 +6429,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   'use strict';
   const TEXT = K.DATA.text, STATES = K.DATA.states, { inBay, terminal } = K;
   let S; K.onState(v => { S = v; });
-  const { key, cell, featureAt, statesAt, hasState, turnsLeft, relDir, byRole, intentText, known, enemyStates, findsAt, findName } = K.use("key", "cell", "featureAt",
-    "statesAt", "hasState", "turnsLeft", "relDir", "byRole", "intentText", "known", "enemyStates", "findsAt", "findName");
+  const { key, cell, featureAt, statesAt, hasState, turnsLeft, relDir, byRole, statusText, known, enemyStates, findsAt, findName } = K.use("key", "cell", "featureAt",
+    "statesAt", "hasState", "turnsLeft", "relDir", "byRole", "statusText", "known", "enemyStates", "findsAt", "findName");
 
   // ---------- Tap to look: a description of any square or construct, from the deck's state. Changes nothing.
   function whereText(x, y) {
@@ -6679,7 +6608,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const cond = L.conditions[frac >= 1 ? 0 : frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3];
     const state = [];
     if (!e.awake) state.push("Dormant: lights dim, not moving.");
-    else state.push(intentText(e) + ".");
+    else state.push(statusText(e) + ".");
     if (e.stun) state.push("Locked up.");
     if (e.arm) state.push("Its arm hangs useless.");
     if (e.legs) state.push("Its legs are crippled.");
@@ -6700,12 +6629,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   var G = CrawlerEngine.create(DATA, io);
  *   G.newGame();
  *   G.act("f");                 // explore: f b sl sr (steps), tl tr (turns), ctx (the context button)
- *   G.combatMove("f"); G.toggleRun(); G.resetMove(); await G.executeRound();
+ *   await G.idle();             // a fight that started opens with the constructs' turn, played out after the step or action
+ *   G.combatMove("f"); G.toggleRun(); await G.executeRound();   // in a fight: the party move (made at once), then the actions
  *
  * The parts, in the order they are built (each adds its functions to the shared kernel K):
  *   dice.js     dice and odds              map.js      squares, sight and paths
  *   crew.js     characteristics, damage, healing, practice marks
- *   enemies.js  intent, movement, strikes, waking, when fights start and end
+ *   enemies.js  status, movement, strikes, waking, when fights start and end
  *   items.js    the shared pack and the codex   forces.js   the material × force rules: frost, cutting, flooding, shocks, regrowth
  *   throwing.js where a throw lands, its radius of effect, a missed throw
  *   actions.js  what the crew can do        round.js    the combat round
@@ -6729,9 +6659,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   io.choose(title, text, options)   the exceptional-hit choice; returns a promise of the index picked
  *   io.emit(type, info)         "flash" (hit | fire | shock | water), "shake", "terminal" (square key), "fightClosed",
  *                               "fightOver", "crewLost", "liftAsk", "lift", "deckDone", "ready" (skill ready to step up),
- *                               "learned" (a codex entry), "identified" (an unknown item named)
- *   io.roundStart()             a combat round is waiting for the player (the page starts its timer)
- *   io.roundEnd()               the player pressed Execute; returns the seconds the round took
+ *                               "learned" (a codex entry)
+ *   io.roundStart()             the crew's turn is waiting for the player (the page starts its timer)
+ *   io.roundEnd()               the player pressed Act; returns the seconds the crew's turn took
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -6750,7 +6680,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const ORDER = ["dice", "map", "crew", "enemies", "items", "forces", "throwing", "actions", "round", "deck", "lift", "look"];
 
   // The one random number generator (mulberry32): g.a is where it has got to; each call moves it on and gives a number from 0
-  // up to 1. The run's dice, the run's plan, the unknown labels and the seeded dice of tests and simulations all use it.
+  // up to 1. The run's dice, the run's plan, a deck's variation and the seeded dice of tests and simulations all use it.
   function mulberry(g) {
     g.a = (g.a + 0x6D2B79F5) >>> 0;
     let t = g.a;
@@ -6767,9 +6697,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       emit() {}, roundStart() {}, roundEnd: () => 0,
     }, ioIn || {});
     const R = DATA.rules, ENEMY_TYPES = DATA.enemies, DECKS = DATA.decks, LIB = DATA.library;
-    // The save's version: the shape of the saved state. upgrade() converts older saves it knows (4.7: version 4; 5.3: version 5
-    // stages 3 and 4, one deck a run); others start a new game. 5.5 (version 5 stage 5): the save holds the whole run (S.run).
-    const SCHEMA = "5.5";
+    // The save's version: the shape of the saved state. 5.5 (version 5 stage 5): the save holds the whole run (S.run). 5.6 (the
+    // fixed turn order, 30 Nov 2026): no initiative or intents, and a fight saved in the crew's turn with its move not yet made; and every item is known (no
+    // Watch labels, naming or hints in the save).
+    // A save of any other version is discarded and a new run starts (Roger, 30 Nov 2026: old saves need not be kept); the
+    // conversions from 4.7 and 5.3 went then too.
+    const SCHEMA = "5.6";
 
     // ---------- The shared kernel
     let S = null;
@@ -6777,6 +6710,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const K = {
       DATA, R, io, DIRS, DIR_NAMES, isTurnLeg, SCHEMA, Layout, mulberry,
       busy: false,                                     // true while a combat round is being played out
+      pending: null,                                   // its promise (engine/round.js idle)
       random: () => (io.random ? io.random() : runRandom()),
       onState(fn) { listeners.push(fn); if (S) fn(S); },
       // Late-bound access to other parts' functions: K.use("a", "b") gives { a, b } that look the name up when called.
@@ -6807,7 +6741,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     }
     const deck = () => deckOf(S);
     // The choices for a deck's variation points: drawn from the run's seed mixed with the deck's id, by a generator of their own
-    // (as the labels are: engine/items.js newLabels), so the run's dice are untouched and one deck's draw doesn't depend on
+    // (mulberry32 on a mixed seed), so the run's dice are untouched and one deck's draw doesn't depend on
     // another's. rules.vary.on false: nothing is drawn (every deck as drawn). picked: choices made by hand (a test run from the
     // test notes; the simulator's pick=), which replace the drawn ones. null for a deck with no points.
     function drawVary(seed, base, picked) {
@@ -6873,10 +6807,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         leave: packTally(st.pack), liftTime: sv.liftTime, deep: !!st.deep };
     }
     // The run's state on its next deck: the deck's own map, constructs, clock, bay and finds; the crew (rank, characteristics,
-    // skills, marks, Strength and Agility wounds), the shared pack (with the new deck's pack added), the codex, this run's labels,
+    // skills, marks, Strength and Agility wounds), the shared pack (with the new deck's pack added), the codex,
     // the run's dice and its log carried over. The lift restores Endurance in full, clears a flare's dazzle (it is counted in the
     // old deck's turns), and the per-deck cap on practice marks
-    // (stripped armour is replaced by the rank-up). Takes a state and returns a new one: the engine and the save conversion use it.
+    // (stripped armour is replaced by the rank-up). Takes a state and returns a new one.
     function advanceState(st) {
       const run = st.run, id = run.decks[run.at + 1];
       // the deck's deep constructs join if it is deck rules.deep.from or later of the run (deck 3: version 6 stage 6)
@@ -6887,7 +6821,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       n.crew.forEach(m => { m.cur.end = m.base.end; m.deckMarks = {}; m.armour = m.armourMax; m.brace = false; m.offBalance = false; delete m.dazzled; });
       n.pack = st.pack;
       for (const p of D.pack || []) K.addToPack(p, n.pack);
-      n.codex = st.codex; n.labels = st.labels; n.idd = st.idd || {}; n.hints = st.hints || {};
+      n.codex = st.codex;
       n.lamp = st.lamp ? Object.assign({}, st.lamp, { on: false }) : n.lamp;   // the lamp's battery carries; it's switched off for the ride
       n.log = D.startLog.map(t => t.replace("{sleepers}", C.sleepers)).concat(st.log).slice(0, R.logKeep || 8);
       n.stats.arrive = packTally(n.pack);
@@ -6916,7 +6850,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     function newEnemy(type, id, x, y, awake) {
       const T = ENEMY_TYPES[type];
       return { id, type, name: T.name, x, y, dur: T.dur, max: T.dur, armour: T.armour, plated: T.plated, atk: T.atk, speed: T.speed, wake: T.wake,
-               awake, alive: true, arm: 0, legs: 0, stun: 0, bane: false, intent: null, init: null, lastSeen: null, escaped: false,
+               awake, alive: true, arm: 0, legs: 0, stun: 0, bane: false, lastSeen: null, escaped: false,
                circuit: null, patrol: null, pi: 0, group: null };
     }
     // choices: options picked by hand for the deck's variation points (the rest are drawn by the seed). deep: the deck is played
@@ -6939,7 +6873,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         crew: newCrew(),
         enemies: D.enemies.map(e => { const [x, y] = Layout.enemySquare(D, e); return Object.assign(newEnemy(e.type, e.id, x, y, !!e.awake), { circuit: e.circuit || null, group: e.group || null, wake: e.wake || ENEMY_TYPES[e.type].wake, patrol: e.patrol ? e.patrol.map(p => p.slice()) : null }); }),
         seen: {}, pack, codex: {},                       // the shared crew pack (engine/items.js) and what the crew has learned
-        labels: K.newLabels(seed), idd: {}, hints: {},   // this run's Watch labels, the kinds named so far, and what each label showed
         finds: JSON.parse(JSON.stringify(D.finds || {})),  // items lying on the deck: "x,y" → pack entries
         crates: JSON.parse(JSON.stringify(D.crates || {})), // what's in each crate: "x,y" → pack entries (version 6 stage 3)
         sprinklers: {},                                // a room's sprinklers switched off at a terminal: room → "off"
@@ -6952,74 +6885,25 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         roundNoise: null,
         lift: null,
         mode: "explore", round: 0, restTurns: 0,
-        init: { crew: 0, opened: false }, rs: null, move: { run: false, legs: [] },
-        plan: [null, null, null, null], custom: [false, false, false, false], lastPlan: null, lastMove: null,
+        move: { run: false, legs: [] },               // in a fight: a run or not, and the legs the crew has made this round
+        plan: [null, null, null, null], custom: [false, false, false, false], lastPlan: null,
         fight: null, fights: [], acting: null,
       });
     }
     // deep: a test run of a middle deck as deck 3 (the test notes; the simulator's "deep").
-    function newGame(seed, deckId, choices, deep) { setState(newState(seed, deckId, choices, deep)); K.busy = false; return S; }
-    // A save from an older version, brought up to this one (architecture.md section 6, "saves that convert"), step by step, in
-    // place; null if it can't be. 4.7 (version 4) → 5.3: the fixed "blue milk" label becomes this run's label for coolant; finds
-    // are added. 5.3 (one deck a run) → 5.5: the save gets its run. A run on the cryo vault becomes a run planned now (three decks
-    // since version 6 stage 6; two when it was written); a run on
-    // a later deck was a test run, so it is that deck alone. A cryo vault run already past its lift goes on to the next deck.
-    // The stepping switch (opts) is dropped: the −1 is always on. A save that names a deck the library no longer has is refused.
+    function newGame(seed, deckId, choices, deep) { setState(newState(seed, deckId, choices, deep)); K.busy = false; K.pending = null; return S; }
+    // A save brought into this build, or null if it can't be used (the page then starts a new run). Only a save of this version
+    // (SCHEMA) loads; any older one is discarded (Roger, 30 Nov 2026), as is a save that names a deck the library no longer has.
     function upgrade(st) {
-      if (!st || !st.crew || !st.clock) return null;
+      if (!st || !st.crew || !st.clock || st.v !== SCHEMA) return null;
       // a save on a deck that has left the library (or whose run names one) can't be carried on: a new run starts instead
       if (![st.deck].concat((st.run && st.run.decks) || []).every(id => !id || DECKS[id])) return null;
-      if (st.v === SCHEMA) return fixUp(st);
-      if (st.v === "4.7") upgrade47(st);
-      if (st.v !== "5.3") return null;
-      const D = deckById(st.deck || firstDeck());
-      st.deck = D.id;
-      st.run = planRun(st.rng ? st.rng.seed : 1, D.id);
-      st.known = {}; delete st.opts;
-      st.stats.arrive = st.stats.arrive || null;
-      (st.fights || []).forEach(f => { delete f.stepPenalty; });
-      st.v = SCHEMA;
-      fixUp(st);
-      if (st.mode === "done" && st.run.decks.length > 1) {
-        st.stats.saved = st.stats.saved || 0;
-        const n = advanceState(st);
-        for (const k of Object.keys(st)) delete st[k];
-        Object.assign(st, n);
-      }
-      return st;
+      return fixUp(st);
     }
-    // A 5.5 save from before version 6 stage 2 has no lamp, and no label for kinds added since (the flare): they're added, so the
-    // run carries on (the save's version stays 5.5: the new fields are optional). A planned action that no longer exists (an old
-    // Spray or Use in a fight, now a pack try; an old Swap) is dropped, and that crew member gets their default order.
+    // A planned action whose row has gone from the data is dropped, and that crew member gets their default order.
     function fixUp(st) {
-      if (!st.crates) st.crates = JSON.parse(JSON.stringify(deckById(st.deck || firstDeck()).crates || {}));   // version 6 stage 3
-      if (!st.sprinklers) st.sprinklers = {};
-      if (!st.lamp) st.lamp = { on: false, battery: (R.lamp || {}).battery || 100 };
-      if (st.labels) {
-        const used = Object.values(st.labels), free = Object.keys(DATA.items.labels).filter(l => used.indexOf(l) < 0);
-        for (const k of DATA.items.unknownKinds || []) if (!st.labels[k] && free.length) st.labels[k] = free.shift();
-      }
-      // a planned action whose row has gone (the fight's Spray and Use became pack tries) or an old Swap with no one to swap with
       const F = DATA.actions.fight, keep = a => a && (a.type === "try" || (F[a.type] && !(a.type === "swap" && a.target === undefined)));
       for (const k of ["plan", "lastPlan"]) if (st[k]) st[k] = st[k].map(a => (keep(a) ? a : null));
-      return st;
-    }
-    function upgrade47(st) {
-      const D = deckById(st.deck || firstDeck());
-      st.deck = D.id;
-      st.labels = K.newLabels(st.rng ? st.rng.seed : 1);
-      st.idd = {}; st.hints = {};
-      if (st.pack.some(p => p.label === "blueMilk")) {
-        const other = Object.keys(st.labels).find(k => st.labels[k] === "blueMilk");
-        if (other) st.labels[other] = st.labels.coolant;
-        st.labels.coolant = "blueMilk";
-      }
-      st.pack.forEach(p => { if (p.label) { p.unknown = true; delete p.label; } });
-      if (st.codex && st.codex.blueMilk) { st.idd.coolant = true; delete st.codex.blueMilk; }
-      st.finds = JSON.parse(JSON.stringify(D.finds || {}));
-      st.stats.tries = { n: 0, effect: 0, seen: 0, nothing: 0, items: 0 }; st.stats.noise = {};
-      st.roundNoise = null;
-      st.v = "5.3";
       return st;
     }
     // Newest first. The whole deck's log is kept (up to rules.logKeep lines) so the page can show it in full.
@@ -7039,14 +6923,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       get busy() { return K.busy; },
     };
     const API = ["newGame", "newState", "upgrade", "planRun", "packTally", "deckResult", "runSaved", "nextDeck", "deck", "deckClock", "varyOf", "inBay", "terminal",
-      "tryOffers", "doTry", "noiseOf", "noise", "conductsAt", "footingAt", "previewSlides", "balanceChance", "findsAt", "findName",
-      "verbsOf", "isUnknown", "hintList", "codexSize", "rowFor", "resultKind", "candidates", "endState", "timerEnds", "slideFrom",
+      "tryOffers", "doTry", "noiseOf", "noise", "conductsAt", "footingAt", "balanceChance", "findsAt", "findName",
+      "verbsOf", "codexSize", "rowFor", "resultKind", "endState", "timerEnds", "slideFrom",
       "key", "cell", "feature", "featureAt", "fid", "solidAt", "opaqueAt", "hasAction", "setFeature",
       "statesAt", "hasState", "addState", "removeState", "rel", "getPos", "setPos", "enemyAt", "living", "hunters", "byRole",
       "isDown", "up", "rowOf", "sideOf", "dm", "modFor", "chance", "test", "pct", "damage", "heal", "hurt", "wounded",
       "computeVisible", "look", "enemyAhead", "lightOn", "sectionAt", "circuitPowered", "lightAt", "viewAt", "seenFrom", "attackAdvAt", "relDir", "distFrom", "manhattan", "los", "canSee",
-      "actsBefore", "order", "forecast", "setIntents", "strikeIntent", "inContact", "noteContacts", "crewSees", "knownAs", "intentText", "contact", "fightOver",
-      "legResult", "previewPos", "isRun", "isHold", "aimBonus", "combatMove", "toggleRun", "resetMove",
+      "constructOrder", "canStrikeNext", "statusText", "inContact", "noteContacts", "crewSees", "knownAs", "contact", "fightOver",
+      "legResult", "isRun", "isHold", "aimBonus", "combatMove", "toggleRun", "idle",
       "options", "defaultAct", "actLabel", "sameAct", "validAct", "replan", "setPlan", "whoCan", "mostWounded",
       "executeRound", "repeatRound", "startCombat", "endFight", "stats",
       "exploreContext", "exploreChoices", "treatFor", "act", "rest", "worldTurn",
@@ -7054,13 +6938,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       "applyForce", "expectFor", "openValve", "fedBy", "waterFrom", "enemyArmour", "enemySpeed", "enemyStates", "turnsLeft",
       "describeSquare", "describeEnemy", "whereText", "terminalScreen", "signAt", "passSign", "roomLabels",
       "deckTurn", "turnsToLoss", "powerTry", "restorePower", "restPlan", "restRun", "shortOfEnd",
-      "initMod", "actionPlace", "packOptions", "tryTarget", "lastPackOption", "bayFed", "baySection", "breakerSection", "breakerSectionId", "toggleLamp", "swapPlaces",
+      "actionPlace", "packOptions", "tryTarget", "lastPackOption", "bayFed", "baySection", "breakerSection", "breakerSectionId", "toggleLamp", "swapPlaces",
       "lampOn", "lampBoost", "sectionCut", "sectionLive", "stuckAt", "actionsAt", "strikeAdv", "settle", "deadAt", "wiredSectionAt", "catchesAt", "catcherAt", "burningAt", "harmAt", "smokyAt", "glowAt", "veilAt", "veiled", "fireTurn", "spray", "sprinklersOn", "roomPowered", "missForce", "around", "radiusSquares", "blastTargets", "blastSquares", "throwRanges", "defaultRange", "throwLanding", "crewInBlast", "radiusOf",
       "practice", "isReady", "readySkills", "marksNeeded", "canStepUp", "skillLevel", "liftOffers", "enterLift", "liftPick", "liftDone", "rankUp", "arrive"];
     for (const n of API) { if (typeof K[n] !== "function") throw new Error("engine: no function " + n); G[n] = K[n]; }
     // Exposed for tests and tools.
     G._internal = {};
-    for (const n of ["resolveCrew", "enemyTurn", "enemyMove", "crewTurn", "beginRound", "wake", "wakeCheck", "pickTarget", "validTarget", "rollDice", "d6"]) G._internal[n] = K[n];
+    for (const n of ["resolveCrew", "enemyTurn", "enemyMove", "constructsTurn", "crewActions", "beginCrewTurn", "wake", "wakeCheck", "pickTarget", "validTarget", "rollDice", "d6"]) G._internal[n] = K[n];
     G._kernel = K;
     G.layout = Layout;
     return G;
@@ -7722,7 +7606,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (a && vis.has(G.key(a.e.x, a.e.y))) {
       const e = a.e;
       const l1 = e.name.toUpperCase() + " · " + (a.d === 1 ? "ADJACENT" : a.d === 2 ? "2 SQ" : a.d + " SQ, LONG");
-      const l2 = G.intentText(e).toUpperCase();
+      const l2 = G.statusText(e).toUpperCase();                           // what it is doing: a fact, never a forecast
       const held = G.enemyStates(e).find(st => st.hud);
       const l3 = held ? held.hud : e.plated > e.armour
         ? (a.d >= R.plateRange ? "PLATED: ARMOUR " + e.plated + " AT LONG RANGE" : "ARMOUR " + e.armour + " · CUTTER IGNORES IT")
@@ -7732,7 +7616,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       ctx.fillStyle = "rgba(12,16,21,.88)"; ctx.fillRect(8, H - 70, tw, 62);
       mark(rect(8, H - 70, 8 + tw, H - 8), { kind: "enemy", id: e.id });
       ctx.fillStyle = "#d9e1e8"; ctx.fillText(l1, 16, H - 59);
-      ctx.fillStyle = G.strikeIntent(e) ? "#e5544b" : "#f2a93b"; ctx.fillText(l2, 16, H - 45);
+      ctx.fillStyle = G.canStrikeNext(e) ? "#e5544b" : "#f2a93b"; ctx.fillText(l2, 16, H - 45);   // red: it can reach the crew to strike
       ctx.fillStyle = "#8592a0"; ctx.fillText(l3, 16, H - 31);
       ctx.fillStyle = "#0a0d11"; ctx.fillRect(16, H - 20, tw - 16, 5);
       ctx.fillStyle = "#e5544b"; ctx.fillRect(16, H - 20, (tw - 16) * e.dur / e.max, 5);
@@ -8051,8 +7935,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
 </script>
 <script>/* ui.js */
-/* Crawler page, the main screen: the header, order strip, edge markers for contacts off the view, the look card, log, crew
- * cards and buttons. App.update() redraws everything from the engine's state. The windows that open over it are in windows.js.
+/* Crawler page, the main screen: the header, edge markers for contacts off the view, the look card, log, crew cards and
+ * buttons. In a fight (the fixed turn order, 30 Nov 2026): a move button moves the crew at once, and Act sets off the four actions.
+ * App.update() redraws everything from the engine's state. The windows that open over it are in windows.js.
  */
 (function () {
   'use strict';
@@ -8076,14 +7961,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const part = (cls, k) => `<span class="${cls}" style="flex:${m.base[k] / tot}"><i style="width:${100 * m.cur[k] / m.base[k]}%"></i></span>`;
     return `<div class="bar" title="END STR AGI">${part("e", "end")}${part("s", "str")}${part("a", "agi")}</div>`;
   }
+  // The party move this round: none yet (holding), a run under way, or the step or turn already made (it happens when tapped).
   function moveText() {
-    const G = App.G, S = G.S, L = S.move.legs, LEG = G.data.text.legs;
-    if (S.move.run && !L.length) return "<b>Run</b> · tap up to " + G.data.rules.partySpeed + " moves (one may be a turn)";
-    if (!L.length) return "<b>Hold</b> · everyone aims, +" + G.data.rules.holdBonus + " to attacks";
-    const ice = G.previewSlides() ? " · <b>slides on ice</b>: each rolls Agility to keep their feet (" + S.crew.filter(G.up).map(m => m.name + " " + G.pct(G.balanceChance(m))).join(", ") + "), or −" + G.data.rules.slipPenalty + " to attacks" : "";
-    if (S.move.run) return "<b>Run: " + L.map(l => LEG[l]).join(", then ") + "</b> · no actions" + ice;
-    const back = L[0] === "b" ? " · retreating: −" + G.data.rules.retreatPenalty + " to attacks" : "";
-    return "<b>" + (G.isTurnLeg(L[0]) ? LEG[L[0]] : "step " + LEG[L[0]]).replace(/^./, c => c.toUpperCase()) + "</b> · then actions" + back + ice;
+    const G = App.G, S = G.S, L = S.move.legs, LEG = G.data.text.legs, R = G.data.rules;
+    if (S.move.run && !L.length) return "<b>Run</b> · tap up to " + R.partySpeed + " moves (one may be a turn) · Run again to call it off";
+    if (!L.length) return "<b>Holding</b> · everyone aims, +" + R.holdBonus + " · or tap a move: it happens at once";
+    if (S.move.run) return "<b>Running: " + L.map(l => LEG[l]).join(", then ") + "</b> · no actions" + (L.length < R.partySpeed ? " · one more move, or End run" : "");
+    return "<b>" + (G.isTurnLeg(L[0]) ? LEG[L[0]] : "stepped " + LEG[L[0]]).replace(/^./, c => c.toUpperCase()) + "</b> · −" + R.stepPenalty + " to attacks · now Act";
   }
 
   // ---------- Tap to look: a small card near the finger describing what is drawn there. Free, in or out of a fight;
@@ -8133,46 +8017,37 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // ---------- Contacts off the view (archive/prototype-brief-v5.md section 5b, stage 5; version 6 stage 1: only what the crew sees or
   // hears). A marker on the edge of the view for each direction holding a hunting construct the crew knows of: ◀ left, ▶ right,
   // ▼ behind, and ▲ for one ahead but not in line (the one straight ahead is drawn in the view and gets none). Seen: the full
-  // marker (name, squares, intent). Heard only: a faint ? with its direction, nothing more. A count when there is more than one;
-  // red when any of them strikes before the crew moves. Tap a marker for its detail lines; tap again to hide them. Which are open
-  // is kept between turns (App.markerOpen). The red warning is one short line at most. Nothing in the middle of the view.
+  // marker (name, squares, what it is doing: engine/enemies.js statusText, a fact, not a forecast). Heard only: a faint ? with its
+  // direction, nothing more. A count when there is more than one. Tap a marker for its detail lines; tap again to hide them. Which
+  // are open is kept between turns (App.markerOpen). Nothing in the middle of the view. (The red early-strike warning went with
+  // the intents, 30 Nov 2026.)
   App.markerOpen = App.markerOpen || {};
-  const EARLY = e => e.intent && e.intent.before && (e.intent.kind === "strike" || e.intent.kind === "charge");
   App.markerData = function () {
-    const G = App.G, S = G.S, combat = S.mode === "combat", ahead = G.enemyAhead(), T = G.data.text.contact;
+    const G = App.G, ahead = G.enemyAhead(), T = G.data.text.contact;
     const out = {};
     for (const e of G.inContact()) {
       if (ahead && ahead.e === e) continue;
-      const how = G.knownAs(e), dir = G.relDir(e.x, e.y), m = out[dir] = out[dir] || { dir, list: [], before: false, heard: true };
-      const early = combat && !G.busy && EARLY(e);
-      m.list.push({ e, how, line: how === "seen" ? `${e.name} · ${G.manhattan(e)} sq · ${G.intentText(e)}` : T.heardLine.replace("{dir}", T.heardDirs[dir]), early });
-      if (early) m.before = true;
+      const how = G.knownAs(e), dir = G.relDir(e.x, e.y), m = out[dir] = out[dir] || { dir, list: [], heard: true };
+      m.list.push({ e, how, line: how === "seen" ? `${e.name} · ${G.manhattan(e)} sq · ${G.statusText(e)}` : T.heardLine.replace("{dir}", T.heardDirs[dir]) });
       if (how === "seen") m.heard = false;
     }
     return out;
   };
   App.renderMarkers = function () {
-    const G = App.G, S = G.S, T = G.data.text.contact, th = $("threats");
+    const G = App.G, th = $("threats");
     th.innerHTML = "";
-    const early = S.mode === "combat" && !G.busy ? G.inContact().filter(EARLY) : [];
-    if (early.length) {
-      const e = early[0], d = document.createElement("div"); d.className = "threat warn";
-      d.textContent = early.length > 1 ? T.many.replace("{n}", early.length)
-        : (e.intent.kind === "strike" ? T.strikes.replace("{target}", S.crew[e.intent.target].name) : T.closes).replace("{name}", G.knownAs(e) === "seen" ? e.name : T.someone);
-      th.appendChild(d);
-    }
     const data = App.markerData();
     for (const dir of ["left", "right", "behind", "ahead"]) {
       const m = data[dir];
       if (!m) { delete App.markerOpen[dir]; continue; }
       const b = document.createElement("button"); b.type = "button";
-      b.className = "edgeMark " + dir + (m.before ? " before" : "") + (m.heard ? " heard" : "") + (App.markerOpen[dir] ? " open" : "");
+      b.className = "edgeMark " + dir + (m.heard ? " heard" : "") + (App.markerOpen[dir] ? " open" : "");
       b.dataset.dir = dir;
       b.setAttribute("aria-label", m.heard ? `Something heard ${G.data.text.contact.heardDirs[dir]}: tap for detail` : `${m.list.length} in contact ${G.data.text.contact.dirs[dir]}: tap for detail`);
       b.innerHTML = m.heard ? `<b>${ARROWS[dir]} ?</b>` : `<b>${ARROWS[dir]}${m.list.length > 1 ? " " + m.list.length : ""}</b>`;
       if (App.markerOpen[dir]) {
         const box = document.createElement("span"); box.className = "markDetail";
-        m.list.forEach(x => { const l = document.createElement("span"); l.className = x.early ? "early" : ""; l.textContent = x.line; box.appendChild(l); });
+        m.list.forEach(x => { const l = document.createElement("span"); l.textContent = x.line; box.appendChild(l); });
         b.appendChild(box);
       }
       b.addEventListener("click", ev => { ev.stopPropagation(); App.toggleMarker(dir); });
@@ -8244,36 +8119,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     S.log.slice(0, 3).forEach(t => { const d = document.createElement("div"), i = t.indexOf("\n"); d.textContent = i < 0 ? t : t.slice(0, i) + G.data.text.terminal.more; $("log").appendChild(d); });
     if (!$("logOverlay").hidden) App.renderLog(false);
 
-    // initiative order strip
-    const os = $("order"); os.hidden = !combat;
-    // Two labelled groups: enemies that act before the crew moves (red), the crew, then the rest.
-    if (combat) {
-      os.innerHTML = "";
-      // only the constructs the crew sees or hears (a heard one as "?" with its arrow); the others still act in their turn
-      const list = G.order().filter(c => c.crew || G.knownAs(c.e)), first = list.filter(c => !c.crew && c.e.init > S.init.crew), rest = list.filter(c => !c.crew && !(c.e.init > S.init.crew));
-      const chip = c => {
-        const s = document.createElement("span");
-        if (c.crew) { s.className = "chip crewchip" + (S.acting === "crew" ? " now" : ""); s.textContent = `CREW ${S.init.crew}`; return s; }
-        const out = c.e.intent && (c.e.intent.kind === "shut" || c.e.intent.kind === "hunting" || c.e.intent.kind === "patrol");
-        s.className = "chip" + (c.e.init > S.init.crew ? " before" : "") + (out ? " out" : "") + (S.acting === c.e.id ? " now" : "");
-        s.textContent = G.knownAs(c.e) === "seen" ? `${ARROWS[G.relDir(c.e.x, c.e.y)]} ${c.e.name} ${c.e.init}` : `${ARROWS[G.relDir(c.e.x, c.e.y)]} ?`;
-        if (G.knownAs(c.e) !== "seen") s.className += " heard";
-        return s;
-      };
-      if (first.length) { os.insertAdjacentHTML("beforeend", `<span class="lbl before">Before you</span>`); first.forEach(c => os.appendChild(chip(c))); }
-      os.appendChild(chip({ crew: true }));
-      if (rest.length) { os.insertAdjacentHTML("beforeend", `<span class="lbl after">After you</span>`); rest.forEach(c => os.appendChild(chip(c))); }
-    }
-    $("pv").hidden = !(combat && !busy && S.move.legs.length);
-
     App.renderMarkers();
 
     // crew in formation: front row on top
     const party = $("party"); party.innerHTML = "";
-    const targeted = new Set(G.living().filter(e => e.intent && e.intent.kind === "strike").map(e => S.crew[e.intent.target]));
     [0, 1, 2, 3].map(slot => S.crew.findIndex(c => c.slot === slot)).forEach(i => {
       const c = S.crew[i], b = document.createElement("button"); b.type = "button";
-      b.className = "crew" + (G.isDown(c) ? " down" : "") + (targeted.has(c) ? " target" : "");
+      b.className = "crew" + (G.isDown(c) ? " down" : "");
       const planTxt = combat ? G.actLabel(i) + (c.offBalance ? " · off balance −" + G.data.rules.slipPenalty : "") : (G.isDown(c) ? "Down" : `END ${c.cur.end} · STR ${c.cur.str} · AGI ${c.cur.agi}`);
       // its place in the action order (version 6 stage 2): this round's in a fight, otherwise slot order now
       b.innerHTML = `<div class="top"><span class="badge" style="background:${c.col}">${c.role[0]}</span><span class="nm"></span><span class="pos">${G.rowOf(c) === "front" ? "FRONT" : "BACK"}<span class="order">${ORDINALS[G.actionPlace(i)]}</span></span></div>${barHtml(c)}<div class="plan${combat ? "" : " idle"}"></div>`;
@@ -8301,8 +8153,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       $("moveLine").innerHTML = "Party move: " + moveText();
       $("runBtn").classList.toggle("on", S.move.run);
       document.querySelectorAll("#cpad [data-m]").forEach(b => { b.classList.toggle("on", S.move.legs.includes(b.dataset.m)); });
+      // Act sets off all four actions; on a run under way it ends the run
+      $("execBtn").textContent = G.isRun() ? "End run" : "Act";
     }
+    // the move buttons and Run: spent once the crew has moved this round (a run: until its last move)
+    const spent = combat && (S.move.run ? S.move.legs.length >= G.data.rules.partySpeed : S.move.legs.length > 0);
     document.querySelectorAll("#combatCtl button").forEach(b => { b.disabled = busy; });
+    document.querySelectorAll("#cpad [data-m]").forEach(b => { if (spent) b.disabled = true; });
+    if (combat && S.move.legs.length) $("runBtn").disabled = true;
     if (!S.lastPlan) $("repeatBtn").disabled = true;
   };
 })();
@@ -8399,7 +8257,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     App.sheetHead(sh, m.name);
     sh.insertAdjacentHTML("beforeend", statsHtml(m));
     if (S.mode === "combat" && G.up(m)) {
-      if (G.isRun()) sh.insertAdjacentHTML("beforeend", `<div class="note">The crew is running this round, so no one gets an action. Use Reset to change the move.</div>`);
+      if (G.isRun()) sh.insertAdjacentHTML("beforeend", `<div class="note">The crew is running this round, so no one gets an action.</div>`);
       else fightMenu(sh, i);
     } else if (!G.up(m)) {
       const med = G.whoCan("treat");
@@ -8546,11 +8404,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // ---------- The shared pack and the codex (archive/prototype-brief-v4.md section 6). Looking only: opening it changes nothing.
   const HOW = { tried: "found by trying", told: "from a terminal", before: "known from an earlier run" };
   App.codexHtml = function () {
-    const G = App.G, list = G.codexList(), hints = G.hintList();
-    const hintHtml = hints.length ? `<h3>Unknown labels: what they did</h3>` + hints.map(h => `<div class="codexrow"><b>${h.label}:</b> ${h.tries.join("; ")}.</div>`).join("") : "";
-    if (!list.length) return `<div class="note">Nothing yet. Try things on what you find: the codex records what happens, even when nothing does, and from then on the game shows what to expect.</div>` + hintHtml;
+    const G = App.G, list = G.codexList();
+    if (!list.length) return `<div class="note">Nothing yet. Try things on what you find: the codex records what happens, even when nothing does, and from then on the game shows what to expect.</div>`;
     return `<div class="note">${list.length} of ${G.codexSize()} known.</div>` +
-      list.map(c => `<div class="codexrow"><b>${c.title}.</b> ${c.text} <span class="how">· ${HOW[c.how] || ""}</span></div>`).join("") + hintHtml;
+      list.map(c => `<div class="codexrow"><b>${c.title}.</b> ${c.text} <span class="how">· ${HOW[c.how] || ""}</span></div>`).join("");
   };
   App.showPack = function () {
     const G = App.G, S = G.S;
@@ -8564,13 +8421,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       row.className = "packrow" + (p.n ? "" : " empty") + (tries ? " tappable" : "");
       if (tries) row.type = "button";
       const charges = p.per > 1 && p.n > 0 ? ` · ${plural(p.charges, "charge")}` : "";
-      row.innerHTML = `<div class="hd"><span></span><span class="n">× ${p.n}${charges}</span></div><div class="tx">${p.unknown ? '<span class="tag">Unknown. </span>' : ""}</div>`;
+      row.innerHTML = `<div class="hd"><span></span><span class="n">× ${p.n}${charges}</span></div><div class="tx"></div>`;
       row.querySelector(".hd span").textContent = p.name;
       row.querySelector(".tx").insertAdjacentText("beforeend", p.text + (tries ? " Tap to try it." : ""));
       if (tries) row.addEventListener("click", () => App.showTries({ item: p.i }, p.name));
       sh.appendChild(row);
     });
-    sh.insertAdjacentHTML("beforeend", `<div class="note">Shared by the whole crew. ${canTry ? "Tap a canister to try it on what's ahead, underfoot, on the crew, or by throwing it." : "In a fight, use the pack from a crew card: Use the pack…, as that crew member's action."} ` +
+    sh.insertAdjacentHTML("beforeend", `<div class="note">Shared by the whole crew. ${canTry ? "Tap a canister to try it on what's ahead or underfoot, or to throw it." : "In a fight, use the pack from a crew card: Use the pack…, as that crew member's action."} ` +
       `${App.chargesText()}: a spray, a use or a try takes one, whatever happens, and a turn. A throw takes whatever is left in the canister.</div>` +
       `<h3>Codex: what the crew has learned</h3>` + App.codexHtml());
     openSheet(false);
@@ -8692,7 +8549,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       [{ title: "New run", fn: () => App.restart(), cls: "primary" }, { title: "Close" }]);
   };
   // The pack by kind at each lift (version 6 stage 6, for version 7's pack limit): one line a deck left, on the end panel only.
-  // Unknown items count as what they are. A deck result from before stage 6 has no kinds: "–".
+  // A deck result from before stage 6 has no kinds: "–".
   App.packKindsHtml = function () {
     const G = App.G, S = G.S, T = G.data.items.types, res = (S.run && S.run.results) || [];
     if (!res.length) return "";
@@ -8842,7 +8699,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       `<div class="note">The game saves after every turn. Close it any time and it carries on where you were.</div>` +
       `<div class="note">Run seed <b>${App.G.S.rng ? App.G.S.rng.seed : "–"}</b>: the run's own dice. The same seed replays the same run (test hook: <code>__crawler.restart(seed)</code>).</div>` +
       `<div class="note">The codex is kept between runs on this phone, so a new run already knows what earlier runs learned. "Forget the codex" clears it.</div>` +
-      `<div class="note">Version 6, stage 6: a run is three decks, the cryo vault then water reclamation and Engineering in an order the seed picks; a middle deck played third has one more construct, a Welder patrolling the long way round; the end panel shows the pack by kind at each lift. A run saved before this keeps its two decks.</div>` +
+      `<div class="note">The fixed turn order (30 Nov 2026): no initiative and no intents. Each round the constructs take their turns (fastest first, then the nearest), then the crew's: a move button moves the crew at once, then Act sets off all four actions in slot order. A fight the constructs start opens with their turn; Open fire opens with yours. A target already down: that crew member turns on the next construct they can reach, or aims (+1 next attack). A save from before this is not kept: a new run starts.</div>` +
+      `<div class="note">Version 6, stage 6: a run is three decks, the cryo vault then water reclamation and Engineering in an order the seed picks; a middle deck played third has one more construct, a Welder patrolling the long way round; the end panel shows the pack by kind at each lift.</div>` +
       `<div class="note">Version 6, stage 4: each run deck now varies by the run's seed. Cryo vault: the Watch salvage is dealt across its five squares; the east ambush sits in the maintenance alcove or a new alcove off the spine; the bay Stripper sleeps or paces the bay; the store room has a door, closed or sealed. Water reclamation: the salvage and the bay's coolant are dealt across three squares; the west ambush sits in the west alcove or a new alcove off the bay passage; the settling hall pair both sleep, or one walks the hall; the valve store has a door, closed or sealed. The first terminal on each deck says what it can. Before that, stage 3 with the six changes queued for stage 4: the view back to 90 degrees across with the crew's square halved; adjacency is all 8 squares for effects (not through a wall corner); every throwable has a radius of effect (thermite, coolant and power cell 1, water bottle 0, flare 2), at full strength, the crew included if inside it, explained in the codex after the first throw; throwing to a range, 1 to 4, with the other ranges under the throw; lobbing over a Welder (Average), stopped by a Stripper; every throw in a fight rolls; the flare lights 2 round and dazzles within 1; the lamp reaches 3, the square in front two levels brighter. From the stage 3 play test: fire burns 30 turns and lights the squares round it; a cut fuel line spills 3 steps; sprinklers leave a Spray you can see only 2 squares through, for 10 turns; Light it with the cutter (front row, outside a fight); a Smoke: disadvantage tag on attacks; fire and smoke drawn as one, nothing shown past smoke; close-up use on a construct in a fight rolls (thermite and cells Intellect + Engineering + 2, the others Agility + 2) · build ${build ? build.content : "unbuilt"}</div>`;
   };
   // Shown when a fight ends (the engine sends what happened; the wording lives here).
@@ -8853,7 +8711,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const said = left.length ? "You broke contact. The " + names + (left.length > 1 ? " are" : " is") + " still out there, hunting." + (unseen ? " Something else too." : "")
       : unseen ? "You broke contact. " + G.data.text.contact.leftUnseen : "Nothing left moving.";
     return `<p>${said}</p>` +
-      `<div class="timer"><b>${st.n}</b> round${st.n === 1 ? "" : "s"} · average <b>${st.avg} s</b> · longest <b>${st.max} s</b><br>Timed from the start of each round until you press Execute.</div>` +
+      `<div class="timer"><b>${st.n}</b> round${st.n === 1 ? "" : "s"} · average <b>${st.avg} s</b> · longest <b>${st.max} s</b><br>Timed from the start of the crew's turn until you press Act.</div>` +
       `<p>Endurance comes back slowly: <b>1 point every ${G.data.rules.restTurns} turns</b> away from a fight.${wasDown.length ? " " + wasDown.join(" and ") + (wasDown.length > 1 ? " get" : " gets") + " back up on 1 Endurance." : ""}` +
       `${info.wounded ? " Strength and Agility wounds stay until " + G.whoCan("treat").name + " treats them." : ""}</p>`;
   };
@@ -8903,7 +8761,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }));
 
   // A new run; with a seed (from the test hook), a replay of that run.
-  function restart(seed) { G.newGame(typeof seed === "number" ? seed : undefined); G.seedCodex(loadCodex()); tStart = null; $("sheetOverlay").hidden = true; G.setIntents(); App.update(); save(); }
+  function restart(seed) { G.newGame(typeof seed === "number" ? seed : undefined); G.seedCodex(loadCodex()); tStart = null; $("sheetOverlay").hidden = true; App.update(); save(); }
   App.restart = restart;
   // A test run on one library deck, with the crew a run would usually bring to it (data/rules.js "arrivals" for the deck's
   // depth; a fresh crew on deck 1). From the test notes, so Roger can play deck 2 without the cryo vault first.
@@ -8912,7 +8770,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function testDeck(deckId, seed, choices, deep) {
     G.newGame(typeof seed === "number" ? seed : undefined, deckId, choices, !!deep);
     G.arrive(G.data.rules.arrivals[deep ? G.data.rules.deep.from : G.deck().depth] || null);
-    G.seedCodex(loadCodex()); tStart = null; $("sheetOverlay").hidden = true; $("mapOverlay").hidden = true; G.setIntents(); App.update(); save();
+    G.seedCodex(loadCodex()); tStart = null; $("sheetOverlay").hidden = true; $("mapOverlay").hidden = true; App.update(); save();
   }
   App.testDeck = testDeck;
 
@@ -8933,7 +8791,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     try { localStorage.setItem(CODEX_KEY, JSON.stringify([...new Set(loadCodex().concat(G.codexIds()))])); } catch (e) { /* storage blocked */ }
   }
   App.forgetCodex = function () { try { localStorage.removeItem(CODEX_KEY); } catch (e) { /* storage blocked */ } G.forgetCodex(); App.update(); save(); };
-  // A save of this shape, or an older one the engine can convert (a version 4 run carries on).
+  // A save of this shape and this version (engine/engine.js upgrade); any other is left unused and a new run starts, which
+  // replaces it at the next save (older versions are discarded since the fixed turn order, 30 Nov 2026).
   const validState = st => !!(st && st.crew && st.crew[0] && st.crew[0].wound && st.clock && G.upgrade(st));
 
   // Deck time: seconds with the page on screen, kept in the run so it survives closing the game.
@@ -8948,7 +8807,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   document.querySelectorAll("#pad button").forEach(b => b.addEventListener("click", () => G.act(b.dataset.a)));
   document.querySelectorAll("#cpad [data-m]").forEach(b => b.addEventListener("click", () => G.combatMove(b.dataset.m)));
   $("runBtn").addEventListener("click", G.toggleRun);
-  $("clearBtn").addEventListener("click", G.resetMove);
   $("execBtn").addEventListener("click", G.executeRound);
   $("repeatBtn").addEventListener("click", G.repeatRound);
   $("ctx").addEventListener("click", () => App.pressCtx());
@@ -8984,11 +8842,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (e.key === "l") { App.showLog(); return; }
     const map = { ArrowUp: "f", w: "f", ArrowDown: "b", s: "b", ArrowLeft: "tl", q: "tl", ArrowRight: "tr", e: "tr", a: "sl", d: "sr" };
     if (G.S.mode === "combat") {
+      // a move key moves the crew at once (the fixed turn order: no preview, no reset)
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); G.executeRound(); }
       else if (e.key === "r") G.toggleRun();
       else if (e.key === "x") G.combatMove("ta");
       else if (e.key === "p") G.repeatRound();
-      else if (e.key === "Escape" || e.key === "Backspace") G.resetMove();
       else if (map[e.key]) { e.preventDefault(); G.combatMove(map[e.key]); }
       return;
     }
@@ -9011,9 +8869,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // test hook for scripted checks: state, key functions and the round timer
   window.__crawler = {
     get S() { return G.S; }, get busy() { return G.busy; }, get timer() { return App.timerData(); }, hook, G,
-    executeRound: G.executeRound, combatMove: G.combatMove, toggleRun: G.toggleRun, resetMove: G.resetMove, repeatRound: G.repeatRound,
-    act: G.act, options: G.options, chance: G.chance, order: G.order, fightOver: G.fightOver, contact: G.contact, canSee: G.canSee,
-    setIntents: G.setIntents, restart, testDeck, markers: () => App.markerData(), toggleMarker: d => App.toggleMarker(d), runSaved: G.runSaved, nextDeck: G.nextDeck, openMap: () => { $("mapOverlay").hidden = false; App.openMap(); }, mapView: App.mapView, save, loadSave, SAVE_KEY, CODEX_KEY, loadCodex, forgetCodex: () => App.forgetCodex(),
+    executeRound: G.executeRound, combatMove: G.combatMove, toggleRun: G.toggleRun, repeatRound: G.repeatRound, idle: G.idle,
+    act: G.act, options: G.options, chance: G.chance, constructOrder: G.constructOrder, fightOver: G.fightOver, contact: G.contact, canSee: G.canSee,
+    restart, testDeck, markers: () => App.markerData(), toggleMarker: d => App.toggleMarker(d), runSaved: G.runSaved, nextDeck: G.nextDeck, openMap: () => { $("mapOverlay").hidden = false; App.openMap(); }, mapView: App.mapView, save, loadSave, SAVE_KEY, CODEX_KEY, loadCodex, forgetCodex: () => App.forgetCodex(),
     showPack: () => App.showPack(), showChoices: () => App.showChoices(), pressCtx: () => App.pressCtx(), choices: () => G.exploreChoices(),
     showTries: (f, t) => App.showTries(f, t), tries: f => G.tryOffers(f), doTry: (f, n) => G.act("try", { filter: f, n }),
     lookAt: (x, y) => App.lookAt(x, y), hideLook: () => App.hideLook(), hitTest: (x, y) => App.hitTest(x, y),
@@ -9030,8 +8888,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (hot && data.session && Array.isArray(data.session.rounds)) App.session = data.session;
     if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ S: G.S, session: App.session }));
     const S = G.S;
-    if (S.mode === "combat") { G.setPos(G.previewPos()); G.replan(); timerStart(); }   // replan: anyone whose planned action was dropped gets their default
-    G.setIntents(); App.update(); save();
+    if (S.mode === "combat") { G.replan(); timerStart(); }   // replan: anyone whose planned action was dropped gets their default
+    App.update(); save();
     if (S.over) App.showSheet("Crew lost", "<p>All four crew are down. The Mend takes them into the ship.</p>" + App.timerHtml(), [{ title: "Restart", fn: restart }]);
     else if (S.mode === "lift") App.showLift();
     else if (S.mode === "done") App.showEnd();
