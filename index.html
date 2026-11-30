@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 15:28">
+<meta name="build" content="2026-11-30 16:02">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -614,7 +614,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   Roger played it and was never in danger, so this is now setting B: Welder damage 1D6+1 (was 1D6).
  *   See archive/prototype-brief-v4.md section 14 and sim/deck.js.
  * draw: the view's drawing routine (src/view.js). mapColour: its dot on the automatic map.
- * speed: squares a turn. wake: a dormant one wakes when the crew is this close and in sight.
+ * speed: squares a turn. wake: a dormant one wakes when the crew is this close and in sight (Welder 2, Stripper 3 from 30 Nov 2026,
+ *   were 3 and 4: environment.md section 9, so a lit sleeper is seen a square or two before it wakes).
  * material: for the material × force rules (data/interactions.js). Both are Mendmetal, so coolant freezes either.
  * threat: its cost in a deck's threat budget (data/rules.js "threat"; engine/layout.js). (tune)
  * noise: how loud it is, by what it does (version 6 stage 1; prototype-brief-v6.md section 4): move, its walking (quiet, normal or
@@ -630,8 +631,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   if (typeof module === 'object' && module.exports) module.exports = part;
   else (root.CrawlerData = root.CrawlerData || {}).enemies = part;
 })(typeof self !== 'undefined' ? self : this, {
-  welder:   { name: "Welder", dur: 28, armour: 4, plated: 8, atk: 2, dmg: [1, 1], speed: 1, wake: 3, threat: 3, noise: { move: "normal" }, draw: "welder", mapColour: "#e5544b", material: "mendmetal", missForce: "heat", height: "low" },
-  stripper: { name: "Stripper", dur: 20, armour: 2, plated: 2, atk: 2, dmg: [1, 0, 3], strip: 1, speed: 2, wake: 4, threat: 2, noise: { move: "quiet" }, draw: "stripper", mapColour: "#5fd4d4", material: "mendmetal", height: "tall" },
+  welder:   { name: "Welder", dur: 28, armour: 4, plated: 8, atk: 2, dmg: [1, 1], speed: 1, wake: 2, threat: 3, noise: { move: "normal" }, draw: "welder", mapColour: "#e5544b", material: "mendmetal", missForce: "heat", height: "low" },
+  stripper: { name: "Stripper", dur: 20, armour: 2, plated: 2, atk: 2, dmg: [1, 0, 3], strip: 1, speed: 2, wake: 3, threat: 2, noise: { move: "quiet" }, draw: "stripper", mapColour: "#5fd4d4", material: "mendmetal", height: "tall" },
 });
 
 </script>
@@ -684,6 +685,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   map         rows of letters, translated by the legend in data/features.js. dir: 0 north, 1 east, 2 south, 3 west
  *   start       where the crew wakes, and which way it faces
  *   rooms       named parts of the deck: { name, x0, y0, x1, y1 } (a rectangle, walls included) or { name, runs: [[x0, x1, y]] }
+ *               passage: true (and any room drawn as runs) is a corridor: no sign on its doors (the stage 4 and 5 play test,
+ *               30 Nov 2026). Every other room gets a sign on each door or doorway into it (data/features.js "sign"),
+ *               and the map prints its name once the crew has read one
  *   slots       single squares where an encounter can go: { name, at: [x, y], holds: "ambush" }. A variation point can move an
  *               ambush from one slot to another (vary, below)
  *   pack        the shared crew pack at the start (data/items.js). unknown: true carries a Watch label (shuffled each run)
@@ -793,6 +797,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *
  * Roger's play notes: played through version 4 (setting B: "difficulty feels right"; the interactions stage: all three
  * chains found unaided). Details in archive/prototype-brief-v4.md sections 12 and 14 and archive/prototype-brief-v5.md section 12.
+ * Reading the deck (30 Nov 2026; prototype-brief-v6.md section 8c): wake ranges Welder 2, Stripper 3; signs on the doors of the
+ * wake room, store room, cryo bay and service room; the revival log as a short list by area. Map unchanged. Gate (1,000 runs, as
+ * played): tour, resting, downed 45%, wipes 5% (PASS, just under); direct 18%, 1%. The "no bad seed" screen: downed 44 to 55%,
+ * wipes 3 to 8% (PASSED; hardest the spine alcove ambush with the store room sealed, 54%, 8%).
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -829,14 +837,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     wakeRoom:       { name: "wake room", x0: 1, y0: 1, x1: 5, y1: 4 },
     storeRoom:      { name: "store room", x0: 8, y0: 2, x1: 11, y1: 4 },
     cryoBay:        { name: "cryo bay", x0: 13, y0: 0, x1: 23, y1: 5 },
-    spine:          { name: "spine", x0: 1, y0: 6, x1: 22, y1: 6 },
-    westPassage:    { name: "west passage", x0: 1, y0: 7, x1: 1, y1: 15 },
+    spine:          { name: "spine", passage: true, x0: 1, y0: 6, x1: 22, y1: 6 },
+    westPassage:    { name: "west passage", passage: true, x0: 1, y0: 7, x1: 1, y1: 15 },
     serviceRoom:    { name: "service room", x0: 3, y0: 9, x1: 7, y1: 12 },
-    servicePassage: { name: "service passage", x0: 5, y0: 13, x1: 5, y1: 15 },
-    maintenance:    { name: "maintenance passage", x0: 1, y0: 16, x1: 16, y1: 16 },
+    servicePassage: { name: "service passage", passage: true, x0: 5, y0: 13, x1: 5, y1: 15 },
+    maintenance:    { name: "maintenance passage", passage: true, x0: 1, y0: 16, x1: 16, y1: 16 },
     tankRoom:       { name: "tank room", runs: [[11, 11, 7], [11, 11, 8], [9, 13, 9], [9, 13, 10], [9, 13, 11], [9, 13, 12], [12, 12, 13], [12, 12, 14], [12, 12, 15]] },
     repairStation:  { name: "repair station", x0: 15, y0: 7, x1: 16, y1: 10 },
-    shortCut:       { name: "Mend short cut", x0: 20, y0: 7, x1: 20, y1: 10 },
+    shortCut:       { name: "Mend short cut", passage: true, x0: 20, y0: 7, x1: 20, y1: 10 },
     liftLobby:      { name: "lift lobby", x0: 16, y0: 11, x1: 22, y1: 15 },
   },
   slots: {
@@ -879,14 +887,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "1,3": {
       room: "wakeRoom",
       title: "Revival log",
+      // the deck plan as a short list, one line an area (the stage 4 and 5 play test, 30 Nov 2026: terminals by area)
       text: "CONCORDIA · CRYO VAULT · EMERGENCY REVIVAL\n\n" +
-        "Emergency crew revived: 4 of 4.\n" +
-        "Cryo bay 1: main feed lost. Sleepers on reserve power.\n\n" +
-        "Bay feed: junction box SJ-4, south-west service room. " +
-        "The service room door is sealed; the maintenance passage also reaches it.\n\n" +
-        "Deck lift: south-east, past the repair station.\n\n" +
-        "Maintenance note: Mend growth across the lift short cut again. Cut it and it grows back once the power's on.\n\n" +
-        "Supplies: Watch salvage in the wake room and the store room. Their labels are their own. Test them before you trust them.",
+        "Emergency crew revived: 4 of 4.\n\n" +
+        "· Cryo bay 1: east along the spine. Main feed lost; sleepers on reserve power.\n" +
+        "· Junction box SJ-4: the service room, south-west. Its door is sealed; the maintenance passage also reaches it.\n" +
+        "· Lift short cut: Mend growth across it again. Cut it and it grows back once the power's on.\n" +
+        "· Deck lift: south-east, past the repair station.\n" +
+        "· Watch salvage: the wake room and the store room. Their labels are their own: test before you trust.",
       textIf: [
         { when: "vary:storeDoor=sealed", text: "Store room: door sealed by the Watch. Bypass the seal, or cut it." },
         { when: "vary:bayStripper=pacing", text: "Motion sensor, cryo bay 1: something is walking between the pods." },
@@ -1038,6 +1046,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * close up and dragged; found the whole set-up unprompted; as good a deck as the cryo vault; arriving hurt with no kits tense
  * but fair; resting an afterthought (Endurance rarely ran low); fights too easy with 2 charges a canister, so coolant went back
  * to 1 charge (version 5 stage 5).
+ * Reading the deck (30 Nov 2026; prototype-brief-v6.md section 8c): wake ranges Welder 2, Stripper 3; the valve store's first-aid
+ * kit moved from its floor into a wall locker at (32,10) (letter K); signs on the doors of named rooms; the deck plan as a short
+ * list by area. Gate (rank 2, 1,000 runs, as played): tour, resting, downed 36%, wipes 0% (PASS); direct 35%, 0%. The screen:
+ * downed 28 to 39%, wipes 0 to 2% (PASSED).
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -1060,7 +1072,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "##.......###..........############.#",
     "#####c######..##..##..############.#",
     "#####..#####..##..##..####......##.#",
-    "#####.######..........###T......##.#",
+    "#####.######..........###T......K#.#",
     "##UT#.#######VoE############c#####.#",
     "#..............................D...#",
     "#.##############Vo################.#",
@@ -1081,16 +1093,16 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   rooms: {
     landing:        { name: "lift landing", x0: 1, y0: 11, x1: 4, y1: 12 },   // the up-lift lobby: the up lift at (2,11), beside the start
     cryoBay:        { name: "cryo bay 2", x0: 1, y0: 0, x1: 9, y1: 8 },
-    bayPassage:     { name: "bay passage", x0: 5, y0: 9, x1: 5, y1: 11 },
+    bayPassage:     { name: "bay passage", passage: true, x0: 5, y0: 9, x1: 5, y1: 11 },
     spine:          { name: "spine", runs: [[5, 30, 12], [32, 34, 12]] },
     settlingHall:   { name: "settling hall", x0: 12, y0: 3, x1: 21, y1: 10 },
     pumpControl:    { name: "pump control", x0: 23, y0: 2, x1: 30, y1: 6 },
     valveStore:     { name: "valve store", x0: 25, y0: 9, x1: 31, y1: 10 },
-    westPassage:    { name: "west passage", x0: 1, y0: 13, x1: 1, y1: 23 },
+    westPassage:    { name: "west passage", passage: true, x0: 1, y0: 13, x1: 1, y1: 23 },
     filtrationBeds: { name: "filtration beds", x0: 3, y0: 15, x1: 9, y1: 20 },
     pumpHall:       { name: "pump hall", x0: 12, y0: 15, x1: 21, y1: 20 },
-    pumpPassage:    { name: "pump passage", x0: 17, y0: 21, x1: 17, y1: 23 },
-    maintenance:    { name: "maintenance passage", x0: 1, y0: 24, x1: 34, y1: 24 },
+    pumpPassage:    { name: "pump passage", passage: true, x0: 17, y0: 21, x1: 17, y1: 23 },
+    maintenance:    { name: "maintenance passage", passage: true, x0: 1, y0: 24, x1: 34, y1: 24 },
     eastPassage:    { name: "east passage", runs: [[32, 34, 5], [34, 34, 6], [34, 34, 7], [34, 34, 8], [34, 34, 9], [34, 34, 10], [34, 34, 11],
                       [34, 34, 13], [34, 34, 14], [34, 34, 15], [34, 34, 16], [34, 34, 17], [34, 34, 18], [34, 34, 19], [34, 34, 22], [34, 34, 23]] },
     repairBay:      { name: "repair bay", x0: 27, y0: 15, x1: 32, y1: 17 },
@@ -1104,11 +1116,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The deck's own pack, added to what the crew carries down (archive/prototype-brief-v5.md section 7: 1 kit and 1 canister). (tune)
   pack: [{ item: "medkit", n: 1 }, { item: "cell", n: 1, unknown: true }],
   finds: {
-    "31,10": [{ item: "medkit", n: 1 }],                 // the valve store's first-aid locker
     "8,7": [{ item: "coolant", n: 1 }],                  // the bay's service locker
     "2,7": [{ item: "medkit", n: 1 }],                   // the bay's first-aid locker
     "26,9": [{ item: "thermite", n: 1, unknown: true }],  // Watch salvage in optional rooms (archive/prototype-brief-v5.md section 5b):
     "9,15": [{ item: "water", n: 1, unknown: true }],     //   the valve store, and the far end of the filtration catwalk
+  },
+  // Wall lockers (30 Nov 2026, the stage 4 and 5 play test): the valve store's first-aid locker, which the deck plan names.
+  crates: {
+    "32,10": [{ item: "medkit", n: 1 }],
   },
   enemies: [
     // The patrol: pump hall, filtration beds, west passage, spine, and back down into the pump hall.
@@ -1138,13 +1153,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "3,11": {
       room: "landing",
       title: "Deck plan",
+      // the deck plan as a short list, one line an area (the stage 4 and 5 play test, 30 Nov 2026: terminals by area; the valves
+      // themselves are explained by pump control's own terminal)
       text: "CONCORDIA · WATER RECLAMATION · DECK PLAN\n\n" +
-        "Cryo bay 2: north, up the bay passage. Sleepers on reserve power.\n" +
-        "Bay feed: junction box WJ-2, in pump control (north-east).\n\n" +
-        "Pump control: through the settling hall, or by the east passage. The spine is sealed at its east end; " +
-        "the maintenance passage goes round by the south.\n\n" +
-        "Deck lift: south-east, past the repair bay.\n\n" +
-        "Flood valves on the spine: RV-1 (settling hall), RV-2 (pump hall). Filtration beds: flooded, as always. Keep to the catwalk.",
+        "· Cryo bay 2: north, up the bay passage. Sleepers on reserve power.\n" +
+        "· Junction box WJ-2: pump control, north-east. Through the settling hall, or by the east passage.\n" +
+        "· Spine: sealed at its east end. The maintenance passage goes round by the south.\n" +
+        "· Flood valves RV-1 and RV-2: on the spine. Pump control shows what each floods.\n" +
+        "· Filtration beds: flooded, as always. Keep to the catwalk.\n" +
+        "· Deck lift: south-east, past the repair bay.",
       textIf: [
         { when: "vary:valveStoreDoor=sealed", text: "Valve store: sealed by the Watch. Its first-aid locker is inside." },
         { when: "vary:hallPair=walking", text: "Floor sensors, settling hall: movement between the tanks." },
@@ -1289,6 +1306,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *     guard as a Stripper instead gave 31%, 1%: easier than the other decks, so not chosen.) Threat 35, under the guide of 40.
  *
  * Roger's play notes: not played yet (played: false; the test notes show it as unplayed).
+ * Reading the deck (30 Nov 2026; prototype-brief-v6.md section 8c): wake ranges Welder 2, Stripper 3; three wall lockers (K): the
+ * flare by the gallery door (2,19, was loose at 1,19), the bay's first-aid kit (10,2, was 9,2) and the fuel store's (10,13, was
+ * 9,13); the workshop floor's cell moved into the dark gallery's far corner (9,19), still dealt with the salvage; the deck plan as
+ * a short list by area, with what the turbine hall is for. Gate (rank 2, 1,000 runs, as played): tour, resting, downed 49%, wipes
+ * 3% (PASS); direct 35%, 1%. The screen: downed 47 to 53%, wipes 2 to 6% (PASSED). (The simulated player never opens a locker,
+ * so it lost two kits it used to walk over: part of the rise from 41%.)
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -1304,7 +1327,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   map: [
     "####################################",
     "###PPPPPP###################J#######",
-    "##........##............#......#####",
+    "##........K#............#......#####",
     "##........##............c......o..##",
     "#T...PP...##..GG....GG..#......##.##",
     "##...PP...##..GG....GG..#......##.##",
@@ -1315,13 +1338,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "#...B#.###.######c#B#############.##",
     "#.................................##",
     "#...###o###.T###c################.##",
-    "##o##.....###.......#############.##",
+    "##o##.....K##.......#############.##",
     "#.###.....##T.......#############.##",
     "#.###.....###.......#############.##",
     "#.#####F#####.......#############.##",
     "#..........##.......#############.##",
     "#.##############o################.##",
-    "#.#.......######.################.##",
+    "#.K.......######.################.##",
     "#.o..#.#..#####I.###########.......#",
     "#.#..#.#..#####I.###########.......L",
     "#.#.......#####I.###########.......#",
@@ -1333,7 +1356,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   rooms: {
     landing:      { name: "up-lift lobby", x0: 1, y0: 9, x1: 3, y1: 12 },
     cryoBay:      { name: "cryo bay 3", x0: 1, y0: 1, x1: 10, y1: 8 },
-    bayPassage:   { name: "bay passage", x0: 6, y0: 9, x1: 6, y1: 10 },
+    bayPassage:   { name: "bay passage", passage: true, x0: 6, y0: 9, x1: 6, y1: 10 },
     spine:        { name: "spine", runs: [[4, 32, 11], [12, 12, 12]] },   // with the fuel store systems terminal in its south wall
     turbineHall:  { name: "turbine hall", x0: 11, y0: 1, x1: 24, y1: 10 },
     controlRoom:  { name: "control room", x0: 24, y0: 1, x1: 31, y1: 6 },
@@ -1356,12 +1379,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The deck's own pack, added to what the crew carries down (as water reclamation's: 1 kit and 1 canister). (tune)
   pack: [{ item: "medkit", n: 1 }, { item: "water", n: 1, unknown: true }],
   finds: {
-    "1,19": [{ item: "flare", n: 1 }],                     // the emergency locker by the cable gallery door: light for the dark
-    "9,2": [{ item: "medkit", n: 1 }],                     // the bay's first-aid locker
     "17,14": [{ item: "thermite", n: 1, unknown: true }],  // Watch salvage on the workshop benches
-    "13,16": [{ item: "cell", n: 1, unknown: true }],
+    "9,19": [{ item: "cell", n: 1, unknown: true }],      // the far end of the dark cable gallery, past its Stripper (30 Nov 2026: was on the workshop floor)
     "5,13": [{ item: "coolant", n: 1, unknown: true }],    // the fuel store's shelves: what burning it out wins
-    "9,13": [{ item: "medkit", n: 1 }],                    // the fuel store's first-aid locker
+  },
+  // Wall lockers (30 Nov 2026, the stage 4 and 5 play test: the flare's "locker" made real): by square, what each holds.
+  crates: {
+    "2,19": [{ item: "flare", n: 1 }],                     // the emergency locker by the cable gallery door: light for the dark
+    "10,2": [{ item: "medkit", n: 1 }],                    // the bay's first-aid locker
+    "10,13": [{ item: "medkit", n: 1 }],                   // the fuel store's first-aid locker
   },
   enemies: [
     // The patrol: up and down the spine's east part, past the hall door and the spine alcove.
@@ -1389,14 +1415,16 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "1,9": {
       room: "landing",
       title: "Deck plan",
+      // the deck plan as a short list, one line an area (the stage 4 and 5 play test, 30 Nov 2026: Roger didn't see what the turbine
+      // hall was for; the fuel store's own terminal is on the spine)
       text: "CONCORDIA · ENGINEERING · DECK PLAN\n\n" +
-        "Cryo bay 3: north, up the bay passage. Sleepers on reserve power.\n" +
-        "Bay feed: junction box EJ-3, in the control room, through the turbine hall (north-east). The long way is the east " +
-        "passage.\n\n" +
-        "Turbine hall and control room: one section, one breaker, on the spine by the hall door. Trip it and the hall goes " +
-        "dark, the machines slow, and EJ-3 loses its own supply: reset it before you try the box.\n\n" +
-        "Cable gallery (south-west, off the west passage): lights failed. Emergency flares in the locker by the gallery door.\n\n" +
-        "Deck lift: south-east.",
+        "· Cryo bay 3: north, up the bay passage. Sleepers on reserve power.\n" +
+        "· Junction box EJ-3: the control room, north-east. The short way is through the turbine hall; the long way, the east passage.\n" +
+        "· Turbine hall: its breaker is on the spine by the hall door. Tripped, the hall goes dark and its machines slow, but EJ-3 " +
+        "is on the same breaker: reset it before you try the box.\n" +
+        "· Fuel store: beside this lobby. Its systems panel is on the spine.\n" +
+        "· Cable gallery: south-west, off the west passage. Lights failed; emergency flares in the locker by its door.\n" +
+        "· Deck lift: south-east.",
       textIf: [
         { when: "vary:workshopDoor=sealed", text: "Workshop, spine door: sealed by the Watch. The service passage reaches its back door." },
         { when: "vary:hallPair=walking", text: "Floor sensors, turbine hall: movement between the turbines." },
@@ -1436,7 +1464,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   sprinklers: { fuelStore: { terminal: "12,12" } },
   // Variation points (version 6 stage 4; prototype-brief-v6.md section 7), drafted with the deck.
   vary: {
-    salvage: { name: "salvage", shuffle: ["17,14", "13,16", "5,13"] },
+    salvage: { name: "salvage", shuffle: ["17,14", "9,19", "5,13"] },
     spineAmbush: { name: "spine ambush", options: [
       { id: "south", name: "spine alcove" },
       { id: "north", name: "spine north alcove", enemies: { a1: { slot: "northAlcove" } } },
@@ -1519,7 +1547,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     wakeRoom:      { name: "wake room", x0: 1, y0: 1, x1: 6, y1: 4 },
     bay:           { name: "test bay", x0: 7, y0: 1, x1: 17, y1: 4 },
     store:         { name: "dark store", x0: 18, y0: 2, x1: 22, y1: 4 },
-    spine:         { name: "spine", x0: 1, y0: 5, x1: 22, y1: 6 },   // with its north wall, where TJ-1 sits (version 6 stage 5)
+    spine:         { name: "spine", passage: true, x0: 1, y0: 5, x1: 22, y1: 6 },   // with its north wall, where TJ-1 sits (version 6 stage 5)
     workshop:      { name: "workshop", x0: 8, y0: 7, x1: 15, y1: 11 },
     growthPassage: { name: "Mend short cut", runs: [[17, 21, 10]] },
   },
@@ -1591,6 +1619,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * After the stage 3 play test (29 Nov 2026): a cut fuel line spills 3 steps, so the slick covers the fuel room's three eastern
  * columns and the inner squares of both its doors; the way round it (the spine to the south corridor and the lift passage) stays
  * dry (engine/test-fire.js). Sprinklers in the store leave a Spray for 10 turns. Layout unchanged.
+ * After the stage 4 and 5 play test (Roger, 30 Nov 2026): the fuel room's two doors moved from its middle column (x 5) to its west
+ * column (x 3), so a cut line's 3-step slick leaves a dry way in by either door.
  */
 (function (root, part) {
   if (typeof module === 'object' && module.exports) module.exports = part;
@@ -1610,11 +1640,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     "#.....#.........#......#",
     "###o#######c#######o#J##",
     "#......................#",
-    "#.###c##IIIT#B###c####.#",
+    "#.#c####IIIT#B###c####.#",
     "#.#.....######.......#.#",
     "#.#.....F####V.......E.L",
     "#.#...ff######.......#.#",
-    "#.###o################.#",
+    "#.#o##################.#",
     "#......................#",
     "########################",
   ],
@@ -1624,10 +1654,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     wakeRoom: { name: "wake room", x0: 1, y0: 1, x1: 5, y1: 4 },
     store:    { name: "store", x0: 7, y0: 2, x1: 15, y1: 4 },
     bay:      { name: "test bay", x0: 17, y0: 1, x1: 22, y1: 4 },
-    spine:    { name: "spine", x0: 1, y0: 6, x1: 22, y1: 6 },
+    spine:    { name: "spine", passage: true, x0: 1, y0: 6, x1: 22, y1: 6 },
     fuelRoom: { name: "fuel room", x0: 3, y0: 8, x1: 7, y1: 10 },
     pumpRoom: { name: "pump room", x0: 14, y0: 8, x1: 20, y1: 10 },
-    south:    { name: "south corridor", x0: 1, y0: 12, x1: 22, y1: 12 },
+    south:    { name: "south corridor", passage: true, x0: 1, y0: 12, x1: 22, y1: 12 },
   },
   slots: {},
   pack: [{ item: "medkit", n: 2 }, { item: "thermite", n: 1 }, { item: "coolant", n: 1 }, { item: "water", n: 1 }],
@@ -1700,7 +1730,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *             always, stuck, state:<id>, known:<codex id>, dead (a breakerDead fixture whose breaker is tripped), crateHolds,
  *             sprinklers (a terminal controlling a room's sprinklers), sprinklersOn / sprinklersOff / sprinklersUnpowered (those
  *             sprinklers; add :<room> for a named room's); a leading "!" means "not"). Deck terminals use the same (textIf).
- *             {wiredSection}: the section a wall fixture is wired to
+ *             {wiredSection}: the section a wall fixture is wired to; wiredBreaker (condition): that section has a breaker box, and
+ *             {wiredBreakerRoom}: the room beside it ("the spine"); {breakerFeeds}: a breaker box's rooms, and the junction box if it
+ *             is wired to that section; {besideRooms}: the rooms on the open squares beside a wall fixture (the stage 4 and 5 play
+ *             test, 30 Nov 2026: look cards say what a fixture serves)
  *             {role:Engineer}: the name of the crew member with that role; {sleepers}: sleepers left. In look, lookIf and
  *             lookInBay, also from the deck in play: {junction} (its junction box's name), {bay} (its bay's name), {floods}
  *             (the room a valve on this square floods)
@@ -1719,6 +1752,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *             square touching it passes a test ("conducts": water), the force is let loose into the touching squares ("around",
  *             the default) or only those that pass ("matching"); a live cut end releases Electricity whenever water reaches it,
  *             then becomes tripsTo (its breaker trips)
+ *   sign      a door or doorway carries a room sign: the name of the room beyond it (not a passage), read by looking at it, after
+ *             which the map prints the room's name (engine/look.js signAt; the stage 4 and 5 play test, 30 Nov 2026)
  *   arrival   the up lift (version 6 stage 5): the crew arrives beside it on a deck after the first (the validator checks)
  *   breakerDead  carries no current while its section's breaker is tripped (a cable; version 6 stage 3): cut, it lets nothing
  *             loose (cut.logDead), and a live end does nothing until the breaker is reset. Its section is that of the open squares
@@ -1737,7 +1772,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *             section (data/decks/ "breakers") has no power
  *   burns     "catches": it can catch fire (version 6 stage 3: a crate, insulation; catchesFrom, catchLog, catchNoise, catchCodex as
  *             on a state, data/states.js "burns")
- *   holds     a crate: it can hold items (data/decks/ "crates"); burnt out, they're lost
+ *   holds     a crate or a locker: it can hold items (data/decks/ "crates"); a crate burnt out loses them. openLog: the log line
+ *             when it's opened ({items}), instead of data/text.js fire.crate
  *   cut fields also: spill { state, reach }: a state left across the open floor up to reach walking steps from it when it's cut
  *             (a fuel line: a fuel slick, 2 steps)
  *   solid features in the material × force table: a flare (Light) falls onto the square in front of them (data/interactions.js)
@@ -1751,7 +1787,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     D: "sealedDoor", c: "closedDoor", o: "openDoor",
     T: "terminal", J: "junction", L: "lift", P: "pod", M: "growth",
     V: "valve", E: "cable", e: "cableLive", N: "node", B: "breaker",
-    C: "crate", I: "insulation", F: "fuelPipe", f: { f: "floor", st: ["fuel"] }, U: "liftUp", G: "turbine",
+    C: "crate", K: "locker", I: "insulation", F: "fuelPipe", f: { f: "floor", st: ["fuel"] }, U: "liftUp", G: "turbine",
   },
   types: {
     wall: {
@@ -1765,21 +1801,21 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       map: { fill: "#151b22", key: "Floor" },
     },
     sealedDoor: {
-      char: "D", solid: true, opaque: true, material: "steel", draw: "sealedDoor", way: "seal", actions: ["bypass", "cut"], opensTo: "openDoor", bump: "The door is sealed.",
+      char: "D", solid: true, opaque: true, material: "steel", draw: "sealedDoor", sign: true, way: "seal", actions: ["bypass", "cut"], opensTo: "openDoor", bump: "The door is sealed.",
       cut: { to: "openDoor", hp: 3, noise: "loud", codex: "doorCut",
              logPart: "{actor} cuts into the seal. Sparks, and a shriek of metal.", log: "{actor} cuts through the seal. The door falls open." },
       look: { title: "Sealed door", text: "Hazard stripes and a red lock light. {role:Engineer} can try to bypass the seal; anyone else would have to force it." },
       map: { fill: "#151b22", bar: "#e5544b", key: "Sealed door" },
     },
     closedDoor: {
-      char: "c", solid: true, opaque: true, material: "steel", draw: "door", way: "door", actions: ["openDoor"], opensTo: "openDoor", bump: "The door is shut. Face it to open it.",
+      char: "c", solid: true, opaque: true, material: "steel", draw: "door", sign: true, way: "door", actions: ["openDoor"], opensTo: "openDoor", bump: "The door is shut. Face it to open it.",
       powered: true, stuckActions: ["forceDoor"],
       look: { title: "Closed door", text: "Shut. Constructs can't open doors. Face it to open it." },
       lookIf: [{ when: "stuck", text: "No power: it's stuck shut. It could be forced." }],
       map: { fill: "#151b22", bar: "#f2a93b", key: "Door, shut" },
     },
     openDoor: {
-      char: "o", solid: false, opaque: false, material: "steel", draw: "doorway", actions: ["closeDoor"], closesTo: "closedDoor",
+      char: "o", solid: false, opaque: false, material: "steel", draw: "doorway", sign: true, actions: ["closeDoor"], closesTo: "closedDoor",
       powered: true, stuckActions: [],
       look: { title: "Open doorway", text: "The door stands open. Closing it shuts out any construct on the other side." },
       lookIf: [{ when: "stuck", text: "No power: it's stuck open and won't close." }],
@@ -1789,6 +1825,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       char: "T", solid: true, opaque: true, material: "steel", draw: "terminal", actions: ["readTerminal", "sprinklersOff", "sprinklersOn", "setOffSprinklers"], bump: "A terminal.",
       look: { title: "Terminal", text: "A wall terminal, screen glowing green." },
       lookIf: [{ when: "read", text: "Already read. Face it to read it again." }, { when: "unread", text: "Locked. {role:Technician} can try to get in." },
+               // (the sprinkler line names its room, and the terminal's own screen explains its area: the stage 4 and 5 play test)
                { when: "sprinklers", text: "It controls the {sprinklerRoom} sprinklers ({sprinklerState})." }],
       map: { fill: "#7ee0a8", key: "Terminal" },
     },
@@ -1798,7 +1835,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       // tripped, so neither Restore power nor Charge the lamp works until it's reset (data/actions.js "deadAhead")
       breakerDead: true,
       look: { title: "Junction box {junction}", text: "A grey cabinet with hazard banding. It feeds {bay}." },
-      lookIf: [{ when: "dead", text: "Its panel is dark: no power to the box while the {wiredSection} breaker is tripped." },
+      lookIf: [{ when: "wiredBreaker", text: "Fed from the {wiredSection} section; its breaker is by {wiredBreakerRoom}." },
+               { when: "dead", text: "Its panel is dark: no power to the box while the {wiredSection} breaker is tripped." },
                { when: "powered", text: "Status light green: the bay's feed is on." },
                { when: "unpowered", text: "Status light red: no power to the cryo bay." }],
       map: { fill: "#e5544b", fillPowered: "#5fc48a", key: "Junction box, off", keyPowered: "Junction box, on" },
@@ -1865,7 +1903,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       map: { fill: "#3a4a42", key: "Wrecked terminal" },
     },
     jammedDoor: {
-      char: "j", solid: true, opaque: true, material: "steel", draw: "jammedDoor", way: "cut", actions: ["cut"], bump: "The door is jammed shut.",
+      char: "j", solid: true, opaque: true, material: "steel", draw: "jammedDoor", sign: true, way: "cut", actions: ["cut"], bump: "The door is jammed shut.",
       cut: { to: "openDoor", hp: 3, noise: "loud", codex: "doorCut",
              logPart: "{actor} cuts into the jammed door. Sparks, and a shriek of metal.", log: "{actor} cuts through. The door falls open." },
       look: { title: "Jammed door", text: "The lock is ruined: it won't open now. It could be cut through, slowly and loudly." },
@@ -1890,7 +1928,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       cut: { to: "cableLive", release: "electricity", codex: "shock", log: "{actor} cuts the cable. The live end drops, spitting sparks.",
              logDead: "{actor} cuts the cable. The end drops, dead: the breaker is tripped." },
       look: { title: "Cable duct", text: "The panel hangs open on a fat power cable. It runs down to the floor here." },
-      lookIf: [{ when: "dead", text: "Dead while the {wiredSection} breaker is tripped." }, { when: "!dead", text: "Still live: it hums." }],
+      lookIf: [{ when: "wiredBreaker", text: "On the {wiredSection} section; its breaker is by {wiredBreakerRoom}." },
+               { when: "dead", text: "Dead while the {wiredSection} breaker is tripped." }, { when: "!dead", text: "Still live: it hums." }],
       lookKnown: { codex: "shock", text: "Cut, it would shock anything standing in water next to it." },
       map: { fill: "#c9a13b", key: "Cable duct" },
     },
@@ -1913,13 +1952,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       char: "B", solid: true, opaque: true, material: "steel", tags: ["electronic"], draw: "breaker", actions: ["tripBreaker"], switchTo: "breakerOff",
       bump: "A breaker box.",
       look: { title: "Breaker box", text: "A grey box with a heavy red lever, labelled for the {breakerSection}. Live." },
-      lookIf: [{ when: "always", text: "Trip it and the {breakerSection} goes dark: its doors stick, the Mend there slows, and a cryo bay there loses sleepers." }],
+      lookIf: [{ when: "always", text: "It feeds {breakerFeeds}." },
+               { when: "always", text: "Trip it and the {breakerSection} goes dark: its doors stick, the Mend there slows, and a cryo bay there loses sleepers." }],
       map: { fill: "#b8862e", key: "Breaker box, live" },
     },
     breakerOff: {
       char: "b", solid: true, opaque: true, material: "steel", tags: ["electronic"], draw: "breakerOff", actions: ["resetBreaker"], switchTo: "breaker", cutsSection: true,
       bump: "A tripped breaker box.",
       look: { title: "Breaker box, tripped", text: "The red lever is down. The {breakerSection} has no power: dark, its doors stuck, the Mend slowed." },
+      lookIf: [{ when: "always", text: "It feeds {breakerFeeds}." }],
       map: { fill: "#5a4220", key: "Breaker box, tripped" },
     },
     // ---------- Fire (version 6 stage 3; interactions.md section 10, "Fire")
@@ -1933,6 +1974,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
                { when: "!crateHolds", text: "Nothing in it now." },
                { when: "state:scorched", text: "Whatever was inside burned with it." }],
       map: { fill: "#8a6a44", key: "Crate" },
+    },
+    // A wall locker (the stage 4 and 5 play test, Roger 30 Nov 2026; environment.md section 9): steel, set into a bulkhead, holding
+    // supplies (data/decks/ "crates", as a crate does). Opened from in front, a turn. It doesn't burn. A terminal's "in the locker"
+    // means one of these.
+    locker: {
+      char: "K", solid: true, opaque: true, material: "steel", holds: true, draw: "locker", actions: ["openLocker"],
+      openLog: "The locker holds: {items}. Into the pack.",
+      bump: "A wall locker.",
+      look: { title: "Wall locker", text: "A steel locker set into the bulkhead, its door stencilled EMERGENCY under a white cross." },
+      lookIf: [{ when: "crateHolds", text: "Its catch is shut. Face it to open it." }, { when: "!crateHolds", text: "Open and empty." }],
+      map: { fill: "#7a8c9a", line: "#1b2530", key: "Locker" },
     },
     // Polymer insulation on the wall: it catches, and a run of it carries a fire along the wall.
     insulation: {
@@ -1949,6 +2001,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       bump: "A fuel line.",
       cut: { to: "fuelPipeCut", spill: { state: "fuel", reach: 3 }, codex: "fuelSpill", log: "{actor} cuts the fuel line. Fuel gushes out across the deck." },
       look: { title: "Fuel line", text: "A yellow-banded pipe stencilled AUX GENERATOR FEED. It sweats a faint chemical smell." },
+      lookIf: [{ when: "always", text: "It runs by {besideRooms}." }],
       lookKnown: { codex: "fuelSpill", text: "Cut, it spills a fuel slick onto the deck beside it." },
       map: { fill: "#b8a23a", key: "Fuel line" },
     },
@@ -2341,8 +2394,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // ---------- The context button outside a fight. "@feature": the actions the feature ahead offers (data/features.js).
   // A step that is a list is a group: if more than one of its actions is possible, the page offers them as a choice.
   // "@states": the actions offered by states on the square ahead (data/states.js).
-  // Light it (the stage 3 play test) joins the group, so facing a full crate the page offers Open the crate or Light it.
-  exploreOrder: ["engage", ["@feature", "@states", "lightIt"], "treat", "wait"],
+  // Light it (the stage 3 play test) was in the group until the stage 4 and 5 play test (Roger, 30 Nov 2026: too easy to press by
+  // mistake); it is now a try, offered from the look card only (tries.lightIt).
+  exploreOrder: ["engage", ["@feature", "@states"], "treat", "wait"],
   explore: {
     engage: {
       requires: [{ cond: "enemyVisibleAhead" }], uses: "fight",
@@ -2434,6 +2488,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       uses: "turn", requires: [{ cond: "crateHolds" }], label: "Open the crate", who: "Takes a turn",
       then: [{ effect: "openCrate" }],
     },
+    // A wall locker (30 Nov 2026): the same as a crate, its own words.
+    openLocker: {
+      uses: "turn", requires: [{ cond: "crateHolds" }], label: "Open the locker", who: "Takes a turn",
+      then: [{ effect: "openCrate" }],
+    },
     sprinklersOff: {
       uses: "turn", requires: [{ cond: "termRead" }, { cond: "sprinklerTerminal" }, { cond: "sprinklersOn" }],
       label: "Switch off the {sprinklerRoom} sprinklers", who: "They won't spray when something there burns",
@@ -2448,15 +2507,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       uses: "turn", requires: [{ cond: "termRead" }, { cond: "sprinklerTerminal" }, { cond: "sprinklersPowered" }],
       label: "Set off the {sprinklerRoom} sprinklers", who: "Soaks the room, fires out · loud, from the room",
       then: [{ effect: "sprinklers", set: "spray" }],
-    },
-    // Light it (the stage 3 play test, Roger 29 Nov 2026): the cutter's carrier, from the front row, puts Heat on something
-    // flammable straight ahead (a crate, insulation, a fuel slick) to start a fire on purpose. No roll. Outside a fight only (the
-    // context button); in a fight, a miss with the cutter can already start one.
-    lightIt: {
-      actor: { tool: "cut" }, force: "tool", uses: "turn", noise: "normal",
-      requires: [{ cond: "actorUp" }, { cond: "frontRow" }, { cond: "aheadCatches" }],
-      label: "Light it", who: "{actor} sets the {featureName} alight with the cutter",
-      then: [{ effect: "log", text: "{actor} puts the cutter to the {featureName}." }, { effect: "applyForce", at: "ahead" }],
     },
     // Charging the lamp at a powered junction box: rules.lamp junctionCharge a turn.
     chargeLamp: {
@@ -2492,7 +2542,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // fightAtConstruct: in a fight, a try whose target is a construct resolves as this fight row (close-up use rolls the item's
   // closeRoll; the stage 3 play test); at a square, underfoot or the crew it stays sure.
   // requires: as on the other rows (lampLow: the charge is offered only while the lamp isn't full).
+  // exploreOnly: offered outside a fight only (not among the pack's options on a crew card in a fight).
   tries: {
+    // Light it (the stage 3 play test, Roger 29 Nov 2026; moved off the action button to the look card, 30 Nov 2026): the cutter's
+    // carrier, from the front row, puts Heat on something flammable straight ahead (a crate, insulation, a fuel slick) to start a
+    // fire on purpose. No roll. exploreOnly: never among the pack's options in a fight, where a miss with the cutter can already
+    // start one.
+    lightIt: {
+      targets: ["ahead"], front: ["ahead"], squaresOnly: true, exploreOnly: true, actor: { tool: "cut" }, force: "tool", uses: "turn", noise: "normal",
+      requires: [{ cond: "actorUp" }, { cond: "frontRow" }, { cond: "aheadCatches" }],
+      label: "Light it", who: "{actor} sets the {featureName} alight with the cutter",
+      then: [{ effect: "log", text: "{actor} puts the cutter to the {featureName}." }, { effect: "applyForce", at: "try" }],
+    },
     spray: {
       perItem: "spray", targets: ["ahead", "underfoot", "crew"], front: ["ahead", "underfoot"], fightAtConstruct: "closeUse", reach: "sprayRange", actor: { any: true }, force: "item", uses: "turn", noise: "item",
       label: "Spray {item} {at}", who: "{expect} · {chargesLeft}",
@@ -2984,6 +3045,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
               short: "a square short of the {name}", beyond: "a square beyond the {name}", onIt: "against the {name} anyway",
               otherRanges: "Or throw to another range", lobShort: "lob", crewInShort: "crew in blast" },
   // Warnings about what the crew stands on (version 6 stage 3; data/states.js "warn").
+  // Room signs (the stage 4 and 5 play test, 30 Nov 2026): what a door's sign says on the look card; {name} in capitals.
+  sign: { look: "A sign above it: {name}." },
   underfoot: { thaw: "The ice underfoot is thinning." },
   // A live cut end (version 6 stage 3): its sparks reaching nothing that carries them ({name}: what's there, the ice), and its
   // breaker tripping after a shock.
@@ -5344,7 +5407,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       if (!items) return;
       delete S.crates[k];
       for (const p of items) K.addToPack(p);
-      log(TEXT.fire.crate.replace("{items}", items.map(K.findName).join(", ")));
+      log((featureAt(x, y).openLog || TEXT.fire.crate).replace("{items}", items.map(K.findName).join(", ")));
     },
     sprinklers: (p) => {
       const r = sprinklerRoomAhead();
@@ -5500,6 +5563,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const out = [], TR = A.tries || {};
     for (const id of Object.keys(TR)) {
       const row = TR[id];
+      if (row.exploreOnly) continue;
       for (const item of row.perItem ? packWith(row.perItem) : [undefined]) for (const at of row.targets) {
         if ((row.front || []).indexOf(at) >= 0 && rowOf(m) !== "front") continue;
         if (row.actor && row.actor.tool && !m.weapons.some(w => WEAPONS[w].tool === row.actor.tool)) continue;
@@ -6327,11 +6391,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * Words ({name}) and conditions are shared by a feature's look and lookIf (data/features.js) and a terminal's title, text and
  * textIf (data/decks/ "terminals"). Both lists are below (WORDS, CONDITIONS) and the deck validator checks terminals against
  * them. A condition or word is read at the square it belongs to: the square looked at, or the terminal's own square.
+ *
+ * Room signs (the stage 4 and 5 play test, Roger 30 Nov 2026; environment.md section 9): a door or doorway (a feature with
+ * "sign") carries the name of the room beyond it, seen from the crew's side; never a passage (a room drawn as runs, or marked
+ * passage: true). signAt says what a sign shows; readSign is the one function here that changes the game: looking at a sign
+ * records its room in S.signs, and the map then prints the room's name (roomLabels).
  */
 (function (root, part) {
   // the vocabulary, for the deck validator (engine/validate.js); "role:", "state:", "known:" and "sprinklersOn:" etc. take a name
-  part.WORDS = ["role:", "sleepers", "junction", "bay", "floods", "breakerSection", "sprinklerRoom", "sprinklerState", "sprinklerStatus", "wiredSection"];
-  part.CONDITIONS = ["always", "stuck", "dead", "crateHolds", "sprinklers", "sprinklersOn", "sprinklersOff", "sprinklersUnpowered", "powered", "unpowered",
+  part.WORDS = ["role:", "sleepers", "junction", "bay", "floods", "breakerSection", "sprinklerRoom", "sprinklerState", "sprinklerStatus", "wiredSection",
+    "breakerFeeds", "wiredBreakerRoom", "besideRooms"];
+  part.CONDITIONS = ["always", "stuck", "dead", "wiredBreaker", "crateHolds", "sprinklers", "sprinklersOn", "sprinklersOff", "sprinklersUnpowered", "powered", "unpowered",
     "read", "unread", "inBayPowered", "inBayUnpowered", "state:", "known:", "vary:", "sprinklersOn:", "sprinklersOff:", "sprinklersUnpowered:"];
   if (typeof module === 'object' && module.exports) module.exports = part;
   else (root.CrawlerEngineParts = root.CrawlerEngineParts || {}).look = part;
@@ -6362,6 +6432,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "always": return true;
       case "stuck": return K.stuckAt(x, y);
       case "dead": return K.deadAt(x, y);
+      case "wiredBreaker": return !!wiredBreakerAt(x, y);
       case "crateHolds": return !!(S.crates || {})[k];
       case "sprinklers": return !!sprinklerRoom(x, y);
       case "sprinklersOn": case "sprinklersOff": case "sprinklersUnpowered": return sprinklerIs(when, sprinklerRoom(x, y));
@@ -6382,6 +6453,45 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return V.name || "flooded section";
   }
   const sprinklerRoom = (x, y) => K.sprinklerRoomOf(x, y);
+  // ---------- What a fixture serves (the stage 4 and 5 play test, 30 Nov 2026; environment.md section 9): look cards say it in
+  // ship words, built from the deck's data so they can't drift from what the fixture does.
+  // The deck's rooms holding a square (by the order the deck lists them), and the rooms on the open squares beside a wall fixture.
+  const roomsAt = (x, y) => { const D = K.deck(); return Object.keys(D.rooms || {}).filter(r => K.Layout.inRoom(D, r, x, y)); };
+  function roomsBeside(x, y) {
+    const out = [];
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const a = x + dx, b = y + dy;
+      if (K.solidAt(a, b)) continue;
+      const r = roomsAt(a, b)[0];
+      if (r && out.indexOf(r) < 0) out.push(r);
+    }
+    return out;
+  }
+  const roomName = r => ((K.deck().rooms || {})[r] || {}).name || r;
+  const andList = t => (t.length < 2 ? t.join("") : t.slice(0, -1).join(", ") + " and " + t[t.length - 1]);
+  const theList = names => andList(names.map(n => "the " + n));
+  // A breaker box's section: its rooms, and the deck's junction box if it is wired to that section.
+  function breakerFeeds(x, y) {
+    const D = K.deck(), id = ((D.breakers || {})[key(x, y)] || {}).section, Sec = id && (D.sections || {})[id];
+    if (!Sec) return "";
+    const parts = Sec.rest ? ["the rest of the deck"] : (Sec.rooms || []).map(r => "the " + roomName(r));
+    const J = D.junction;
+    if (J && J.name && K.wiredSectionAt(J.x, J.y) === id) parts.push("junction box " + J.name);
+    return andList(parts);
+  }
+  // The breaker box of the section a fixture is wired to, as "x,y", or null.
+  function wiredBreakerAt(x, y) {
+    const D = K.deck(), id = K.wiredSectionAt(x, y);
+    return id ? Object.keys(D.breakers || {}).find(k => D.breakers[k].section === id) || null : null;
+  }
+  function wiredBreakerRoom(x, y) {
+    const k = wiredBreakerAt(x, y);
+    if (!k) return "";
+    // the room the crew stands in to reach it: one outside the section it cuts, if it has one
+    const [bx, by] = k.split(",").map(Number), D = K.deck(), own = ((D.sections || {})[D.breakers[k].section] || {}).rooms || [];
+    const here = roomsBeside(bx, by), outside = here.filter(r => own.indexOf(r) < 0);
+    return theList((outside.length ? outside : here).slice(0, 1).map(roomName));
+  }
   // A room's sprinklers: on (armed, with power), off (switched off at a terminal) or on with no power. "" for no sprinkler room.
   function sprinklerMode(r) { return !r ? "" : !K.sprinklersOn(r) ? "off" : K.roomPowered(r) ? "on" : "noPower"; }
   function sprinklerIs(when, r) { return !!r && sprinklerMode(r) === { sprinklersOn: "on", sprinklersOff: "off", sprinklersUnpowered: "noPower" }[when]; }
@@ -6395,7 +6505,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       .replace(/\{sprinklerRoom\}/g, () => { const r = sprinklerRoom(x, y); return r ? ((D.rooms || {})[r] || {}).name || r : ""; })
       .replace(/\{sprinklerState\}/g, () => mode() ? SW.look[mode()] : "")
       .replace(/\{sprinklerStatus\}/g, () => mode() ? SW.terminal[mode()] : "")
-      .replace(/\{wiredSection\}/g, () => { const id = K.wiredSectionAt(x, y), Sec = id && (D.sections || {})[id]; return Sec ? Sec.name : "section"; });
+      .replace(/\{wiredSection\}/g, () => { const id = K.wiredSectionAt(x, y), Sec = id && (D.sections || {})[id]; return Sec ? Sec.name : "section"; })
+      .replace(/\{breakerFeeds\}/g, () => breakerFeeds(x, y))
+      .replace(/\{wiredBreakerRoom\}/g, () => wiredBreakerRoom(x, y))
+      .replace(/\{besideRooms\}/g, () => theList(roomsBeside(x, y).map(roomName)));
   }
   // What a terminal's screen shows now (data/decks/ "terminals"): its title, and its text with the words filled in, then each
   // textIf line whose condition holds, as a paragraph of its own.
@@ -6405,6 +6518,41 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const [x, y] = k.split(",").map(Number);
     const lines = [t.text || ""].concat((t.textIf || []).filter(w => lookHolds(w.when, x, y)).map(w => w.text));
     return { title: fillAt(t.title || "Terminal", x, y), text: lines.filter(Boolean).map(l => fillAt(l, x, y)).join("\n\n") };
+  }
+  // ---------- Room signs
+  const passageRoom = r => { const R = (K.deck().rooms || {})[r]; return !R || !!R.runs || !!R.passage; };
+  // The sign on a door or doorway: the room on its far side from the crew (beside the crew's square, the one it faces).
+  function signAt(x, y) {
+    if (!featureAt(x, y).sign) return null;
+    for (const [dx, dy] of [[0, 1], [1, 0]]) {
+      const A = [x - dx, y - dy], B = [x + dx, y + dy];
+      if (K.solidAt(A[0], A[1]) || K.solidAt(B[0], B[1])) continue;
+      const dA = Math.abs(A[0] - S.px) + Math.abs(A[1] - S.py), dB = Math.abs(B[0] - S.px) + Math.abs(B[1] - S.py);
+      let far = dA > dB ? A : dB > dA ? B : null;
+      if (!far) { const [fx, fy] = K.rel(1, 0); far = fx === A[0] && fy === A[1] ? A : fx === B[0] && fy === B[1] ? B : null; }
+      if (!far) return null;
+      const r = roomsAt(far[0], far[1]).find(id => !passageRoom(id));
+      return r ? { room: r, name: roomName(r), read: !!(S.signs || {})[r] } : null;
+    }
+    return null;
+  }
+  // Looking at a sign: its room is read, and the map labels it from then on.
+  function readSign(x, y) {
+    const sg = signAt(x, y);
+    if (!sg) return null;
+    S.signs = S.signs || {};
+    S.signs[sg.room] = 1;
+    return Object.assign(sg, { read: true });
+  }
+  // Where the map prints each read room's name: the middle of its open squares.
+  function roomLabels() {
+    const D = K.deck();
+    return Object.keys(S.signs || {}).filter(r => (D.rooms || {})[r]).map(r => {
+      const sq = K.Layout.roomSquares(D, r).filter(([a, b]) => !K.solidAt(a, b));
+      if (!sq.length) return null;
+      const mid = i => (Math.min(...sq.map(q => q[i])) + Math.max(...sq.map(q => q[i]))) / 2;
+      return { room: r, name: roomName(r), x: mid(0), y: mid(1) };
+    }).filter(Boolean);
   }
   function describeSquare(x, y) {
     const F = featureAt(x, y), k = key(x, y);
@@ -6425,6 +6573,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const lv = K.lightAt(x, y), L = K.R.light.levels[lv], T = TEXT.light.look[lv];
       if (T) extra.push(T.replace("{view}", L.view).replace("{seen}", L.seen));
     }
+    // a room sign on a door or doorway (data/text.js "sign")
+    const sg = signAt(x, y);
+    if (sg) extra.push(TEXT.sign.look.replace("{name}", sg.name.toUpperCase()));
     // items lying here (data/decks/ "finds")
     const here = findsAt(x, y);
     if (here) extra.push(`Lying here: ${here.map(findName).join(", ")}. Walk onto it to pick it up.`);
@@ -6444,7 +6595,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return { title: `${e.name}, ${cond}`, text: [L.enemies[e.type] || "", ...state].join(" ").trim(), where: whereText(e.x, e.y), kind: "enemy", id: e.id };
   }
 
-  return { whereText, inBay, describeSquare, describeEnemy, floodsName, terminalScreen };
+  return { whereText, inBay, describeSquare, describeEnemy, floodsName, terminalScreen, signAt, readSign, roomLabels };
 });
 
 </script>
@@ -6686,7 +6837,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         crates: JSON.parse(JSON.stringify(D.crates || {})), // what's in each crate: "x,y" → pack entries (version 6 stage 3)
         sprinklers: {},                                // a room's sprinklers switched off at a terminal: room → "off"
         log: D.startLog.map(t => t.replace("{sleepers}", C.sleepers)),
-        termRead: {}, over: false, finished: false,
+        termRead: {}, signs: {}, over: false, finished: false,   // signs: the rooms whose sign the crew has read (engine/look.js)
         turn: 0,                                       // deck turns: steps, waits, actions, and each combat round
         clock: { sleepers: C.sleepers, start: C.sleepers, since: 0, powered: false, poweredAt: null },
         stats: { time: 0, rests: 0, restTurns: 0, liftTime: null, saved: null, used: {}, tries: { n: 0, effect: 0, seen: 0, nothing: 0, items: 0 }, noise: {},
@@ -6792,7 +6943,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       "exploreContext", "exploreChoices", "treatFor", "act", "rest", "worldTurn",
       "packCount", "packList", "chargesLeft", "itemName", "known", "codexEntry", "codexList", "codexIds", "seedCodex", "forgetCodex", "learn",
       "applyForce", "expectFor", "openValve", "fedBy", "waterFrom", "enemyArmour", "enemySpeed", "enemyStates", "turnsLeft",
-      "describeSquare", "describeEnemy", "whereText", "terminalScreen",
+      "describeSquare", "describeEnemy", "whereText", "terminalScreen", "signAt", "readSign", "roomLabels",
       "deckTurn", "turnsToLoss", "powerTry", "restorePower", "restPlan", "restRun", "shortOfEnd",
       "initMod", "actionPlace", "packOptions", "tryTarget", "lastPackOption", "bayFed", "baySection", "breakerSection", "breakerSectionId", "toggleLamp", "swapPlaces",
       "lampOn", "lampBoost", "sectionCut", "sectionLive", "stuckAt", "actionsAt", "strikeAdv", "settle", "deadAt", "wiredSectionAt", "catchesAt", "catcherAt", "burningAt", "harmAt", "smokyAt", "glowAt", "veilAt", "veiled", "fireTurn", "spray", "sprinklersOn", "roomPowered", "missForce", "around", "radiusSquares", "blastTargets", "blastSquares", "throwRanges", "defaultRange", "throwLanding", "crewInBlast", "radiusOf",
@@ -6877,6 +7028,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const WALL = [78, 90, 104], DOOR = [62, 68, 78], AMB = [242, 169, 59];
     if (type === "growth") return drawGrowth(q, k, x, y);
     if (type === "crate") return drawCrate(q, k, x, y, lw);
+    if (type === "locker") return drawLocker(q, k, x, y, lw, WALL);
     if (type === "breaker" || type === "breakerOff") return drawBreaker(q, k, type === "breakerOff", lw);
     if (type === "node" || type === "nodeDead") { drawGrowth(q, k * 0.8, x, y); return drawNode(q, k, type === "node", lw); }
     const door = type === "sealedDoor" || type === "jammedDoor" || type === "door" || type === "lift" || type === "liftUp";
@@ -6888,7 +7040,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       seg(q, 0.5, 0.19, 0.5, 0.86, rgb([40, 48, 58], k), lw);
       poly(sub(q, 0.08, 0.2, 0.62, 0.78), rgb([52, 60, 70], k));
       poly(sub(q, 0.58, 0.92, 0.3, 0.36), rgb([58, 66, 78], k));
-    } else if (door && type !== "liftUp") {
+    } else if (type === "sealedDoor" || type === "jammedDoor" || type === "door") {
+      // (the lift used to fall into this branch and was drawn as a shut door: fixed after the stage 4 and 5 play test, 30 Nov 2026)
       // sealed doors carry hazard stripes and a red lock; ordinary shut doors a plain band and a green light
       const sealed = type === "sealedDoor" || type === "jammedDoor";
       poly(sub(q, 0.06, 0.94, 0.19, 0.27), rgb(type === "jammedDoor" ? [122, 58, 54] : sealed ? AMB : [120, 136, 152], k * 0.85));
@@ -6988,7 +7141,25 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       poly(sub(q, 0.44, 0.56, 0.08, 0.13), rgb([40, 44, 50], k));
     }
   }
-  // A cargo crate (version 6 stage 3): a squat polymer box filling the square, with straps; charred once scorched.
+  // A wall locker (30 Nov 2026): the bulkhead, with a tall steel door set into it, a white cross on it; standing open and dark
+  // inside once it has been emptied.
+  function drawLocker(q, k, x, y, lw, WALL) {
+    poly(q, rgb(WALL, k));
+    seg(q, 0, 0.14, 1, 0.14, rgb([30, 36, 44], k), lw);
+    seg(q, 0, 0.86, 1, 0.86, rgb([30, 36, 44], k), lw);
+    const full = !!(S.crates || {})[G.key(x, y)];
+    poly(sub(q, 0.26, 0.74, 0.24, 0.82), rgb([30, 34, 40], k));
+    if (full) {
+      poly(sub(q, 0.28, 0.72, 0.26, 0.8), rgb([118, 134, 146], k));
+      poly(sub(q, 0.45, 0.55, 0.36, 0.56), rgb([228, 232, 236], k));
+      poly(sub(q, 0.38, 0.62, 0.42, 0.5), rgb([228, 232, 236], k));
+      poly(sub(q, 0.64, 0.68, 0.5, 0.6), rgb([60, 66, 74], k));
+    } else {
+      poly(sub(q, 0.28, 0.72, 0.26, 0.8), rgb([14, 16, 20], k));
+      poly(sub(q, 0.66, 0.8, 0.26, 0.8), rgb([96, 110, 122], k));   // the door swung open
+    }
+  }
+    // A cargo crate (version 6 stage 3): a squat polymer box filling the square, with straps; charred once scorched.
   function drawCrate(q, k, x, y, lw) {
     const burnt = G.hasState(x, y, "scorched");
     poly(q, rgb([12, 14, 16], k));                         // the dark of the room beyond, above the crate
@@ -7121,6 +7292,26 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const FLOORS = { water: (q, k) => drawWater(q, k), ice: (q, k) => drawIce(q, k), scar: (q, k) => drawScar(q, k), frost: (q, k) => drawFrost(q, k),
     flare: (q, k) => drawFlare(q, k), fuel: (q, k) => drawFuel(q, k), scorch: (q, k) => drawScorch(q, k), fire: (q, k) => drawFlames(q, k) };
   const FLOOR_ORDER = ["fuel", "scorch", "water", "ice", "scar", "frost", "flare", "fire"];
+  // A room sign (the stage 4 and 5 play test, 30 Nov 2026; engine/look.js signAt): a pale plate at the top of a door or doorway,
+  // naming the room beyond it. Until the crew has looked at it (tapped it), it shows only lines of lettering; once read, the name
+  // itself, when the plate is big enough to letter.
+  function drawSign(q, k, x, y) {
+    const sg = G.signAt(x, y);
+    if (!sg) return;
+    const P = sub(q, 0.2, 0.8, 0.025, 0.115);
+    poly(P, rgb([206, 198, 172], k));
+    const x0 = P[0][0], x1 = P[1][0], y0 = P[0][1], y1 = P[3][1], h = y1 - y0, w = x1 - x0;
+    if (sg.read && h >= 7) {
+      ctx.save(); ctx.fillStyle = rgb([28, 32, 38], 1); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `600 ${Math.round(h * 0.72)}px system-ui, sans-serif`;
+      ctx.fillText(sg.name.toUpperCase(), (x0 + x1) / 2, (y0 + y1) / 2 + h * 0.04, w * 0.9);
+      ctx.restore();
+    } else {
+      const lw = Math.max(1, h * 0.16);
+      seg(P, 0.14, 0.4, 0.86, 0.4, rgb([60, 60, 56], k), lw);
+      seg(P, 0.24, 0.68, 0.7, 0.68, rgb([60, 60, 56], k), lw);
+    }
+  }
   // An open doorway: a frame on the near edge of its square.
   function drawFrame(q, k) {
     poly(sub(q, 0, 0.09, 0, 1), rgb([62, 68, 78], k));
@@ -7312,6 +7503,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
             if (seenOpen(bx, by) || (d === 1 && l === 0)) {
               const k = kFar(bx, by, d - 1);
               drawFace(c, q, k, d, x, y);
+              if (F.sign) drawSign(q, k, x, y);
               if (G.burningAt(x, y)) drawFlames(q, k, (q[2][1] - q[1][1]) * 0.4);
               mark(q, { kind: "square", x, y });
             } else {
@@ -7326,6 +7518,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
           if (c === "doorway" && d >= 1) {
             const q = [[sx(l - 0.5, d), top(d)], [sx(l + 0.5, d), top(d)], [sx(l + 0.5, d), bot(d)], [sx(l - 0.5, d), bot(d)]];
             drawFrame(q, kNear(x, y, d));
+            if (F.sign) drawSign(q, kNear(x, y, d), x, y);
             mark([q[0], q[1], [q[1][0], q[1][1] + (q[2][1] - q[1][1]) * 0.17], [q[0][0], q[0][1] + (q[3][1] - q[0][1]) * 0.17]], { kind: "square", x, y });
           }
           // only a construct the crew really sees (not one hidden in smoke) is drawn
@@ -7688,6 +7881,17 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       }
       paint(g, X, Y, s, L);
     }
+    // the names of rooms whose sign the crew has read (the stage 4 and 5 play test, 30 Nov 2026; engine/look.js roomLabels),
+    // over the middle of each room, under the marks
+    const font = getComputedStyle(document.body).fontFamily, fsz = Math.max(9, Math.min(12, s * 0.9));
+    g.font = "600 " + fsz + "px " + font; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+    for (const L of G.roomLabels()) {
+      const X = ox + (L.x + 0.5) * s, Y = oy + (L.y + 0.5) * s, t = L.name.toUpperCase();
+      if (X < -60 || X > w + 60 || Y < -10 || Y > h + 10) continue;
+      g.lineWidth = 3; g.strokeStyle = "rgba(7,9,12,0.9)"; g.strokeText(t, X, Y);
+      g.fillStyle = "#e8dcb8"; g.fillText(t, X, Y);
+    }
+    g.textAlign = "start";
     // constructs: a dot for each the crew can see; a faded ring where one was last seen or heard (version 6 stage 1)
     for (const [id, m] of Object.entries(S.marks || {})) if (S.seen[G.key(m.x, m.y)]) paint(g, ox + m.x * s, oy + m.y * s, s, { ghost: MARKS.ghost });
     for (const e of G.living()) if (G.crewSees(e)) {
@@ -7765,12 +7969,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
 
   // ---------- Tap to look: a small card near the finger describing what is drawn there. Free, in or out of a fight;
-  // it changes nothing. It closes on a tap anywhere else, or when the view changes.
+  // it changes nothing, except that looking at a room sign reads it (engine/look.js readSign). It closes on a tap anywhere else, or when the view changes.
   let lookKey = null;
   const viewKey = () => { const S = App.G.S; return [S.px, S.py, S.dir, S.turn, S.round, S.mode].join(","); };
   App.lookAt = function (x, y) {
     const G = App.G, hit = App.hitTest(x, y);
     if (!hit) { App.hideLook(); return null; }
+    // a room sign is read by looking at it: the map labels the room from then on, and the plate shows its name
+    if (hit.kind === "square" && G.readSign(hit.x, hit.y)) App.render();
     const d = hit.kind === "enemy" ? G.describeEnemy(G.S.enemies.find(e => e.id === hit.id)) : G.describeSquare(hit.x, hit.y);
     $("lookTitle").textContent = d.title; $("lookWhere").textContent = d.where; $("lookText").textContent = d.text;
     // the square ahead, or the construct in line ahead: a Try… row (free experimentation)
