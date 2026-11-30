@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 16:02">
+<meta name="build" content="2026-11-30 16:19">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. Initiative order strip (in a fight), view, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -2225,7 +2225,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   (the item's charges left, in words), emptiesCan (what a throw uses, in words), scatter (where a missed throw burst), blast (a known
  *   item's radius of effect when thrown, and whether the crew is in it; version 6 stage 4's queue).
  *
- * Effects (engine/actions.js): log { text }, practice (the roll's skill), bane, stun { n, exceptionalN }, heal { min } or { flat },
+ * Effects (engine/actions.js): log { text }, practice (the roll's skill), bane, stun { n, exceptionalN }, heal { min } or { flat } or { min, half } (half a die, rounded up, no Effect: a failed treatment),
  *   braced, swapWith (the actor and the target crew member swap positions), setFeature { to: a feature field: "opensTo", "closesTo",
  *   "switchTo" }, teach (the terminal ahead's codex entries, as told), breaker (a breaker box switched: its log line, and the lights' line), chargeLamp { full } or { by: a rules.lamp
  *   name } (the party lamp's battery), lookAround, markRead, emit { type, info },
@@ -2292,11 +2292,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       menu: "role", who: "Medic", target: "crew", roll: { ch: "int", skill: "medicine" },
       requires: [{ cond: "kits", note: "Treat: no medical kits left." }],
       perTarget: ["targetHurt"], offerAs: { when: "targetDown", use: "surgery" },
-      title: "Treat {target}", sub: "Restores 1D6 + Effect. Uses a kit ({kits} left)",
+      title: "Treat {target}", sub: "Restores 1D6 + Effect; half a die if it fails. Uses a kit ({kits} left)",
       checks: [{ cond: "kits", fail: "{actor} has no kits left." }, { cond: "targetHurt", fail: "{actor}: {target} doesn't need treating." }],
       cost: [{ effect: "useKit" }],
       onSuccess: [{ effect: "practice" }, { effect: "heal", min: "treatMin" }, { effect: "log", text: "{actor} treats {target}: +{healed}." }],
-      onFail: [{ effect: "log", text: "{actor} treats {target}, but it doesn't take. Kit used." }],
+      // a failure still heals half a die, rounded up (Roger, 30 Nov 2026; was nothing)
+      onFail: [{ effect: "heal", min: "treatMin", half: true }, { effect: "log", text: "{actor} treats {target}, but it only half takes: +{healed}." }],
     },
     // Field surgery: Treat on a downed crew member (offered in Treat's place). Always gets them up.
     surgery: {
@@ -2521,7 +2522,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       label: "Treat {target}", who: "{actor} · {pct} · {kits} kits",
       cost: [{ effect: "useKit" }],
       onSuccess: [{ effect: "practice" }, { effect: "heal", min: "treatMin" }, { effect: "log", text: "{actor} treats {target}: +{healed}." }],
-      onFail: [{ effect: "log", text: "{actor} treats {target}, but it doesn't take. Kit used." }],
+      // a failure still heals half a die, rounded up (Roger, 30 Nov 2026; was nothing)
+      onFail: [{ effect: "heal", min: "treatMin", half: true }, { effect: "log", text: "{actor} treats {target}, but it only half takes: +{healed}." }],
     },
     wait: {
       uses: "turn", label: "Wait", who: "Pass a turn",
@@ -5371,7 +5373,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     bane: (p, ctx) => { ctx.t.bane = true; },
     stun: (p, ctx) => { ctx.t.stun = ctx.r.effect >= R.exceptional ? p.exceptionalN : p.n; },
     heal: (p, ctx) => {
-      const amount = p.flat !== undefined ? R[p.flat] : Math.max(R[p.min], d6() + ctx.r.effect);
+      // half: a failed treatment (Roger, 30 Nov 2026) still heals half a die, rounded up, with no Effect
+      const amount = p.flat !== undefined ? R[p.flat] : p.half ? Math.max(R[p.min], Math.ceil(d6() / 2)) : Math.max(R[p.min], d6() + ctx.r.effect);
       ctx.healed = heal(ctx.t, amount);
     },
     braced: (p, ctx) => { ctx.m.brace = true; },
