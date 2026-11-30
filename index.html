@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 20:14">
+<meta name="build" content="2026-11-30 20:17">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -80,8 +80,6 @@ h1 b { color: var(--danger); font-weight: 700; }
 }
 #lookCard b { font: 700 13px var(--display); letter-spacing: .05em; text-transform: uppercase; color: var(--amber); }
 #lookCard #lookWhere { font-size: 11px; color: var(--dim); }
-#lookTry { align-self: flex-start; margin-top: 4px; min-height: 40px; min-width: 96px; padding: 6px 14px; border-radius: 6px;
-  border: 1px solid var(--amber); background: var(--amber); color: var(--amber-ink); font: 700 13px var(--display); letter-spacing: .05em; }
 #view { cursor: help; }
 /* Contacts off the view (archive/prototype-brief-v5.md section 5b): markers on the view's edges (the early-strike warning went with
    the fixed turn order, 30 Nov 2026) */
@@ -291,7 +289,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   <div id="viewWrap">
     <canvas id="view"></canvas>
     <div id="threats"></div>
-    <div id="lookCard" hidden role="status"><b id="lookTitle"></b><span id="lookWhere"></span><span id="lookText"></span><button type="button" id="lookTry" hidden>Try…</button></div>
+    <div id="lookCard" hidden role="status"><b id="lookTitle"></b><span id="lookWhere"></span><span id="lookText"></span></div>
     <div id="flash"></div>
   </div>
   <div id="log" aria-live="polite" role="button" tabindex="0" aria-label="Log: tap to read the full log"></div>
@@ -7979,11 +7977,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (!hit) { App.hideLook(); return null; }
     const d = hit.kind === "enemy" ? G.describeEnemy(G.S.enemies.find(e => e.id === hit.id)) : G.describeSquare(hit.x, hit.y);
     $("lookTitle").textContent = d.title; $("lookWhere").textContent = d.where; $("lookText").textContent = d.text;
-    // the square ahead, or the construct in line ahead: a Try… row (free experimentation)
-    const [ax, ay] = G.rel(1, 0), a = G.enemyAhead();
-    const isAhead = hit.kind === "square" ? hit.x === ax && hit.y === ay : !!a && a.e.id === hit.id;
-    const tries = isAhead ? G.tryOffers({ ahead: true }).length : 0;
-    $("lookTry").hidden = !tries;
+    // looking only (Roger, 30 Nov 2026): the card's Try… row for the square ahead is gone; items are tried from the pack
     const card = $("lookCard"), wrap = $("viewWrap");
     card.hidden = false;
     const W = wrap.clientWidth, H = wrap.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight;
@@ -8821,7 +8815,6 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   $("log").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); App.showLog(); } });
   $("logClose").addEventListener("click", () => App.hideLog());
   $("notesBtn").addEventListener("click", () => { $("mapOverlay").hidden = true; App.showNotes(); });
-  $("lookTry").addEventListener("click", e => { e.stopPropagation(); App.showTries({ ahead: true }, "Try something on what's ahead"); });
 
   // Tap the view to look at what's there (swiping to move was removed, 27 Nov 2026: movement is by the buttons).
   const vw = $("viewWrap");
