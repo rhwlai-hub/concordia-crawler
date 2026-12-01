@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-12-01 19:27">
+<meta name="build" content="2026-12-01 20:51">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -606,6 +606,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * move, attack: its named behaviours (engine/enemies.js MOVES and ATTACKS; the engine review, 1 Dec 2026). move: "hunt" (closes on
  *   the crew, flanks, patrols). attack: "melee" (strikes a crew member it stands next to). Left out: hunt and melee. A construct
  *   that behaves differently (the Riveter's ranged shot) gets a new named behaviour in the engine, never a branch on its type.
+ *   move "keepRange" and attack "rivet" (the Riveter, combat.md section 9): it shoots along a line of fire up to its range, then
+ *   reloads; while reloading with the crew nearer than its range it backs off instead.
+ * range: how far its attack reaches, in squares (left out: the attack's own, 1 for melee). retreat: squares it backs off (keepRange).
+ * reload: after a shot it can't shoot for this many of its turns, counting the one it shot in (2: one shot every second turn); the
+ *   crew sees "Reloading". pin: a hit that does damage pins the crew: no step or run on its next turn (not two turns running).
+ * noise.attack: how loud its attack is (the Riveter's shot: normal).
  * speed: squares a turn. wake: a dormant one wakes when the crew is this close and in sight (Welder 2, Stripper 3 from 30 Nov 2026,
  *   were 3 and 4: environment.md section 9, so a lit sleeper is seen a square or two before it wakes).
  * material: for the material × force rules (data/interactions.js). Both are Mendmetal, so coolant freezes either.
@@ -625,6 +631,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 })(typeof self !== 'undefined' ? self : this, {
   welder:   { name: "Welder", dur: 28, armour: 4, plated: 8, atk: 2, dmg: [1, 1], speed: 1, wake: 2, threat: 3, move: "hunt", attack: "melee", noise: { move: "normal" }, draw: "welder", mapColour: "#e5544b", material: "mendmetal", missForce: "heat", height: "low" },
   stripper: { name: "Stripper", dur: 20, armour: 2, plated: 2, atk: 2, dmg: [1, 0, 3], strip: 1, speed: 2, wake: 3, threat: 2, move: "hunt", attack: "melee", noise: { move: "quiet" }, draw: "stripper", mapColour: "#5fd4d4", material: "mendmetal", height: "tall" },
+  // The Riveter (combat.md section 9, agreed 30 Nov and 1 Dec 2026; built 1 Dec 2026 for the Riveter test room only)
+  riveter:  { name: "Riveter", dur: 16, armour: 2, plated: 2, atk: 2, dmg: [1, 0], speed: 1, wake: 3, threat: 3, move: "keepRange", attack: "rivet", range: 3, retreat: 2, reload: 2, pin: true, noise: { move: "normal", attack: "normal" }, draw: "riveter", mapColour: "#e0c050", material: "mendmetal", height: "low" },
 });
 
 </script>
@@ -635,7 +643,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   data/index.js (Node) loads each file listed here; src/index.html must load each one too (build.js checks).
  *   A new run starts on the first deck here whose position is "first".
  * positions: where in a run a deck can sit (a deck's "position" field). "test": never in a run, only a test run from the test notes
- *   (the lighting test room, version 6 stage 2; the fire test room, version 6 stage 3).
+ *   (the lighting test room, version 6 stage 2; the fire test room, version 6 stage 3; the Riveter test room, 1 Dec 2026).
  * run: a run's decks, in order, by position (archive/prototype-brief-v5.md section 7). The first is the library's first deck; each later
  *   place is a deck of that position, picked by the run's seed from those not already in the run (engine/engine.js planRun).
  *   Three decks (version 6 stage 6, prototype-brief-v6.md section 9): the cryo vault, then both middle decks (water reclamation and
@@ -651,7 +659,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   if (typeof module === 'object' && module.exports) module.exports = part;
   else (root.CrawlerData = root.CrawlerData || {}).library = part;
 })(typeof self !== 'undefined' ? self : this, {
-  decks: ["cryo-vault", "water-reclamation", "engineering", "light-test", "fire-test"],
+  decks: ["cryo-vault", "water-reclamation", "engineering", "light-test", "fire-test", "riveter-test"],
   positions: ["first", "middle", "ninth", "last", "test"],
   run: ["first", "middle", "middle"],
   themes: {
@@ -1742,6 +1750,103 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     hall: { name: "hall", circuit: "mains", rest: true },
   },
   breakers: { "13,7": { section: "pump" } },
+});
+
+</script>
+<script>/* ../data/decks/riveter-test.js */
+/* Crawler deck: the Riveter test room (1 Dec 2026; combat.md section 9). Not a deck of the run: its position is "test", so a run
+ * never picks it. Played from the test notes ("Test run: Riveter test room"), with a fresh crew, to try the Riveter on its own
+ * and behind a Welder before it joins any deck. Fields as in cryo-vault.js and light-test.js.
+ *
+ * Layout: the wake room north-west (the terminal with the notes); the test bay north (dim until junction box RJ-1 on the spine
+ * is restored); the dark store north-east (lights out: a Riveter asleep in the dark, for the rule that it can't fire at a crew
+ * standing in the dark; a flare or the lamp lights the crew up); the spine; the rivet hall below it, a long straight hall with a
+ * Riveter asleep near its dead east end (the range, the reload rhythm, the back-off and the corner), and a niche off its north
+ * side at x 10 that breaks the line; the gallery at the bottom (three squares deep, its own section, its breaker on the hall's
+ * south wall): a Welder in front with a Riveter behind it, firing over it, between the crew and the lift in the east wall.
+ *
+ * Validator report (node engine/validate.js riveter-test, 1 Dec 2026): valid. 177 open squares, 3 encounters (r1, r2, the pair),
+ * 1 terminal, longest loop 34 steps; walks from the start: junction box 7, lift 31. Threat 13 (r1 3, r2 3, the pair 7). The clock
+ * is set by hand (40 sleepers, 1 lost every 15 turns), as in the other test rooms. Not gated by the simulator: it isn't part of
+ * a run.
+ */
+(function (root, part) {
+  if (typeof module === 'object' && module.exports) module.exports = part;
+  else { const C = root.CrawlerData = root.CrawlerData || {}; (C.decks = C.decks || {})[part.id] = part; }
+})(typeof self !== 'undefined' ? self : this, {
+  id: "riveter-test",
+  name: "Riveter test room",
+  theme: "test",
+  position: "test",
+  depth: 1,
+  map: [
+    "########################",
+    "##T#####PPPPPP##########",
+    "#.....#........#.......#",
+    "#.....o........o.......#",
+    "#.....#........#.......#",
+    "###o#####J#######o######",
+    "#......................#",
+    "#.########.#############",
+    "#......................#",
+    "#.##B###################",
+    "#......................#",
+    "#......................L",
+    "#......................#",
+    "########################",
+  ],
+  start: { x: 3, y: 3, dir: 2 },
+  clock: { sleepers: 40, every: 15 },
+  rooms: {
+    wakeRoom: { name: "wake room", x0: 1, y0: 1, x1: 5, y1: 4 },
+    bay:      { name: "test bay", x0: 7, y0: 1, x1: 14, y1: 4 },
+    store:    { name: "dark store", x0: 16, y0: 2, x1: 22, y1: 4 },
+    spine:    { name: "spine", passage: true, x0: 1, y0: 5, x1: 22, y1: 6 },
+    hall:     { name: "rivet hall", x0: 1, y0: 7, x1: 22, y1: 8 },
+    gallery:  { name: "gallery", x0: 1, y0: 9, x1: 22, y1: 12 },
+  },
+  slots: {},
+  pack: [{ item: "medkit", n: 3 }, { item: "coolant", n: 2 }, { item: "flare", n: 2 }],
+  finds: {
+    "4,2": [{ item: "cell", n: 1 }],        // a power cell in the wake room: for the lamp
+    "2,10": [{ item: "medkit", n: 1 }],     // a medical kit at the gallery's west end
+  },
+  enemies: [
+    { type: "riveter", id: "r1", room: "hall", x: 19, y: 8, awake: false },
+    { type: "riveter", id: "r2", room: "store", x: 20, y: 3, awake: false },
+    { type: "welder", id: "w1", room: "gallery", x: 12, y: 11, awake: false, group: "pair" },
+    { type: "riveter", id: "r3", room: "gallery", x: 16, y: 11, awake: false, group: "pair" },
+  ],
+  startLog: [
+    "Riveters: one alone in the hall below the spine, one in the dark store, one behind a Welder in the gallery. Read the terminal in the wake room.",
+    "Riveter test room.",
+  ],
+  terminals: {
+    "2,1": {
+      room: "wakeRoom",
+      title: "Test room notes",
+      text: "RIVETER TEST ROOM\n\n" +
+        "A Riveter fires from up to 3 squares in a straight line, over a Welder but not past a Stripper, a wall or a shut door. " +
+        "After a shot it reloads for a turn. While reloading it backs away from anyone within 2 squares; with nowhere to go it " +
+        "stays put. A rivet that hurts pins the crew: no step or run next turn, but you can turn and act. Never two pinned turns " +
+        "running. It can't fire at a crew standing in the dark.\n\n" +
+        "Rivet hall: one Riveter, near the dead east end. The niche halfway along breaks its line.\n\n" +
+        "Dark store: lights broken, a Riveter inside. Try it with the lamp off, then on, or with a flare.\n\n" +
+        "Gallery: a Welder in front, a Riveter behind it. Its breaker is on the hall's south wall, at the west end. The lift is " +
+        "at the gallery's east end.",
+    },
+  },
+  junction: { x: 9, y: 5, circuit: "bay", room: "spine", name: "RJ-1" },
+  valves: {},
+  bay: { room: "bay", name: "the test bay" },
+  circuits: { bay: { name: "bay circuit" }, mains: { name: "mains" } },
+  sections: {
+    bay:     { name: "test bay", circuit: "bay", rooms: ["bay"] },
+    store:   { name: "dark store", circuit: "mains", rooms: ["store"], lights: "out" },
+    gallery: { name: "gallery", circuit: "mains", rooms: ["gallery"] },
+    hall:    { name: "hall", circuit: "mains", rest: true },
+  },
+  breakers: { "4,9": { section: "gallery" } },
 });
 
 </script>
@@ -3071,6 +3176,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     fire: "The crackle of fire carries. Something answers.",
     fuel: "The roar of the fuel going up rolls through the deck. Something answers.",
     sprinklers: "The hiss and clatter of sprinklers fills the deck. Something answers.",
+    rivet: "The crack of the rivet gun carries. Something answers.",
   },
   // Contact (archive/prototype-brief-v5.md section 5b): the log line when a hunting construct comes within reach of a fight, or drops out.
   // Version 6 stage 1: only constructs the crew sees or hears. seen: first seen; lost: a seen one drops out of sight; heard: first
@@ -3087,7 +3193,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // state that stops it moving, with no status of its own (data/states.js "status").
   status: { dormant: "Dormant", stunned: "Locked up: skips its next turn", held: "Held fast: can't move", patrol: "Patrolling",
     shut: "Shut out by a door", close: "Right on you", noarm: "Arm disabled: can't strike", nolegs: "Legs disabled: can't move",
-    hunting: "Hunting: lost sight of you", closing: "Closing in", harried: " (harried)" },
+    hunting: "Hunting: lost sight of you", closing: "Closing in", harried: " (harried)",
+    reloading: "Reloading", line: "Has a line on you", dark: "Waiting: can't see to fire" },
   // The fight (combat.md section 3, the fixed turn order of 30 Nov 2026): the log line when a fight starts, by who started it, and
   // the lines for a party move that can't be made.
   combat: {
@@ -3100,6 +3207,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     blocked: "Blocked: the crew can't move that way.", ran: "The crew runs.",
     skid: "The crew skids across the ice.", offBalance: "{name} is off balance: −{n} to attacks this round.",
     repeat: "Last round's orders again, where they're still possible.",
+    pinned: "Pinned: {name} took a rivet, and the crew can't step or run this turn. Turn, or hold and act.",
+    pinnedStrip: "<b>Pinned</b> · {name} took a rivet: no step or run · turn, or hold and act",
   },
   // Lighting (version 6 stage 1; environment.md section 8): the look card's line for a square's light, the note on a fight option
   // at a construct in the dark, and the log line when restoring a circuit's power lights it.
@@ -3222,6 +3331,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     fightOver: "Fight over: {n} rounds, average {avg} s, longest {max} s.",
     liftCloses: "The lift doors close. The crew takes stock.",
     deckComplete: "Deck complete. {n} sleepers saved.",
+    // the Riveter (combat.md section 9)
+    rivetMiss: "The {name} fires at {target}{from}. The rivet slams into the bulkhead.",
+    rivetHit: "The {name} fires a rivet into {target}{from}: {dmg} damage.{down}",
+    rivetHeld: "The {name}'s rivet glances off {target}'s armour{from}.",
+    pinned: "{target} is pinned: the crew can't step or run next turn.",
+    backsOff: "The {name} backs away, reloading.",
     down: " {name} is down.",
     // words filled into options, plans and looks
     left: "{n} left", chargeLeft: "1 charge left", chargesLeft: "{n} charges left",
@@ -3246,6 +3361,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     enemies: {
       welder: "A low repair crawler with a welding arm. Plated: shots from 3 squares or more glance off. The cutter ignores its armour.",
       stripper: "Tall, narrow and fast, with two long blades for peeling plating. Each hit tears armour off until the lift.",
+      riveter: "A squat crawler with a long rivet gun. It fires from up to 3 squares in a straight line, then reloads; while reloading it backs away from anyone close. A rivet that hurts pins the crew for a turn. It can't fire at a crew standing in the dark. Light armour, no plating.",
     },
   },
   // Test questions: the fixed turn order (30 Nov 2026), then version 6 stage 4, seed variation inside a deck
@@ -4144,9 +4260,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const R = K.R, DIRS = K.DIRS, ENEMY_TYPES = K.DATA.enemies, ST = K.DATA.states, io = K.io;
   let S; K.onState(v => { S = v; });
   const { key, distFrom, distAvoiding, distMap, manhattan, los, relDir, up, rowOf, sideOf, hitCrew, test, rollD, log, slideFrom,
-    seenFrom, viewAt, sectionCutAt, smokyAt, harmAt } =
+    seenFrom, viewAt, sectionCutAt, smokyAt, harmAt, solidAt, lightAt } =
     K.use("key", "distFrom", "distAvoiding", "distMap", "manhattan", "los", "relDir", "up", "rowOf", "sideOf", "hitCrew", "test",
-    "rollD", "log", "slideFrom", "seenFrom", "viewAt", "sectionCutAt", "smokyAt", "harmAt");
+    "rollD", "log", "slideFrom", "seenFrom", "viewAt", "sectionCutAt", "smokyAt", "harmAt", "solidAt", "lightAt");
 
   const enemyAt = (x, y) => S.enemies.find(e => e.alive && e.x === x && e.y === y);
   const living = () => S.enemies.filter(e => e.alive);
@@ -4181,6 +4297,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const strikeAdv = e => (e.bane || enemyStates(e).some(s => s.strikeAdv < 0) || smokyAt(e.x, e.y) || smokyAt(S.px, S.py) ? -1 : 0);
   const heldBy = e => enemyStates(e).find(s => s.speed === 0);
   function tickEnemyStates(e) {
+    if (e.reload) e.reload--;                              // a ranged construct reloading: one of its turns spent (rivetShot)
     if (!e.st) return;
     for (const s of Object.keys(e.st)) {
       if (--e.st[s] > 0) continue;
@@ -4214,12 +4331,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // within its speed of a square next to them, by walking distance), with its arm working and nothing holding it. A fact the
   // player can work out from the board; the drone's default order (data/crew.js) and the view's red line read it.
   function canStrikeNext(e) {
-    if (!e.alive || !e.awake || e.stun || e.arm) return false;
+    if (!e.alive || !e.awake || e.stun || e.arm || e.reload) return false;
     if (e.patrol && !e.lastSeen && !canSee(e)) return false;
     if (inReach(e)) return true;
+    const A = attackOf(e);
+    if (A.lit && !A.lit()) return false;                   // it can't fire at a crew in the dark, wherever it stands
     if (heldBy(e) || e.legs || !canSee(e)) return false;
     const D = distMap()[key(e.x, e.y)];
-    return D !== undefined && D - attackOf(e).range <= enemySpeed(e);
+    return D !== undefined && D - rangeOf(e) <= enemySpeed(e);
   }
   // Its status line (data/text.js "status"), for the look card, the view and the edge markers. A state on it adds its tag
   // (data/states.js), so a wind-up for a heavy hit can be a state with its own tag and status, like Frozen.
@@ -4231,7 +4350,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (held && manhattan(e) !== 1) return (held.status || W.held) + t;
     if (e.patrol && !e.lastSeen && !canSee(e)) return W.patrol;
     if (distMap()[key(e.x, e.y)] === undefined) return W.shut;
-    if (manhattan(e) === 1) return (e.arm ? W.noarm : W.close) + t;
+    const A = attackOf(e);
+    if (e.reload) return W.reloading + t;                  // a ranged construct after a shot (the Riveter: combat.md section 9)
+    if (A.reach) {                                         // an attack with its own reach (the Riveter)
+      if (inReach(e)) return (e.arm ? W.noarm : W.line) + t;
+      if (A.position && A.position(e) && A.lit && !A.lit()) return W.dark + t;   // in position, but the crew stands in the dark
+    } else if (manhattan(e) === 1) return (e.arm ? W.noarm : W.close) + t;
     if (e.legs) return W.nolegs + t;
     if (!canSee(e)) return W.hunting + t;
     return W.closing + t;
@@ -4350,7 +4474,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (e.legs || enemySpeed(e) <= 0) return;
     if (e.patrol && !e.lastSeen && !canSee(e)) { patrolStep(e); return; }
     for (let i = 0; i < enemySpeed(e); i++) {
-      if (inReach(e)) break;
+      if (inPosition(e)) break;
       if (canSee(e)) e.lastSeen = { x: S.px, y: S.py };
       const tgt = e.lastSeen || { x: S.px, y: S.py };
       if (e.x === tgt.x && e.y === tgt.y) { if (e.patrol && !canSee(e)) e.lastSeen = null; break; }
@@ -4368,13 +4492,86 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   //   attack: melee  strikes a crew member it stands next to (range 1): its roll, damage less armour, its type's strip and
   //                  missForce. range: how far away it can strike from (in a straight line beyond 1). strike(e) returns
   //                  whether it struck at someone (hit or miss)
-  const MOVES = { hunt: moveOn };
-  const ATTACKS = { melee: { range: 1, strike: meleeStrike } };
+  //   move:   keepRange  (the Riveter, combat.md section 9) hunts until it has a line on the crew; while reloading with the
+  //                  crew nearer than its range, it backs off up to its type's "retreat" squares instead, onto squares further
+  //                  from the crew by walking distance; with no such square it stays (cornered)
+  //   attack: rivet  (the Riveter) a shot along a line of fire up to its range (data/enemies.js "range"): a straight line, nothing
+  //                  solid and no tall construct between, sight not blocked by smoke, and never at a crew standing in the dark
+  //                  with its lamp off (a lit lamp shows the crew from the lit distance whatever the light: engine/map.js seenFrom);
+  //                  at disadvantage when adjacent; then it reloads ("reload" turns); a hit that does damage pins the crew
+  //                  ("pin") unless it was pinned on its last turn. reach(e): an attack's own test of being in reach
+  const MOVES = { hunt: moveOn, keepRange };
+  const ATTACKS = { melee: { range: 1, strike: meleeStrike }, rivet: { range: 3, position: e => lineOfFire(e, rangeOf(e)), lit: () => lightAt(S.px, S.py) !== "dark" || K.lampOn(),
+    reach: e => lineOfFire(e, rangeOf(e)) && (lightAt(S.px, S.py) !== "dark" || K.lampOn()), strike: rivetShot } };
+  // In position to attack (a line of fire), whether or not it can fire now: a Riveter in position holds there even when the crew
+  // stands in the dark, rather than walking up to it (the review of 1 Dec 2026). Melee: the same as in reach.
+  const inPosition = e => { const A = attackOf(e); return A.position ? A.position(e) : inReach(e); };
   const typeOf = e => ENEMY_TYPES[e.type] || {};
+  const rangeOf = e => typeOf(e).range || attackOf(e).range;
   function moveOf(e) { const m = MOVES[typeOf(e).move || "hunt"]; if (!m) throw new Error("enemies: unknown move " + typeOf(e).move); return m; }
   function attackOf(e) { const a = ATTACKS[typeOf(e).attack || "melee"]; if (!a) throw new Error("enemies: unknown attack " + typeOf(e).attack); return a; }
   // In reach of its attack now: next to the crew, or (a ranged attack) within its range in a straight line of sight.
-  function inReach(e) { const r = attackOf(e).range, m = manhattan(e); return m === 1 || (r > 1 && m <= r && los(e.x, e.y, S.px, S.py)); }
+  function inReach(e) {
+    const A = attackOf(e);
+    if (A.reach) return A.reach(e);
+    const r = rangeOf(e), m = manhattan(e);
+    return m === 1 || (r > 1 && m <= r && los(e.x, e.y, S.px, S.py));
+  }
+  // A line of fire from a construct to the crew: the crew's throw rules (combat.md section 9). In the same row or column, no
+  // further than the range, nothing solid (a wall, a shut door) and no tall construct between (it fires over low ones), and the
+  // sight between not blocked by smoke or spray.
+  function lineOfFire(e, range) {
+    if (e.x !== S.px && e.y !== S.py) return false;
+    const d = manhattan(e);
+    if (d > range) return false;
+    if (d === 1) return true;
+    const dx = Math.sign(S.px - e.x), dy = Math.sign(S.py - e.y);
+    for (let i = 1; i < d; i++) {
+      const x = e.x + dx * i, y = e.y + dy * i, o = enemyAt(x, y);
+      if (solidAt(x, y) || (o && typeOf(o).height !== "low")) return false;
+    }
+    return los(e.x, e.y, S.px, S.py);
+  }
+  // Backing off (keepRange): reloading, with the crew nearer than its range, up to "retreat" squares away from the crew by walking
+  // distance (slowed by a state or a tripped breaker, no more than its speed then); none further away: it stays.
+  function keepRange(e) {
+    const T = typeOf(e), v = enemySpeed(e);
+    if (!(e.reload && manhattan(e) < rangeOf(e))) return moveOn(e);
+    e.slid = false;
+    if (e.legs || v <= 0) return;
+    const steps = v < e.speed ? v : (T.retreat || 1), D = distMap(), away = {};
+    for (const k of Object.keys(D)) away[k] = -D[k];
+    let moved = 0;
+    for (let i = 0; i < steps; i++) { if (!stepToward(e, away)) break; moved++; if (e.slid) break; }
+    if (moved && crewSees(e)) log(K.say("backsOff", { name: e.name }));
+  }
+  // The Riveter's shot (attack "rivet").
+  function rivetShot(e) {
+    if (e.reload) return false;                            // reloading: no shot this turn
+    if (e.slid) { log(K.say("stillSkidding", { name: e.name })); return true; }
+    if (e.arm) { log(K.say("armUseless", { name: e.name })); return true; }
+    const t = pickTarget(e);
+    if (!t) return true;
+    const T = typeOf(e), adj = manhattan(e) === 1, r = test(e.atk, Math.min(strikeAdv(e), adj ? -1 : 0));
+    const from = K.DATA.text.strikeFrom[relDir(e.x, e.y)];
+    e.reload = T.reload || 2;                              // counted down at the end of each of its turns (tickEnemyStates)
+    if (!r.ok) log(K.say("rivetMiss", { name: e.name, target: t.name, from }));
+    else {
+      const [dice, plus, sides] = T.dmg;
+      let dmg = Math.max(0, rollD(dice, sides || 6) + plus + r.effect - (t.armour + (t.brace ? R.braceArmour : 0)));
+      if (r.effect >= R.exceptional) dmg = Math.max(dmg, 1);
+      const down = hitCrew(t, dmg);
+      io.emit("flash", "hit");
+      log(K.say(dmg ? "rivetHit" : "rivetHeld", { name: e.name, target: t.name, from, dmg, down }));
+      // a pin needs damage, and the crew pinned on its last turn has this turn free (combat.md section 9)
+      if (dmg && T.pin && !S.pinned && !S.crew.every(m => !up(m))) {
+        if (!S.pinNext) log(K.say("pinned", { target: t.name }));
+        S.pinNext = S.pinNext || t.name;
+      }
+    }
+    noise((T.noise || {}).attack || "normal", e.x, e.y, "rivet");
+    return true;
+  }
   function meleeStrike(e) {
     if (e.slid) { log(K.say("stillSkidding", { name: e.name })); return true; }
     if (e.arm) { log(K.say("armUseless", { name: e.name })); return true; }
@@ -4466,7 +4663,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return hunters().every(e => { const d = D[key(e.x, e.y)]; return d === undefined || (d > R.escape && !canSee(e)); });
   }
   return { strikeAdv, noise, enemyAt, living, hitEnemy, hunters, canSee, noteSight, enemyStates, enemyArmour, enemySpeed, tickEnemyStates, pickTarget, validTarget, canStrikeNext, statusText, inContact, noteContacts, crewSees, knownAs,
-    stepToward, flankStep, patrolStep, enemyMove, enemyTurn, inReach, moveOf, attackOf, MOVES, ATTACKS, wakeCheck, wake, contact, fightOver };
+    stepToward, flankStep, patrolStep, enemyMove, enemyTurn, inReach, lineOfFire, rangeOf, moveOf, attackOf, MOVES, ATTACKS, wakeCheck, wake, contact, fightOver };
 });
 
 </script>
@@ -6077,6 +6274,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function combatMove(a) {
     if (K.busy || S.mode !== "combat" || S.over) return false;
     const mv = S.move;
+    // pinned (the Riveter, combat.md section 9): no step and no run this turn; turning is allowed
+    if (S.pinned && !isTurnLeg(a)) return refused(TX.pinned.replace("{name}", S.pinned));
     if (mv.run) {
       if (mv.legs.length >= R.partySpeed) return refused(TX.runFull);
       if (isTurnLeg(a) && mv.legs.some(isTurnLeg)) return refused(TX.runOneTurn);
@@ -6105,6 +6304,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function toggleRun() {
     if (K.busy || S.mode !== "combat" || S.over) return false;
     if (moved()) return refused(S.move.run ? TX.runStarted : TX.moved);
+    if (S.pinned && !S.move.run) return refused(TX.pinned.replace("{name}", S.pinned));
     S.move.run = !S.move.run;
     replan(); io.update();
     return true;
@@ -6121,6 +6321,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     S.move = { run: false, legs: [] };
     S.plan = [null, null, null, null]; S.custom = [false, false, false, false];
     S.acting = null; S.roundNoise = null;
+    S.pinned = null; S.pinNext = null;
     log(TX.start[how] || TX.start.woke);
     if (how !== "woke") { beginCrewTurn(); return Promise.resolve(); }
     K.busy = true;
@@ -6137,6 +6338,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The promise of whatever is being played out now (the opening constructs' turn, or a round), or one already settled.
   const idle = () => K.pending || Promise.resolve();
   function beginCrewTurn() {
+    // a pin from the constructs' turn holds the crew this turn (S.pinned: who was hit); with none, this turn is free
+    S.pinned = S.pinNext || null; S.pinNext = null;
     S.move = { run: false, legs: [] };
     S.plan = [null, null, null, null]; S.custom = [false, false, false, false];
     S.acting = null; S.roundNoise = null;
@@ -6202,7 +6405,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const f = closeFight(left.length ? "broke contact" : "won");
     left.forEach(e => { e.escaped = true; });
     S.mode = "explore"; S.plan = [null, null, null, null]; S.roundOrder = null; S.acting = null;
-    S.move = { run: false, legs: [] };
+    S.move = { run: false, legs: [] }; S.pinned = null; S.pinNext = null;
     // Endurance doesn't come back all at once: anyone down gets up on 1, and the rest returns with time (see rest).
     const wasDown = S.crew.filter(isDown).map(m => m.name);
     S.crew.forEach(m => { if (isDown(m)) m.cur.end = Math.min(1, m.base.end); m.brace = false; m.offBalance = false; delete m.aim; });
@@ -7564,7 +7767,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     poly(sub(q, 0.02, 0.07, 0.48, 0.54), rgb(PAL.ok, Math.min(1, k * 1.3)));
   }
   // How big each drawing is at a distance: its height as a share of the corridor's, and its width as a share of that height.
-  const SIZES = { welder: [0.58, 1.25], stripper: [0.82, 0.62] };
+  const SIZES = { welder: [0.58, 1.25], stripper: [0.82, 0.62], riveter: [0.5, 1.4] };
   function sizeAt(art, Z) { const [hk, wk] = SIZES[art] || SIZES.welder, h = hk * hAt(Z); return { h, w: h * wk }; }
   function drawWelder(e, l, d, k) {
     const Z = d + 0.5, X = l;
@@ -7594,6 +7797,37 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     for (const [ex, ey] of [[-0.1, -0.52], [0, -0.56], [0.1, -0.52]]) {
       ctx.beginPath(); ctx.arc(x + ex * w, floorY + ey * h, Math.max(1.5, h * 0.035), 0, Math.PI * 2); ctx.fill();
     }
+    ctx.restore();
+  }
+  // The Riveter (combat.md section 9): a squat tracked body with a long rivet gun pointing at the crew; the muzzle glows when
+  // it is loaded and goes dark while it reloads (a fact the crew can see, like its status line).
+  function drawRiveter(e, l, d, k) {
+    const Z = d + 0.5;
+    const x = sx(l, Z), floorY = bot(Z), { h, w } = sizeAt("riveter", Z);
+    const P = (px, py) => [x + px * w, floorY - py * h];
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,.5)";
+    ctx.beginPath(); ctx.ellipse(x, floorY - h * 0.03, w * 0.55, h * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    // tracks
+    for (const side of [-1, 1]) {
+      poly([P(side * 0.22, 0.32), P(side * 0.5, 0.32), P(side * 0.5, 0.02), P(side * 0.22, 0.02)], rgb(e.legs ? [34, 32, 28] : [52, 48, 40], k));
+      for (let i = 0; i < 4; i++) poly([P(side * 0.24, 0.06 + i * 0.07), P(side * 0.48, 0.06 + i * 0.07), P(side * 0.48, 0.09 + i * 0.07), P(side * 0.24, 0.09 + i * 0.07)], rgb([30, 28, 24], k));
+    }
+    // the body: a squat hazard-yellow box with a dark band
+    poly([P(-0.36, 0.78), P(0.36, 0.78), P(0.42, 0.28), P(-0.42, 0.28)], rgb([150, 128, 52], k));
+    poly([P(-0.4, 0.5), P(0.4, 0.5), P(0.41, 0.42), P(-0.41, 0.42)], rgb([44, 40, 30], k));
+    // the rivet gun: a thick barrel seen end on, the magazine beside it
+    poly([P(0.2, 0.74), P(0.34, 0.74), P(0.34, 0.56), P(0.2, 0.56)], rgb(e.arm ? [50, 48, 44] : [90, 84, 70], k));
+    ctx.fillStyle = rgb(e.arm ? [60, 58, 54] : [110, 106, 96], k);
+    ctx.beginPath(); ctx.arc(x, floorY - h * 0.62, w * 0.17, 0, Math.PI * 2); ctx.fill();
+    const loaded = e.awake && !e.stun && !e.arm && !e.reload;
+    ctx.fillStyle = loaded ? "#ffd75a" : "#2a261c"; ctx.shadowColor = loaded ? "#ffc23a" : "transparent"; ctx.shadowBlur = loaded ? h * 0.14 : 0;
+    ctx.beginPath(); ctx.arc(x, floorY - h * 0.62, w * 0.08, 0, Math.PI * 2); ctx.fill();
+    // two small sensor lights on top
+    ctx.shadowBlur = 0;
+    const lit = e.awake && !e.stun;
+    ctx.fillStyle = lit ? "#ffe08a" : "#6a5a30";
+    for (const ex of [-0.22, 0.22]) { const p = P(ex, 0.72); ctx.fillRect(p[0] - w * 0.03, p[1], w * 0.06, Math.max(1.5, h * 0.04)); }
     ctx.restore();
   }
   // The Stripper: tall, narrow and fast, with two long blades for peeling plating.
@@ -7626,6 +7860,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const DRAW_CONSTRUCT = {
     welder: drawWelder,
     stripper: drawStripper,
+    riveter: drawRiveter,
   };
   const artOf = e => G.data.enemies[e.type].draw || "welder";
   const drawMonster = (e, l, d, k) => (DRAW_CONSTRUCT[artOf(e)] || drawWelder)(e, l, d, k);
@@ -7855,7 +8090,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const held = G.enemyStates(e).find(st => st.hud);
       const l3 = held ? held.hud : e.plated > e.armour
         ? (a.d >= R.plateRange ? "PLATED: ARMOUR " + e.plated + " AT LONG RANGE" : "ARMOUR " + e.armour + " · CUTTER IGNORES IT")
-        : "ARMOUR " + e.armour + " · FAST: " + e.speed + " SQUARES A ROUND";
+        : (G.data.enemies[e.type].range || 1) > 1 ? "ARMOUR " + e.armour + " · FIRES UP TO " + G.data.enemies[e.type].range + " SQ, THEN RELOADS"
+        : e.speed > 1 ? "ARMOUR " + e.armour + " · FAST: " + e.speed + " SQUARES A ROUND" : "ARMOUR " + e.armour;
       ctx.font = "600 11px " + mono; ctx.textAlign = "left";
       const tw = Math.min(W - 16, Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width, ctx.measureText(l3).width) + 16);
       ctx.fillStyle = "rgba(12,16,21,.88)"; ctx.fillRect(8, H - 70, tw, 62);
@@ -8209,6 +8445,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The party move this round: none yet (holding), a run under way, or the step or turn already made (it happens when tapped).
   function moveText() {
     const G = App.G, S = G.S, L = S.move.legs, LEG = G.data.text.legs, R = G.data.rules;
+    if (S.pinned && !L.length) return G.data.text.combat.pinnedStrip.replace("{name}", S.pinned);
     if (S.move.run && !L.length) return "<b>Run</b> · tap up to " + R.partySpeed + " moves (one may be a turn) · Run again to call it off";
     if (!L.length) return "<b>Holding</b> · everyone aims, +" + R.holdBonus + " · or tap a move: it happens at once";
     if (S.move.run) return "<b>Running: " + L.map(l => LEG[l]).join(", then ") + "</b> · no actions" + (L.length < R.partySpeed ? " · one more move, or End run" : "");
@@ -8402,6 +8639,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     document.querySelectorAll("#combatCtl button").forEach(b => { b.disabled = busy; });
     document.querySelectorAll("#cpad [data-m]").forEach(b => { if (spent) b.disabled = true; });
     if (combat && S.move.legs.length) $("runBtn").disabled = true;
+    // pinned (the Riveter): the steps and Run are off this turn; the turns stay on
+    if (combat && S.pinned) { document.querySelectorAll("#cpad [data-m]").forEach(b => { if (!G.isTurnLeg(b.dataset.m)) b.disabled = true; }); $("runBtn").disabled = true; }
     if (!S.lastPlan) $("repeatBtn").disabled = true;
   };
 })();
