@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-11-30 20:57">
+<meta name="build" content="2026-12-01 19:27">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -514,7 +514,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   //             extra height goes to the ceiling)
   //   ratio     tuned bands (each square ahead this share of the one before); null: true perspective. far: with bands, where
   //             square 4's far edge sits
-  view: { zoom: 0.75, strip: 0.75, horizon: 0.2, ratio: null, far: 0.2 },
+  view: { zoom: 0.75, strip: 0.75, horizon: 0.2, ratio: null, far: 0.2,
+    // the first-person view's shared colours (src/view.js; the engine review, 1 Dec 2026): bulkhead wall and door panels, their dark
+    // bands and pale trim, the hazard amber, and the status lights. [r, g, b]; each drawing routine's own detail colours stay with it
+    palette: { wall: [78, 90, 104], door: [62, 68, 78], band: [30, 36, 44], trim: [120, 136, 152], amber: [242, 169, 59], ok: [95, 196, 138], alarm: [229, 84, 75] } },
   // The world settles (version 6 stage 3; engine/forces.js "settle"): the standing rules run at most this many passes after any
   // change, so a chain of reactions can't run for ever.
   settlePasses: 10,
@@ -535,6 +538,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 <script>/* ../data/crew.js */
 /* Crawler: the starting four (values from role-details.md).
  * slot: 0 front left, 1 front right, 2 back left, 3 back right.
+ * name, role: who they are (role: a role id from roles.md; data names a role, the engine never does). col: their colour on the
+ *   crew cards. history: a line of background on their card. weapons: weapon ids (data/weapons.js), first the one they use
+ *   by default. armour: armour from their gear.
  * ch: characteristics. wound: which of Strength or Agility takes damage first after Endurance.
  * skills: level 0 Basic, 1 Skilled, 2 Expert, 3 Master; skills not listed are Untrained (-3).
  * caps: the highest level each skill can reach (role-details.md section 2; -3 = can't leave Untrained).
@@ -571,6 +577,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 <script>/* ../data/weapons.js */
 /* Crawler: crew weapons. Damage is dice D6 + plus + the attack's Effect, minus the target's armour.
  * ch and skill: the characteristic and skill the attack rolls with.
+ * name: what it's called. ranged: true for a gun (attacks at any range in sight); false: only from the front row at reach 1.
+ * ignoresArmour: true: armour doesn't reduce its damage (the cutter).
  * tool: the verb it also does outside of attacking (the cutter cuts: Heat, data/interactions.js); force: what that applies.
  * missForce: a miss puts this force on a touching square that can catch, on rules.fire.missChance in 6 (version 6 stage 3: the
  *   cutter is Heat, so it can start fires, as a Welder's torch can)
@@ -588,13 +596,16 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 </script>
 <script>/* ../data/enemies.js */
 /* Crawler: Mend constructs.
- * dur: durability. armour: at short range; plated: armour at range (rules.plateRange or more).
+ * name: what it's called. dur: durability. armour: at short range; plated: armour at range (rules.plateRange or more).
  * atk: modifier on its strike roll. dmg: [dice, plus, sides]: dice of that many sides (6 if left out) + plus + the strike's Effect,
  *   minus the target's armour. strip: armour a hit tears off the target until the lift (the Stripper's rule).
  * Difficulty stage (27 Nov 2026): durability doubled (was 14 and 10) and atk +2 (hit on 6+, was +1) was setting A;
  *   Roger played it and was never in danger, so this is now setting B: Welder damage 1D6+1 (was 1D6).
  *   See archive/prototype-brief-v4.md section 14 and sim/deck.js.
  * draw: the view's drawing routine (src/view.js). mapColour: its dot on the automatic map.
+ * move, attack: its named behaviours (engine/enemies.js MOVES and ATTACKS; the engine review, 1 Dec 2026). move: "hunt" (closes on
+ *   the crew, flanks, patrols). attack: "melee" (strikes a crew member it stands next to). Left out: hunt and melee. A construct
+ *   that behaves differently (the Riveter's ranged shot) gets a new named behaviour in the engine, never a branch on its type.
  * speed: squares a turn. wake: a dormant one wakes when the crew is this close and in sight (Welder 2, Stripper 3 from 30 Nov 2026,
  *   were 3 and 4: environment.md section 9, so a lit sleeper is seen a square or two before it wakes).
  * material: for the material × force rules (data/interactions.js). Both are Mendmetal, so coolant freezes either.
@@ -612,8 +623,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   if (typeof module === 'object' && module.exports) module.exports = part;
   else (root.CrawlerData = root.CrawlerData || {}).enemies = part;
 })(typeof self !== 'undefined' ? self : this, {
-  welder:   { name: "Welder", dur: 28, armour: 4, plated: 8, atk: 2, dmg: [1, 1], speed: 1, wake: 2, threat: 3, noise: { move: "normal" }, draw: "welder", mapColour: "#e5544b", material: "mendmetal", missForce: "heat", height: "low" },
-  stripper: { name: "Stripper", dur: 20, armour: 2, plated: 2, atk: 2, dmg: [1, 0, 3], strip: 1, speed: 2, wake: 3, threat: 2, noise: { move: "quiet" }, draw: "stripper", mapColour: "#5fd4d4", material: "mendmetal", height: "tall" },
+  welder:   { name: "Welder", dur: 28, armour: 4, plated: 8, atk: 2, dmg: [1, 1], speed: 1, wake: 2, threat: 3, move: "hunt", attack: "melee", noise: { move: "normal" }, draw: "welder", mapColour: "#e5544b", material: "mendmetal", missForce: "heat", height: "low" },
+  stripper: { name: "Stripper", dur: 20, armour: 2, plated: 2, atk: 2, dmg: [1, 0, 3], strip: 1, speed: 2, wake: 3, threat: 2, move: "hunt", attack: "melee", noise: { move: "quiet" }, draw: "stripper", mapColour: "#5fd4d4", material: "mendmetal", height: "tall" },
 });
 
 </script>
@@ -1757,6 +1768,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *             lookInBay, also from the deck in play: {junction} (its junction box's name), {bay} (its bay's name), {floods}
  *             (the room a valve on this square floods)
  *   draw      how the first-person view draws it (a drawing routine in src/view.js)
+ *   char      its letter in the automatic map's text form and the engine's cell() (the legend maps letters to features)
  *   map       automatic map: fill colour (fillPowered when the bay is powered), and an optional bar, line or outline;
  *             key (keyPowered): its name in the map key (src/map.js draws each key swatch from these same colours)
  *   opensTo, closesTo   the feature it becomes when opened (or its seal bypassed) or closed
@@ -2061,6 +2073,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   lookAdd   text added to the square's look while the state holds
  *   lookKnown text added when the crew knows this codex entry: { codex, text } ({turns}: turns left)
  *   enter     the message when the crew walks onto it from a square without it
+ *   lightAround  the light level it gives the squares touching it ("lit": a fire)
+ *   seeThrough   it veils sight: nothing is seen through more squares holding it than this (sprinkler spray: 2)
+ *   rain      true: the view draws falling water on it (src/view.js)
+ *   regrowsTo the feature the square becomes when the state's timer ends and it grows back (onEnd "regrow")
  *   floor     how the first-person view draws the floor under it (a drawing routine in src/view.js)
  *   map       automatic map fill colour while the state holds, and its name in the map key (key)
  *   turns     how long it lasts on a square when something applies it (null: until changed; a name: a number in data/rules.js)
@@ -2244,6 +2260,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  *   then        effects for a row with no roll
  *   perItem     one option per pack entry with this verb (data/items.js "verbs"): {item} is its name
  *   force       the force the action applies: a name in data/interactions.js, or "item" (the item's force) or "tool" (the actor's tool's)
+ *   ask         explore: true: never the button's one-tap action; facing it, the button always opens the choice (Light it)
  *   uses        explore: "turn" (a deck turn passes), "none", or "fight" (it starts a fight)
  *   noise       how loud it is (interactions.md section 10, "Noise"): quiet (left out), normal, loud; "weapon": the weapon's
  *               (data/weapons.js); "item": the item's (data/items.js). noiseElse: when the stand-in does it (Force door).
@@ -3142,8 +3159,90 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   },
   // Tap to look: the words for a construct's condition, and what each kind looks like.
   // (Squares and wall features are described in data/features.js.)
+  // Where a looked-at square is (engine/look.js whereText): the crew's own square, one right next to it, or {n} square{s} away.
+  where: {
+    here: "Where you stand.",
+    next: { ahead: "Right in front of you.", behind: "Right behind you.", left: "Beside you, on the left.", right: "Beside you, on the right." },
+    away: { ahead: "{n} square{s} ahead.", behind: "{n} square{s} behind you.", left: "{n} square{s} away, to the left.", right: "{n} square{s} away, to the right." },
+  },
+  // Where a construct strikes from, as it reads in a log line ("The Welder strikes Varga from behind").
+  strikeFrom: { ahead: "", behind: " from behind", left: " from the left", right: " from the right" },
+  // Log lines the engine writes (engine/engine.js say; the engine review, 1 Dec 2026: no wording in the engine). {name}: a
+  // construct's or crew member's name; {target}: who is struck; {from}: strikeFrom; {dmg}: damage; {down}: what hitCrew adds
+  // when someone goes down; {n}: a count; {names}, {items}: lists. A line has a variant per case rather than words built in code
+  // (podFails and podFailsOne; rested, restedOne, restedGot, restedOneGot).
+  say: {
+    // constructs
+    skids: "The {name} skids across the ice.",
+    wokeSeen: "Movement. A {name}, and it has seen you.",
+    stillSkidding: "The {name} is still skidding and can't strike.",
+    armUseless: "The {name}'s arm hangs useless.",
+    lockedUp: "The {name} is locked up.",
+    strikeMiss: "The {name} strikes at {target}{from} and misses.",
+    strikeHit: "The {name} strikes {target}{from}: {dmg} damage.{down}",
+    strikeHeld: "The {name} strikes {target}{from}, but the armour holds.",
+    strikeTear: "The {name} tears plating off {target}{from}: armour {was} → {now}.{down}",
+    strikeTearHurt: "The {name} tears plating off {target}{from}: armour {was} → {now}, {dmg} damage.{down}",
+    // forces
+    waterShock: "The water flashes blue-white. Everything standing in it is shocked!",
+    crewShocked: "{name} is shocked: {dmg} damage.{down}",
+    waterShockKills: "The {name} convulses in the water: {dmg} damage. It folds up and goes still.",
+    waterShockLocks: "The {name} convulses in the water: {dmg} damage. It locks up.",
+    thermite: "The {name} is caught in white-hot fire: {dmg} damage.",
+    destroyed: "The {name} folds up and goes still.",
+    arcs: "Current arcs over the {name}. It jerks and locks up.",
+    joltsAwake: "The {name} jolts awake.",
+    crewCaught: "{name} is caught in it: {dmg} damage.{down}",
+    crewDazzled: "{name} is dazzled: their next attack is at disadvantage.",
+    burnedOut: "The {name} folds up in the flames and goes still.",
+    regrowSeen: "The cut growth closes over again, warm and whole.",
+    nodeStops: "The cut growth round it greys and stops moving.",
+    nodeDulls: "The growth round it dulls.",
+    // the deck, the crew, the clock
+    bump: "Bulkhead.",
+    blocks: "A {name} blocks the way.",
+    crewSlides: "The crew slides across the ice.",
+    breath: "The crew gets its breath back: +1 Endurance for {names}.",
+    swap: "{a} and {b} swap places: {a} {aSlot}, {b} {bSlot}.",
+    ready: "{name} is ready to step up in {skill} at the lift.",
+    podFails: "Cryo bay: a pod fails. {n} sleepers left.",
+    podFailsOne: "Cryo bay: a pod fails. {n} sleeper left.",
+    feedBack: "The bay's feed comes back. {n} sleepers safe. Somewhere nearby, machines power up.",
+    rested: "Rested {n} turns. {tail}",
+    restedOne: "Rested {n} turn. {tail}",
+    restedGot: "Rested {n} turns: Endurance back for {names}. {tail}",
+    restedOneGot: "Rested {n} turn: Endurance back for {names}. {tail}",
+    restStop_full: "Everyone's Endurance is back.",
+    restStop_lost: "Resting stopped: the bay lost a sleeper.",
+    restStop_seen: "Resting stopped: something is moving out there.",
+    restStop_fight: "Resting stopped: contact!",
+    found: "Found: {items}. Into the pack.",
+    lyingHere: "Lying here: {items}. Walk onto it to pick it up.",
+    codex: "Codex: {title}. {text}",
+    fightOver: "Fight over: {n} rounds, average {avg} s, longest {max} s.",
+    liftCloses: "The lift doors close. The crew takes stock.",
+    deckComplete: "Deck complete. {n} sleepers saved.",
+    down: " {name} is down.",
+    // words filled into options, plans and looks
+    left: "{n} left", chargeLeft: "1 charge left", chargesLeft: "{n} charges left",
+    emptiesCan: "uses the rest of the canister ({n} charges)", emptiesCanOne: "uses the rest of the canister (1 charge)",
+    fluid: "Water", useWord: "Use",
+    ignoresArmour: ", ignores armour", minusArmour: ", minus armour {n}", aimed: " · aimed +{n}", moving: " · moving −{n}", aimedLast: " · aimed last round +{n}",
+    atCrew: "on the crew", atUnderfoot: "underfoot, on the {name}", atAhead: "at the {name} ahead", atFar: "at the {name}, {n} squares ahead",
+    noEffect: "No effect known", notTried: "Not tried yet", theCrew: "The crew",
+    planDown: "Down", planRunning: "Running · no action", planNone: "No action",
+    packEmpty: "{actor}: the pack has no {item} left.",
+    gone: "The {name} is gone.", catches: "The {name} catches fire.",
+    waterSpreads: "Water spreads over the {name}.", waterSplashes: "Water splashes off the {name} and pools at its foot.",
+    floodedSection: "flooded section", restOfDeck: "the rest of the deck", theRoom: "the {name}", junctionBox: "junction box {name}",
+    theBay: "the cryo bay", theRole: "The {role}",
+  },
   look: {
     conditions: ["undamaged", "scored and dented", "badly damaged", "barely holding together"],
+    // a construct's look card: its title, and the lines for what holds it (its status line comes first)
+    enemyTitle: "{name}, {cond}",
+    enemyState: { dormant: "Dormant: lights dim, not moving.", stunned: "Locked up.", arm: "Its arm hangs useless.", legs: "Its legs are crippled.",
+      harried: "Harried: its next strike is at disadvantage." },
     enemies: {
       welder: "A low repair crawler with a welding arm. Plated: shots from 3 squares or more glance off. The cutter ignores its armour.",
       stripper: "Tall, narrow and fast, with two long blades for peeling plating. Each hit tears armour off until the lift.",
@@ -3995,7 +4094,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     damage(m, n);
     if (!isDown(m)) return "";
     if (S.fight && S.fight.downed.indexOf(m.name) < 0) S.fight.downed.push(m.name);
-    return " " + m.name + " is down.";
+    return K.say("down", { name: m.name });
   }
   // Treatment heals the wound first (the characteristic that took it, then the other), then Endurance:
   // kits fix what resting can't (decided 27 Nov 2026).
@@ -4022,7 +4121,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const was = isReady(m, s);
     m.deckMarks[s] = (m.deckMarks[s] || 0) + 1;
     m.marks[s] = (m.marks[s] || 0) + 1;
-    if (!was && isReady(m, s)) { log(`${m.name} is ready to step up in ${TEXT.skills[s]} at the lift.`); K.io.emit("ready", { name: m.name, skill: s }); }
+    if (!was && isReady(m, s)) { log(K.say("ready", { name: m.name, skill: TEXT.skills[s] })); K.io.emit("ready", { name: m.name, skill: s }); }
     return true;
   }
   const readySkills = m => Object.keys(TEXT.skills).filter(s => isReady(m, s));
@@ -4117,10 +4216,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function canStrikeNext(e) {
     if (!e.alive || !e.awake || e.stun || e.arm) return false;
     if (e.patrol && !e.lastSeen && !canSee(e)) return false;
-    if (manhattan(e) === 1) return true;
+    if (inReach(e)) return true;
     if (heldBy(e) || e.legs || !canSee(e)) return false;
     const D = distMap()[key(e.x, e.y)];
-    return D !== undefined && D - 1 <= enemySpeed(e);
+    return D !== undefined && D - attackOf(e).range <= enemySpeed(e);
   }
   // Its status line (data/text.js "status"), for the look card, the view and the edge markers. A state on it adds its tag
   // (data/states.js), so a wind-up for a heavy hit can be a state with its own tag and status, like Frozen.
@@ -4213,7 +4312,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     e.x = best[0]; e.y = best[1]; e.steps = (e.steps || 0) + 1;
     K.fireHarmEnemy(e);                                    // walking into fire (version 6 stage 3)
     const sl = slideFrom(e.x, e.y, best[2], best[3], (x, y) => (x === S.px && y === S.py) || !!enemyAt(x, y));
-    if (sl.slid) { e.steps += Math.abs(sl.x - e.x) + Math.abs(sl.y - e.y); e.x = sl.x; e.y = sl.y; e.slid = true; if (canSee(e)) log(`The ${e.name} skids across the ice.`); K.fireHarmEnemy(e); }
+    if (sl.slid) { e.steps += Math.abs(sl.x - e.x) + Math.abs(sl.y - e.y); e.x = sl.x; e.y = sl.y; e.slid = true; if (canSee(e)) log(K.say("skids", { name: e.name })); K.fireHarmEnemy(e); }
     return true;
   }
   // Flanking: when other constructs block the shortest way, take another route round, if it is no more than
@@ -4242,7 +4341,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // Its movement noise is noted for the crew to hear (moveNoise).
   function enemyMove(e) {
     e.steps = 0;
-    moveOn(e);
+    moveOf(e)(e);
     if (e.steps) moveNoise(e);
     delete e.steps;
   }
@@ -4251,7 +4350,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (e.legs || enemySpeed(e) <= 0) return;
     if (e.patrol && !e.lastSeen && !canSee(e)) { patrolStep(e); return; }
     for (let i = 0; i < enemySpeed(e); i++) {
-      if (manhattan(e) === 1) break;
+      if (inReach(e)) break;
       if (canSee(e)) e.lastSeen = { x: S.px, y: S.py };
       const tgt = e.lastSeen || { x: S.px, y: S.py };
       if (e.x === tgt.x && e.y === tgt.y) { if (e.patrol && !canSee(e)) e.lastSeen = null; break; }
@@ -4261,46 +4360,59 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (canSee(e)) e.lastSeen = { x: S.px, y: S.py };
   }
 
-  // ---------- A construct's turn in a fight: its whole turn (move up to its speed, then strike if it ends next to the crew) before
-  // the next construct's (engine/round.js constructsTurn). Locked up, a disabled arm or legs and its states count its own turns.
-  async function enemyTurn(e) {
+  // ---------- Behaviours (architecture.md section 6, construct behaviours as named hooks; done 1 Dec 2026). Each construct type
+  // names how it moves and how it attacks (data/enemies.js "move" and "attack"); a new construct that behaves differently adds a
+  // named behaviour here, never a branch on its type.
+  //   move:   hunt   closes on the crew (or where it last saw them) up to its speed, flanking round others; a patroller walks its
+  //                  route until it sees the crew (moveOn)
+  //   attack: melee  strikes a crew member it stands next to (range 1): its roll, damage less armour, its type's strip and
+  //                  missForce. range: how far away it can strike from (in a straight line beyond 1). strike(e) returns
+  //                  whether it struck at someone (hit or miss)
+  const MOVES = { hunt: moveOn };
+  const ATTACKS = { melee: { range: 1, strike: meleeStrike } };
+  const typeOf = e => ENEMY_TYPES[e.type] || {};
+  function moveOf(e) { const m = MOVES[typeOf(e).move || "hunt"]; if (!m) throw new Error("enemies: unknown move " + typeOf(e).move); return m; }
+  function attackOf(e) { const a = ATTACKS[typeOf(e).attack || "melee"]; if (!a) throw new Error("enemies: unknown attack " + typeOf(e).attack); return a; }
+  // In reach of its attack now: next to the crew, or (a ranged attack) within its range in a straight line of sight.
+  function inReach(e) { const r = attackOf(e).range, m = manhattan(e); return m === 1 || (r > 1 && m <= r && los(e.x, e.y, S.px, S.py)); }
+  function meleeStrike(e) {
+    if (e.slid) { log(K.say("stillSkidding", { name: e.name })); return true; }
+    if (e.arm) { log(K.say("armUseless", { name: e.name })); return true; }
+    const t = pickTarget(e);
+    if (!t) return true;
+    const T = typeOf(e), r = test(e.atk, strikeAdv(e)), from = K.DATA.text.strikeFrom[relDir(e.x, e.y)];
+    if (!r.ok) {
+      log(K.say("strikeMiss", { name: e.name, target: t.name, from }));
+      // a miss with a Heat weapon can set something alight (data/enemies.js "missForce"; rules.fire)
+      if (T.missForce) K.missForce(T.missForce, e.x, e.y, "The " + e.name);
+      return true;
+    }
+    const [dice, plus, sides] = T.dmg;
+    let dmg = Math.max(0, rollD(dice, sides || 6) + plus + r.effect - (t.armour + (t.brace ? R.braceArmour : 0)));
+    if (r.effect >= R.exceptional) dmg = Math.max(dmg, 1);
+    const downTxt = hitCrew(t, dmg);
+    io.emit("flash", "hit");
+    // The Stripper strips gear rather than mainly hurting: each hit tears plating off until the lift.
+    const was = t.armour, torn = T.strip ? Math.min(T.strip, t.armour) : 0;
+    t.armour -= torn;
+    const w = { name: e.name, target: t.name, from, dmg, down: downTxt, was, now: t.armour };
+    if (torn) log(K.say(dmg ? "strikeTearHurt" : "strikeTear", w));
+    else log(K.say(dmg ? "strikeHit" : "strikeHeld", w));
+    return true;
+  }
+
+  // ---------- A construct's turn in a fight: its whole turn (move, then attack if the crew is in reach) before the next
+  // construct's (engine/round.js constructsTurn). Locked up, a disabled arm or legs and its states count its own turns.
+  // Each turn ends in a beat for the page to play back (engine/engine.js io.play): locked, strike or move.
+  function enemyTurn(e) {
     if (!e.awake || !e.alive) return;
     S.acting = e.id;
     if (canSee(e)) e.lastSeen = { x: S.px, y: S.py };
-    if (e.stun) { e.stun--; e.bane = false; tickEnemyStates(e); log(`The ${e.name} is locked up.`); io.update(); await io.sleep(260); return; }
+    if (e.stun) { e.stun--; e.bane = false; tickEnemyStates(e); log(K.say("lockedUp", { name: e.name })); K.beat("locked", { id: e.id }); return; }
     enemyMove(e);
     if (e.legs) e.legs--;
-    if (manhattan(e) === 1) {
-      if (e.slid) log(`The ${e.name} is still skidding and can't strike.`);
-      else if (e.arm) log(`The ${e.name}'s arm hangs useless.`);
-      else {
-        const t = pickTarget(e);
-        if (t) {
-          const r = test(e.atk, strikeAdv(e)), where = relDir(e.x, e.y);
-          const from = where === "ahead" ? "" : where === "behind" ? " from behind" : " from the " + where;
-          if (!r.ok) {
-            log(`The ${e.name} strikes at ${t.name}${from} and misses.`);
-            // a miss with a Heat weapon can set something alight (data/enemies.js "missForce"; rules.fire)
-            const T = ENEMY_TYPES[e.type];
-            if (T.missForce) K.missForce(T.missForce, e.x, e.y, "The " + e.name);
-          }
-          else {
-            const T = ENEMY_TYPES[e.type], [dice, plus, sides] = T.dmg;
-            let dmg = Math.max(0, rollD(dice, sides || 6) + plus + r.effect - (t.armour + (t.brace ? R.braceArmour : 0)));
-            if (r.effect >= R.exceptional) dmg = Math.max(dmg, 1);
-            const downTxt = hitCrew(t, dmg);
-            io.emit("flash", "hit");
-            // The Stripper strips gear rather than mainly hurting: each hit tears plating off until the lift.
-            const was = t.armour, torn = T.strip ? Math.min(T.strip, t.armour) : 0;
-            t.armour -= torn;
-            if (torn) log(`The ${e.name} tears plating off ${t.name}${from}: armour ${was} → ${t.armour}${dmg ? ", " + dmg + " damage" : ""}.${downTxt}`);
-            else log(dmg ? `The ${e.name} strikes ${t.name}${from}: ${dmg} damage.${downTxt}`
-                    : `The ${e.name} strikes ${t.name}${from}, but the armour holds.`);
-          }
-        }
-      }
-      io.update(); await io.sleep(320);
-    } else { io.update(); await io.sleep(160); }
+    const struck = inReach(e) && attackOf(e).strike(e);
+    K.beat(struck ? "strike" : "move", { id: e.id });
     if (e.arm) e.arm--;
     e.bane = false;
     tickEnemyStates(e);
@@ -4310,7 +4422,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // ---------- Waking, and when fights start and end
   function wakeCheck() {
     // a dormant construct wakes when the crew comes within its wake range, and no further than it could see them in this light
-    for (const e of living()) if (!e.awake && manhattan(e) <= Math.min(e.wake, seenFrom()) && los(e.x, e.y, S.px, S.py)) wake(e, `Movement. A ${e.name}, and it has seen you.`);
+    for (const e of living()) if (!e.awake && manhattan(e) <= Math.min(e.wake, seenFrom()) && los(e.x, e.y, S.px, S.py)) wake(e, K.say("wokeSeen", { name: e.name }));
   }
   // Enemies placed together (the same group) wake together, so they fight as a pair. at: where they think the crew is
   // (a noise wakes them towards where it was made); otherwise where the crew stands.
@@ -4354,7 +4466,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return hunters().every(e => { const d = D[key(e.x, e.y)]; return d === undefined || (d > R.escape && !canSee(e)); });
   }
   return { strikeAdv, noise, enemyAt, living, hitEnemy, hunters, canSee, noteSight, enemyStates, enemyArmour, enemySpeed, tickEnemyStates, pickTarget, validTarget, canStrikeNext, statusText, inContact, noteContacts, crewSees, knownAs,
-    stepToward, flankStep, patrolStep, enemyMove, enemyTurn, wakeCheck, wake, contact, fightOver };
+    stepToward, flankStep, patrolStep, enemyMove, enemyTurn, inReach, moveOf, attackOf, MOVES, ATTACKS, wakeCheck, wake, contact, fightOver };
 });
 
 </script>
@@ -4439,7 +4551,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (!F) return false;
     delete S.finds[x + "," + y];
     for (const p of F) addToPack(p);
-    log(`Found: ${F.map(findName).join(", ")}. Into the pack.`);
+    log(K.say("found", { items: F.map(findName).join(", ") }));
     return true;
   }
 
@@ -4471,7 +4583,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (!id || known(id)) return false;
     S.codex[id] = { how, turn: S.turn };
     const C = codexEntry(id);
-    log(`Codex: ${C.title}. ${C.text}`);
+    log(K.say("codex", { title: C.title, text: C.text }));
     io.emit("learned", { id, how });
     return true;
   }
@@ -4583,7 +4695,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (!force) return "";
     const row = rowFor(force, t), id = codexOf(row, t);
     if (!id) return "";
-    return known(id) ? codexEntry(id).expect : "Not tried yet";
+    return known(id) ? codexEntry(id).expect : K.say("notTried");
   }
   const louder = (a, b) => (R.noise && (R.noise[a] || 0) >= (R.noise[b] || 0) ? a : b);
   function addNoise(ctx, level) { if (level) ctx.noise = ctx.noise ? louder(ctx.noise, level) : level; }
@@ -4621,7 +4733,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       } else {
         const name = squareName(t.x, t.y);
         endState(t.x, t.y, p.state);
-        if (!ctx.quiet) log(fill(ST[p.state].endLog || "The {name} is gone.", { name }));
+        if (!ctx.quiet) log(fill(ST[p.state].endLog || K.DATA.text.say.gone, { name }));
       }
       done(row);
     },
@@ -4636,7 +4748,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     cutFeature(p, t, ctx) {
       const { x, y } = t, F = featureAt(x, y), C = F.cut;
       if (!C) return;
-      const c = S.cells[y][x], w = { actor: ctx.actorName || "The crew" };
+      const c = S.cells[y][x], w = { actor: ctx.actorName || K.say("theCrew") };
       addNoise(ctx, C.noise);
       c.cuts = (c.cuts || 0) + 1;
       if (c.cuts < (C.hp || 1)) { log(fill(C.logPart || C.log, w)); return; }
@@ -4665,18 +4777,18 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       ctx.shocked = ctx.shocked || {};
       if (ctx.shocked[id]) return;
       ctx.shocked[id] = true; ctx.conducted = true;
-      log("The water flashes blue-white. Everything standing in it is shocked!");
+      log(K.say("waterShock"));
       io.emit("flash", "shock");
       if (region.has(key(S.px, S.py))) ctx.crewShocked = true;
       if (region.has(key(S.px, S.py))) for (const m of S.crew.filter(up)) {
         const dmg = rollDice(R.shockDice);
-        log(`${m.name} is shocked: ${dmg} damage.` + hitCrew(m, dmg));
+        log(K.say("crewShocked", { name: m.name, dmg, down: hitCrew(m, dmg) }));
       }
       for (const e of living().filter(e => region.has(key(e.x, e.y)))) {
         const dmg = rollDice(R.shockDice);
-        if (hitEnemy(e, dmg)) { log(`The ${e.name} convulses in the water: ${dmg} damage. It folds up and goes still.`); continue; }
+        if (hitEnemy(e, dmg)) { log(K.say("waterShockKills", { name: e.name, dmg })); continue; }
         e.stun = Math.max(e.stun || 0, R.shockStun);
-        log(`The ${e.name} convulses in the water: ${dmg} damage. It locks up.`);
+        log(K.say("waterShockLocks", { name: e.name, dmg }));
         if (!e.awake) wake(e);
       }
       learn(row.codex, "tried"); used(row.codex);
@@ -4691,23 +4803,23 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     // Dice to a construct, ignoring its armour (thermite).
     enemyDamage(p, t, ctx, row) {
       const e = t.e, dmg = rollDice(p.dice), dead = hitEnemy(e, dmg);
-      log(`The ${e.name} is caught in white-hot fire: ${dmg} damage.`);
-      if (dead) log(`The ${e.name} folds up and goes still.`);
+      log(K.say("thermite", { name: e.name, dmg }));
+      if (dead) log(K.say("destroyed", { name: e.name }));
       done(row);
     },
     // A construct locks up; a dormant one wakes.
     enemyShock(p, t, ctx, row) {
       const e = t.e;
       e.stun = Math.max(e.stun || 0, R.shockStun);
-      log(`Current arcs over the ${e.name}. It jerks and locks up.`);
-      if (!e.awake) wake(e, `The ${e.name} jolts awake.`);
+      log(K.say("arcs", { name: e.name }));
+      if (!e.awake) wake(e, K.say("joltsAwake", { name: e.name }));
       done(row);
     },
     // To each crew member in the front row (the back row if the front row is down), armour or not.
     crewDamage(p, t, ctx, row) {
       for (const m of exposed()) {
         const dmg = rollD(p.dice, p.sides || 6);
-        log(`${m.name} is caught in it: ${dmg} damage.` + hitCrew(m, dmg));
+        log(K.say("crewCaught", { name: m.name, dmg, down: hitCrew(m, dmg) }));
       }
       done(row);
       lostOutsideFight();
@@ -4721,7 +4833,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const name = squareName(x, y);
       if (c.kind === "state") removeState(x, y, c.id);
       addState(x, y, p.state);
-      if (!ctx.quiet) log(fill(c.row.catchLog || "The {name} catches fire.", { name }));
+      if (!ctx.quiet) log(fill(c.row.catchLog || K.DATA.text.say.catches, { name }));
       const level = c.row.catchNoise || "normal";
       if (ctx.world) noise(level, x, y, c.row.catchNoise === "loud" ? "fuel" : "fire"); else addNoise(ctx, level);
       const id = c.row.catchCodex || "catches";
@@ -4766,7 +4878,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       }
       if (p.dazzleCrew || near.has(key(S.px, S.py))) for (const m of exposed()) {
         m.dazzled = S.turn + (R.dazzleTurns || 2);
-        log(`${m.name} is dazzled: their next attack is at disadvantage.`);
+        log(K.say("crewDazzled", { name: m.name }));
       }
       done(row);
     },
@@ -4777,8 +4889,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       const wetIt = (x, y) => { if (!solidAt(x, y) && !hasState(x, y, p.state)) addState(x, y, p.state, turns); };
       if (ctx.noPool && solidAt(t.x, t.y)) return;
       if (ctx.quiet) { if (!solidAt(t.x, t.y)) wetIt(t.x, t.y); done(row); return; }
-      if (!solidAt(t.x, t.y)) { wetIt(t.x, t.y); log(fill(row.log || "Water spreads over the {name}.", { name })); }
-      else { for (const [a, b] of around(t.x, t.y)) wetIt(a, b); log(fill(row.logSolid || "Water splashes off the {name} and pools at its foot.", { name })); }
+      if (!solidAt(t.x, t.y)) { wetIt(t.x, t.y); log(fill(row.log || K.DATA.text.say.waterSpreads, { name })); }
+      else { for (const [a, b] of around(t.x, t.y)) wetIt(a, b); log(fill(row.logSolid || K.DATA.text.say.waterSplashes, { name })); }
       done(row);
     },
   };
@@ -4861,7 +4973,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     e.burnedAt = S.turn;
     const dmg = rollD(h[0], h[1]), dead = hitEnemy(e, dmg);
     if (computeVisible().has(key(e.x, e.y)) || Math.abs(e.x - S.px) + Math.abs(e.y - S.py) <= 1) log(fill(K.DATA.text.fire.enemyBurned, { name: e.name, dmg }));
-    if (dead && computeVisible().has(key(e.x, e.y))) log(`The ${e.name} folds up in the flames and goes still.`);
+    if (dead && computeVisible().has(key(e.x, e.y))) log(K.say("burnedOut", { name: e.name }));
     return true;
   }
   // Each deck turn, before the timers count down: fire hurts those still in it, then spreads one square: every square that was
@@ -5003,30 +5115,35 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     let stopped = 0;
     // cut growth round it that only this node fed stops growing back (states whose Mend property is "grows")
     for (const [a, b] of N.feeds) for (const s of statesAt(a, b)) if (ST[s].mend === "grows" && !fedBy(a, b)) { removeState(a, b, s); stopped++; }
-    log(stopped ? "The cut growth round it greys and stops moving." : "The growth round it dulls.");
+    log(K.say(stopped ? "nodeStops" : "nodeDulls"));
   }
   // A state's timer has run out (data/states.js "onEnd"; row: the state's own row). Returns "keep" to hold it at 1 turn left.
-  function stateEnd(name, x, y, row) {
-    if (name === "regrow") {
+  const STATE_ENDS = {
+    regrow(x, y, row) {
       if ((x === S.px && y === S.py) || enemyAt(x, y)) return "keep";        // something stands there: it waits
       if (fedBy(x, y)) {
         setFeature(x, y, row.regrowsTo);
-        if (computeVisible().has(key(x, y))) log("The cut growth closes over again, warm and whole.");
+        if (computeVisible().has(key(x, y))) log(K.say("regrowSeen"));
       }
       return "remove";
-    }
+    },
     // A fire burns out: smoke lingers round it, and a crate loses what was in it. Then it becomes what data/states.js says (Scorched).
-    if (name === "burnOut") {
+    burnOut(x, y) {
       smokeAround(x, y);
       const k = key(x, y);
       if (featureAt(x, y).holds && S.crates && S.crates[k]) { delete S.crates[k]; if (computeVisible().has(k)) log(K.DATA.text.fire.crateLost); }
       if (computeVisible().has(k)) log(fill(K.DATA.text.fire.out, { name: squareName(x, y) }));
       return "remove";
-    }
-    throw new Error("forces: unknown state end " + name);
+    },
+  };
+  function stateEnd(name, x, y, row) {
+    if (!STATE_ENDS[name]) throw new Error("forces: unknown state end " + name);
+    return STATE_ENDS[name](x, y, row);
   }
 
-  return { applyForce, rowFor, codexOf, resultKind, expectFor, squareName, targetName, waterFrom, releaseAt, settle,
+  // The names data can use (engine/test-data.js checks every name in data/ against these).
+  const forceNames = () => ({ effects: Object.keys(FX), stateEnds: Object.keys(STATE_ENDS) });
+  return { forceNames, applyForce, rowFor, codexOf, resultKind, expectFor, squareName, targetName, waterFrom, releaseAt, settle,
     openValve, fedBy, nodeDies, stateEnd, louder, addNoise, spill, smokeAround, fireHarmCrew, fireHarmEnemy, fireTurn, missForce, spray,
     sprinklersOn, roomPowered, sprinklerRoomsAt, sprinklerRoomOf };
 });
@@ -5267,19 +5384,20 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "chargesLeft": {
         if (ctx.item === undefined) return "";
         const c = chargesLeft(ctx.item);
-        return perCan(ctx.item) === 1 ? c + " left" : c === 1 ? "1 charge left" : c + " charges left";
+        const one = perCan(ctx.item) === 1;
+        return K.say(one ? "left" : c === 1 ? "chargeLeft" : "chargesLeft", { n: c });
       }
       case "emptiesCan": {
         if (ctx.item === undefined) return "";
         const p = S.pack[ctx.item], per = perCan(ctx.item), now = p.ch || per;
-        return per === 1 ? chargesLeft(ctx.item) + " left" : "uses the rest of the canister (" + (now === 1 ? "1 charge" : now + " charges") + ")";
+        return per === 1 ? K.say("left", { n: chargesLeft(ctx.item) }) : K.say(now === 1 ? "emptiesCanOne" : "emptiesCan", { n: now });
       }
       case "scatter": return ctx.scatterWord || "";
       case "expect": return expectText(ctx);
       case "featureName": { const [x, y] = ahead(); return squareName(x, y); }
       case "floodsName": { const [x, y] = ahead(); return K.floodsName(x, y); }
-      case "fluid": { const [x, y] = ahead(); return featureAt(x, y).fluid || "Water"; }
-      case "useWord": return ctx.item !== undefined ? useWordOf(ctx.item) : "Use";
+      case "fluid": { const [x, y] = ahead(); return featureAt(x, y).fluid || K.say("fluid"); }
+      case "useWord": return ctx.item !== undefined ? useWordOf(ctx.item) : K.say("useWord");
       case "at": return atText(ctx);
       // a throw's radius of effect, in words, and a warning when the crew is inside it
       case "blast": {
@@ -5307,8 +5425,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       case "doorEnemy": { const [x, y] = ahead(), e = enemyAt(x, y); return e ? e.name : ""; }
       case "weaponDamage": {
         const a = ctx.a, aim = aimBonus(), arm = Wp.ignoresArmour ? 0 : enemyArmour(a.e, a.d);
-        return (Wp.dice + "D6" + (Wp.plus ? "+" + Wp.plus : "")) + (Wp.ignoresArmour ? ", ignores armour" : ", minus armour " + arm) +
-          (aim > 0 ? " · aimed +" + aim : aim < 0 ? " · moving −" + (-aim) : "") + (ctx.m && ctx.m.aim ? " · aimed last round +" + ctx.m.aim : "");
+        return (Wp.dice + "D6" + (Wp.plus ? "+" + Wp.plus : "")) + (Wp.ignoresArmour ? K.say("ignoresArmour") : K.say("minusArmour", { n: arm })) +
+          (aim > 0 ? K.say("aimed", { n: aim }) : aim < 0 ? K.say("moving", { n: -aim }) : "") + (ctx.m && ctx.m.aim ? K.say("aimedLast", { n: ctx.m.aim }) : "");
       }
       default: throw new Error("actions: unknown word {" + n + "}");
     }
@@ -5328,11 +5446,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function atText(ctx) {
     const t = ctx.tgt;
     if (!t) return "";
-    if (t.kind === "crew") return "on the crew";
+    if (t.kind === "crew") return K.say("atCrew");
     if (t.kind === "lamp") return "";
-    if (t.underfoot) return "underfoot, on the " + targetName(t);
-    const far = t.d > 1 ? ", " + t.d + " squares ahead" : " ahead";
-    return "at the " + targetName(t) + far;
+    if (t.underfoot) return K.say("atUnderfoot", { name: targetName(t) });
+    return K.say(t.d > 1 ? "atFar" : "atAhead", { name: targetName(t), n: t.d });
   }
   // What the option will do: hidden the first time, then the codex's expected result (interactions.md section 8).
   function expectText(ctx) {
@@ -5340,7 +5457,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (!row) return "";
     const t = forceTarget(row, ctx);
     if (t && t.kind === "lamp") return "";
-    return (t && expectFor(forceOf(row, ctx), t)) || "No effect known";
+    return (t && expectFor(forceOf(row, ctx), t)) || K.say("noEffect");
   }
   const fill = (text, ctx) => String(text).replace(/\{([\w:]+)\}/g, (_, n) => word(n, ctx));
 
@@ -5443,7 +5560,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       if (!f) return;
       const ts = forceTargets(p.at, ctx);
       if (!ts.length) return;
-      const fctx = { actorName: ctx.m ? ctx.m.name : "The crew" };
+      const fctx = { actorName: ctx.m ? ctx.m.name : K.say("theCrew") };
       ts.forEach((t, i) => {
         if (t.kind === "crew" && t.sub && fctx.crewShocked) return;      // already shocked in the water: not twice
         fctx.release = !!t.sub;                                           // the rest of a blast: effects only, no observations
@@ -5476,6 +5593,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       let extra = 0;
       if (r.effect >= R.exceptional) {
         const X = p.exceptional;
+        await K.flush();                                 // the page plays the round so far before asking
         const pick = await io.choose(fill(X.title, ctx), fill(X.text, ctx), X.options.map(o => ({ title: o.title, sub: fill(o.sub, ctx) })));
         const o = X.options[pick];
         if (o && o.effect === "disableArm") { tgt.arm = R.disableTurns; log(fill(o.log, ctx)); }
@@ -5619,11 +5737,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
   function actLabel(i) {
     const m = S.crew[i], act = S.plan[i];
-    if (!up(m)) return "Down";
-    if (isRun()) return "Running · no action";
-    if (!act) return "No action";
+    if (!up(m)) return K.say("planDown");
+    if (isRun()) return K.say("planRunning");
+    if (!act) return K.say("planNone");
     const o = options(i).out.find(x => sameAct(x.act, act));
-    if (!o) return "No action";
+    if (!o) return K.say("planNone");
     return o.title + (o.p !== null ? " · " + pct(o.p) : "");
   }
   // Keep the player's own choices while they stay possible; give everyone else a fresh default.
@@ -5700,7 +5818,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const row0 = (A.tries || {})[act.kind];
     if (!row0) return;
     const ctx = { m, a: enemyAhead(), item: act.item, row: row0, at: act.at };
-    if (act.item !== undefined && !holds("hasItem", ctx)) { log(fill("{actor}: the pack has no {item} left.", ctx)); return; }
+    if (act.item !== undefined && !holds("hasItem", ctx)) { log(fill(K.DATA.text.say.packEmpty, ctx)); return; }
     if ((row0.front || []).indexOf(act.at) >= 0 && rowOf(m) !== "front") { log(fill(TEXT.pack.notFront, ctx)); return; }
     if (!passes(row0.requires, ctx)) { log(fill(TEXT.pack.cant, ctx)); return; }
     ctx.tgt = tryTarget(row0, act.at, false, act.range);
@@ -5861,7 +5979,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     return { m: c.m, mod: rollOf(EXPLORE.restorePower, c).mod, skilled: !c.usesElse };
   }
 
-  return { attackMods, options, sameAct, validAct, defaultAct, actLabel, replan, setPlan, resolveCrew, whoCan,
+  // The names data can use (engine/test-data.js): the effects; a condition is known if holds() doesn't call it unknown.
+  const actionNames = () => ({ effects: Object.keys(EFFECTS) });
+  function knownCondition(c) {
+    try { holds(c, { m: S.crew[0], t: S.crew[0], w: S.crew[0].weapons[0] }); return true; }
+    catch (err) { if (/unknown condition/.test(err.message)) return false; return true; }
+  }
+  return { actionNames, knownCondition, attackMods, options, sameAct, validAct, defaultAct, actLabel, replan, setPlan, resolveCrew, whoCan,
     exploreContext, exploreChoices, doExploreContext, treatFor, doTreat, powerTry, mostWounded, tryOffers, doTry, aheadTarget, noiseOf,
     packOptions, tryTarget, lastPackOption };
 });
@@ -5907,10 +6031,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       return { e, i, v: enemySpeed(e), d: d === undefined ? Infinity : d, m: manhattan(e) };
     }).sort((a, b) => b.v - a.v || a.d - b.d || a.m - b.m || a.i - b.i).map(x => x.e);
   }
-  async function constructsTurn() {
+  function constructsTurn() {
     for (const e of constructOrder()) {
       if (S.crew.every(isDown)) break;
-      if (e.alive && e.awake) await enemyTurn(e);
+      if (e.alive && e.awake) enemyTurn(e);
     }
     S.acting = null;
   }
@@ -6003,7 +6127,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     S.acting = "constructs";
     // played out after the action or step that started the fight has finished (its noise made, the world settled)
     const p = Promise.resolve().then(async () => {
-      try { if (S.mode === "combat" && !S.over) { await constructsTurn(); afterConstructs(); } } finally { K.busy = false; if (K.pending === p) K.pending = null; io.update(); }
+      K.record();
+      try { if (S.mode === "combat" && !S.over) { S.acting = "constructs"; K.beat("constructs"); constructsTurn(); afterConstructs(); } }
+      finally { await K.stopRecording(); K.busy = false; if (K.pending === p) K.pending = null; io.update(); }
     });
     K.pending = p;
     return p;
@@ -6024,10 +6150,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The crew's actions, in slot order (none on a run).
   async function crewActions() {
     S.acting = "crew";
-    io.update();
+    K.beat("crew");
     if (!isRun()) for (const i of (S.roundOrder || slotOrder()).slice()) {
       if (!S.plan[i] || !up(S.crew[i])) continue;
-      await resolveCrew(i); io.update(); await io.sleep(280);
+      await resolveCrew(i); K.beat("act", { i });
     }
     // The round's noise: its loudest action, made where the crew stands.
     if (S.roundNoise) { noise(S.roundNoise.level, S.px, S.py, S.roundNoise.source); S.roundNoise = null; }
@@ -6042,6 +6168,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     let done;
     const p = new Promise(r => { done = r; });
     K.pending = p;
+    K.record();
     try {
       S.lastPlan = S.plan.map(a => (a ? { ...a } : null));
       await crewActions();
@@ -6049,11 +6176,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       S.round++;
       if (S.crew.every(isDown)) crewLost();
       else {
-        S.acting = "constructs"; io.update();
-        await constructsTurn();
+        S.acting = "constructs"; K.beat("constructs");
+        constructsTurn();
         afterConstructs();
       }
     } finally {
+      await K.stopRecording();
       K.busy = false; if (K.pending === p) K.pending = null; done(); io.update();
     }
   }
@@ -6080,7 +6208,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     S.crew.forEach(m => { if (isDown(m)) m.cur.end = Math.min(1, m.base.end); m.brace = false; m.offBalance = false; delete m.aim; });
     S.restTurns = 0;
     const st = stats(f.rounds);
-    log(`Fight over: ${st.n} rounds, average ${st.avg} s, longest ${st.max} s.`);
+    log(K.say("fightOver", st));
     noteContacts();
     // the constructs left hunting: named if the crew has seen them on this deck, otherwise only counted (prototype-brief-v6.md section 4)
     const ever = S.everSeen || {};
@@ -6182,7 +6310,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     C.since++;
     if (C.since < deckClock().every) return false;
     C.since = 0; C.sleepers--;
-    log(`Cryo bay: a pod fails. ${C.sleepers} sleeper${C.sleepers === 1 ? "" : "s"} left.`);
+    log(K.say(C.sleepers === 1 ? "podFailsOne" : "podFails", { n: C.sleepers }));
     return true;
   }
   // A warning before what the crew stands on changes by itself (data/states.js "warn"; rules.thawWarn): the ice underfoot thinning,
@@ -6200,7 +6328,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function restorePower() {
     const C = S.clock;
     C.powered = true; C.poweredAt = S.turn;
-    log(`The bay's feed comes back. ${C.sleepers} sleepers safe. Somewhere nearby, machines power up.`);
+    log(K.say("feedBack", { n: C.sleepers }));
     // lighting: the circuit's sections come up from emergency lighting (dim) to lit
     const D = deck();
     if (K.lightOn() && Object.values(D.sections || {}).some(s => s.circuit === D.junction.circuit && s.lights !== "out")) log(K.DATA.text.light.poweredUp);
@@ -6236,9 +6364,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     S.stats.rests++; S.stats.restTurns += turns;
     const gained = S.crew.map((m, i) => m.cur.end - before[i]);
     const got = S.crew.filter((m, i) => gained[i] > 0).map((m, i) => m.name);
-    const tail = { full: "Everyone's Endurance is back.", lost: "Resting stopped: the bay lost a sleeper.",
-      seen: "Resting stopped: something is moving out there.", fight: "Resting stopped: contact!" }[why];
-    if (S.mode !== "combat" && !S.over) log(`Rested ${turns} turn${turns === 1 ? "" : "s"}${got.length ? ": Endurance back for " + got.join(", ") : ""}. ${tail}`);
+    if (S.mode !== "combat" && !S.over) log(K.say((turns === 1 ? "restedOne" : "rested") + (got.length ? "Got" : ""), { n: turns, names: got.join(", "), tail: K.say("restStop_" + why) }));
     noteContacts();
     io.update();
     return { turns, why, gained };
@@ -6248,14 +6374,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function move(rot) {
     const nd = (S.dir + rot) % 4, [dx, dy] = DIRS[nd];
     const tx = S.px + dx, ty = S.py + dy;
-    if (solidAt(tx, ty)) { log(featureAt(tx, ty).bump || "Bulkhead."); io.emit("shake"); return false; }
-    if (enemyAt(tx, ty)) { log(`A ${enemyAt(tx, ty).name} blocks the way.`); io.emit("shake"); return false; }
+    if (solidAt(tx, ty)) { log(featureAt(tx, ty).bump || K.say("bump")); io.emit("shake"); return false; }
+    if (enemyAt(tx, ty)) { log(K.say("blocks", { name: enemyAt(tx, ty).name })); io.emit("shake"); return false; }
     // walking into a state the crew isn't already standing in (for example, into flooded floor)
     for (const st of statesAt(tx, ty)) if (STATES[st].enter && !hasState(S.px, S.py, st)) log(STATES[st].enter);
     S.px = tx; S.py = ty; pickUp(tx, ty); K.passSign(tx, ty);
     // onto slippery footing, the crew slides on the same way until it's off it or something is in the way
     const sl = slideFrom(tx, ty, dx, dy, (x, y) => !!enemyAt(x, y));
-    if (sl.slid) { S.px = sl.x; S.py = sl.y; pickUp(sl.x, sl.y); log("The crew slides across the ice."); }
+    if (sl.slid) { S.px = sl.x; S.py = sl.y; pickUp(sl.x, sl.y); log(K.say("crewSlides")); }
     fireHarmCrew();                                        // walking into fire
     return true;
   }
@@ -6267,7 +6393,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     S.restTurns = 0;
     const got = S.crew.filter(m => m.cur.end < m.base.end);
     got.forEach(m => { m.cur.end++; });
-    log(`The crew gets its breath back: +1 Endurance for ${got.map(m => m.name).join(", ")}.`);
+    log(K.say("breath", { names: got.map(m => m.name).join(", ") }));
   }
   // One deck turn outside a fight: the clock runs, Endurance recovers, hunting enemies keep moving.
   // Returns true if the bay lost a sleeper.
@@ -6296,7 +6422,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (S.over || K.busy || S.mode !== "explore" || i === j || !S.crew[i] || !S.crew[j]) return false;
     const a = S.crew[i], b = S.crew[j], s = a.slot;
     a.slot = b.slot; b.slot = s;
-    log(`${a.name} and ${b.name} swap places: ${a.name} ${K.DATA.text.slots[a.slot].toLowerCase()}, ${b.name} ${K.DATA.text.slots[b.slot].toLowerCase()}.`);
+    log(K.say("swap", { a: a.name, b: b.name, aSlot: K.DATA.text.slots[a.slot].toLowerCase(), bSlot: K.DATA.text.slots[b.slot].toLowerCase() }));
     io.update();
     return true;
   }
@@ -6358,7 +6484,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (S.over || K.busy || S.mode !== "explore") return false;
     S.mode = "lift";
     S.lift = { t0: S.stats.time, offers: S.crew.map(liftOffers), picks: S.crew.map(() => null) };
-    log("The lift doors close. The crew takes stock.");
+    log(K.say("liftCloses"));
     io.emit("lift"); io.update();
     return true;
   }
@@ -6382,7 +6508,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     S.crew.forEach((m, i) => rankUp(m, S.lift.offers[i][S.lift.picks[i]]));
     S.stats.liftTime = S.stats.time - S.lift.t0;
     S.stats.saved = S.clock.powered ? S.clock.sleepers : 0;
-    log(`Deck complete. ${S.stats.saved} sleepers saved.`);
+    log(K.say("deckComplete", { n: S.stats.saved }));
     const result = deckResult(S), next = nextDeck();
     if (next) {
       // the lift goes on down: the next deck starts at its own start, with the crew, pack and codex carried over
@@ -6452,10 +6578,11 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
   // ---------- Tap to look: a description of any square or construct, from the deck's state. Changes nothing.
   function whereText(x, y) {
-    if (x === S.px && y === S.py) return "Where you stand.";
-    const n = Math.abs(x - S.px) + Math.abs(y - S.py), dir = relDir(x, y), sq = n + " square" + (n === 1 ? "" : "s");
-    if (n === 1) return { ahead: "Right in front of you.", behind: "Right behind you.", left: "Beside you, on the left.", right: "Beside you, on the right." }[dir];
-    return { ahead: sq + " ahead.", behind: sq + " behind you.", left: sq + " away, to the left.", right: sq + " away, to the right." }[dir];
+    const W = TEXT.where;
+    if (x === S.px && y === S.py) return W.here;
+    const n = Math.abs(x - S.px) + Math.abs(y - S.py), dir = relDir(x, y);
+    if (n === 1) return W.next[dir];
+    return W.away[dir].replace("{n}", n).replace("{s}", n === 1 ? "" : "s");
   }
   // Named conditions for a feature's extra look text (data/features.js lookIf).
   function lookHolds(when, x, y) {
@@ -6488,7 +6615,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const D = K.deck(), V = (D.valves || {})[key(x, y)];
     if (!V) return "";
     if (typeof V.floods === "string") return (D.rooms[V.floods] || {}).name || V.floods;
-    return V.name || "flooded section";
+    return V.name || K.say("floodedSection");
   }
   const sprinklerRoom = (x, y) => K.sprinklerRoomOf(x, y);
   // ---------- What a fixture serves (the stage 4 and 5 play test, 30 Nov 2026; environment.md section 9): look cards say it in
@@ -6512,9 +6639,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   function breakerFeeds(x, y) {
     const D = K.deck(), id = ((D.breakers || {})[key(x, y)] || {}).section, Sec = id && (D.sections || {})[id];
     if (!Sec) return "";
-    const parts = Sec.rest ? ["the rest of the deck"] : (Sec.rooms || []).map(r => "the " + roomName(r));
+    const parts = Sec.rest ? [K.say("restOfDeck")] : (Sec.rooms || []).map(r => K.say("theRoom", { name: roomName(r) }));
     const J = D.junction;
-    if (J && J.name && K.wiredSectionAt(J.x, J.y) === id) parts.push("junction box " + J.name);
+    if (J && J.name && K.wiredSectionAt(J.x, J.y) === id) parts.push(K.say("junctionBox", { name: J.name }));
     return andList(parts);
   }
   // The breaker box of the section a fixture is wired to, as "x,y", or null.
@@ -6536,8 +6663,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // The words in a line of text, filled in for the square (x, y) (WORDS at the top of this file).
   function fillAt(t, x, y) {
     const D = K.deck(), SW = TEXT.sprinklers, mode = () => sprinklerMode(sprinklerRoom(x, y));
-    return t.replace(/\{role:(\w+)\}/g, (_, r) => { const c = byRole(r); return c ? c.name : "The " + r; }).replace(/\{sleepers\}/g, () => S.clock.sleepers)
-      .replace(/\{junction\}/g, () => (D.junction && D.junction.name) || "").replace(/\{bay\}/g, () => (D.bay && D.bay.name) || "the cryo bay")
+    return t.replace(/\{role:(\w+)\}/g, (_, r) => { const c = byRole(r); return c ? c.name : K.say("theRole", { role: r }); }).replace(/\{sleepers\}/g, () => S.clock.sleepers)
+      .replace(/\{junction\}/g, () => (D.junction && D.junction.name) || "").replace(/\{bay\}/g, () => (D.bay && D.bay.name) || K.say("theBay"))
       .replace(/\{floods\}/g, () => floodsName(x, y))
       .replace(/\{breakerSection\}/g, () => K.breakerSection(x, y))
       .replace(/\{sprinklerRoom\}/g, () => { const r = sprinklerRoom(x, y); return r ? ((D.rooms || {})[r] || {}).name || r : ""; })
@@ -6618,21 +6745,22 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (sg) extra.push(TEXT.sign.look.replace("{name}", sg.name.toUpperCase()));
     // items lying here (data/decks/ "finds")
     const here = findsAt(x, y);
-    if (here) extra.push(`Lying here: ${here.map(findName).join(", ")}. Walk onto it to pick it up.`);
+    if (here) extra.push(K.say("lyingHere", { items: here.map(findName).join(", ") }));
     return { title, text: [fill(base.text), ...extra].join(" "), where: whereText(x, y), kind: "square", c: cell(x, y) };
   }
   function describeEnemy(e) {
     const L = TEXT.look, frac = e.dur / e.max;
     const cond = L.conditions[frac >= 1 ? 0 : frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3];
     const state = [];
-    if (!e.awake) state.push("Dormant: lights dim, not moving.");
+    const EL = L.enemyState;
+    if (!e.awake) state.push(EL.dormant);
     else state.push(statusText(e) + ".");
-    if (e.stun) state.push("Locked up.");
-    if (e.arm) state.push("Its arm hangs useless.");
-    if (e.legs) state.push("Its legs are crippled.");
+    if (e.stun) state.push(EL.stunned);
+    if (e.arm) state.push(EL.arm);
+    if (e.legs) state.push(EL.legs);
     for (const st of enemyStates(e)) if (st.look) state.push(st.look);
-    if (e.bane && !enemyStates(e).some(st => st.strikeAdv)) state.push("Harried: its next strike is at disadvantage.");
-    return { title: `${e.name}, ${cond}`, text: [L.enemies[e.type] || "", ...state].join(" ").trim(), where: whereText(e.x, e.y), kind: "enemy", id: e.id };
+    if (e.bane && !enemyStates(e).some(st => st.strikeAdv)) state.push(EL.harried);
+    return { title: L.enemyTitle.replace("{name}", e.name).replace("{cond}", cond), text: [L.enemies[e.type] || "", ...state].join(" ").trim(), where: whereText(e.x, e.y), kind: "enemy", id: e.id };
   }
 
   return { whereText, inBay, describeSquare, describeEnemy, floodsName, terminalScreen, signAt, passSign, roomLabels };
@@ -6672,8 +6800,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
  * which is optional:
  *   io.random()                 tests, simulations and the page's test hook may supply their own dice (a number from 0 up to 1);
  *                               without it the run's own seeded dice are used
- *   io.update()                 redraw
- *   io.sleep(ms)                a pause between steps of a round; returns a promise
+ *   io.update()                 redraw (not called while a round is being recorded: the page plays the round back instead)
+ *   io.play(events)             a combat round as a list of events, for the page to play back at its own pace; returns a
+ *                               promise. While a round (or a fight's opening constructs' turn) is worked out, the engine
+ *                               doesn't pause or redraw: each step is recorded as a beat { beat, info, state } (state: a copy
+ *                               of G.S at that moment, made only when io.play is given; show it with G.showState) and each
+ *                               emit as { emit, info }, in order. The list is handed over before a choice (io.choose) and at
+ *                               the end. Without io.play (tests, simulation) the emits are delivered then, in order.
+ *                               Beats: "crew" and "constructs" (a side's turn begins), "act" (a crew member acted: info.i),
+ *                               "locked", "strike" and "move" (a construct's turn: info.id)
  *   io.choose(title, text, options)   the exceptional-hit choice; returns a promise of the index picked
  *   io.emit(type, info)         "flash" (hit | fire | shock | water), "shake", "terminal" (square key), "fightClosed",
  *                               "fightOver", "crewLost", "liftAsk", "lift", "deckDone", "ready" (skill ready to step up),
@@ -6711,9 +6846,15 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
 
   function create(DATA, ioIn) {
     const io = Object.assign({
-      update() {}, sleep: () => Promise.resolve(), choose: () => Promise.resolve(0),
+      update() {}, choose: () => Promise.resolve(0),
       emit() {}, roundStart() {}, roundEnd: () => 0,
     }, ioIn || {});
+    // A round is recorded, not paced (the combat round as a list of events; architecture.md section 6, done 1 Dec 2026):
+    // while K.events is a list, redraws are skipped and emits are recorded in order with the beats (K.beat).
+    const page = { update: io.update, emit: io.emit, play: io.play };
+    io.update = () => { if (!K.events) page.update(); };
+    io.emit = (t, info) => { if (K.events) K.events.push({ emit: t, info }); else page.emit(t, info); };
+    delete io.play;
     const R = DATA.rules, ENEMY_TYPES = DATA.enemies, DECKS = DATA.decks, LIB = DATA.library;
     // The save's version: the shape of the saved state. 5.5 (version 5 stage 5): the save holds the whole run (S.run). 5.6 (the
     // fixed turn order, 30 Nov 2026): no initiative or intents, and a fight saved in the crew's turn with its move not yet made; and every item is known (no
@@ -6727,7 +6868,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     const listeners = [];
     const K = {
       DATA, R, io, DIRS, DIR_NAMES, isTurnLeg, SCHEMA, Layout, mulberry,
-      busy: false,                                     // true while a combat round is being played out
+      busy: false,                                     // true while a combat round is being worked out or played back
+      events: null,                                    // the round being recorded: a list of beats and emits (io.play)
       pending: null,                                   // its promise (engine/round.js idle)
       random: () => (io.random ? io.random() : runRandom()),
       onState(fn) { listeners.push(fn); if (S) fn(S); },
@@ -6735,6 +6877,20 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       use(...names) { const o = {}; for (const n of names) o[n] = (...a) => K[n](...a); return o; },
     };
     function setState(v) { S = v; for (const fn of listeners) fn(v); }
+    // ---------- Recording a round (io.play)
+    // A step of the round: recorded with a copy of the state then, if the page will play it back.
+    K.beat = (beat, info) => { if (K.events) K.events.push({ beat, info: info || {}, state: page.play ? JSON.parse(JSON.stringify(S)) : null }); };
+    K.record = () => { if (!K.events) K.events = []; };
+    // Hand what has been recorded to the page (before a choice, and at the end); without io.play, deliver its emits now.
+    K.flush = async () => {
+      const ev = K.events ? K.events.splice(0) : [];
+      if (!ev.length) return;
+      if (page.play) await page.play(ev);
+      else for (const e of ev) if (e.emit) page.emit(e.emit, e.info);
+    };
+    K.stopRecording = async () => { try { await K.flush(); } finally { K.events = null; } };
+    // The page draws a recorded beat by showing its state for the length of one synchronous draw.
+    function showState(st, fn) { const real = S; setState(st); try { return fn(); } finally { setState(real); } }
     // ---------- The deck in play (data/decks/)
     const firstDeck = () => LIB.decks.find(id => DECKS[id] && DECKS[id].position === "first") || LIB.decks[0];
     function deckById(id) { const d = DECKS[id]; if (!d) throw new Error("engine: no deck " + id + " in the library"); return d; }
@@ -6909,7 +7065,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       });
     }
     // deep: a test run of a middle deck as deck 3 (the test notes; the simulator's "deep").
-    function newGame(seed, deckId, choices, deep) { setState(newState(seed, deckId, choices, deep)); K.busy = false; K.pending = null; return S; }
+    function newGame(seed, deckId, choices, deep) { setState(newState(seed, deckId, choices, deep)); K.busy = false; K.pending = null; K.events = null; return S; }
     // A save brought into this build, or null if it can't be used (the page then starts a new run). Only a save of this version
     // (SCHEMA) loads; any older one is discarded (Roger, 30 Nov 2026), as is a save that names a deck the library no longer has.
     function upgrade(st) {
@@ -6926,7 +7082,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     }
     // Newest first. The whole deck's log is kept (up to rules.logKeep lines) so the page can show it in full.
     function log(msg) { S.log.unshift(msg); S.log.length = Math.min(S.log.length, R.logKeep || 8); }
-    Object.assign(K, { newEnemy, newState, newGame, log, upgrade, setState });
+    // A message from data/text.js "say", with its {words} filled in (the engine review, 1 Dec 2026: the engine writes no wording
+    // of its own). A word left out is empty.
+    function say(id, w) {
+      const t = (DATA.text.say || {})[id];
+      if (typeof t !== "string") throw new Error("engine: no message " + id + " in data/text.js say");
+      return t.replace(/\{(\w+)\}/g, (_, n) => (w && w[n] !== undefined ? String(w[n]) : ""));
+    }
+    Object.assign(K, { newEnemy, newState, newGame, log, say, upgrade, setState });
 
     // ---------- Build the parts
     for (const name of ORDER) {
@@ -6939,6 +7102,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       data: DATA, DIRS, DIR_NAMES, isTurnLeg, SCHEMA,
       get S() { return S; }, set S(v) { setState(v); },
       get busy() { return K.busy; },
+      showState,
     };
     const API = ["newGame", "newState", "upgrade", "planRun", "packTally", "deckResult", "runSaved", "nextDeck", "deck", "deckClock", "varyOf", "inBay", "terminal",
       "tryOffers", "doTry", "noiseOf", "noise", "conductsAt", "footingAt", "balanceChance", "findsAt", "findName",
@@ -7033,140 +7197,199 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
     ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke();
   }
-  // type: the feature's drawing routine (data/features.js "draw").
+  // ---------- Drawing routines for wall faces, by name (data/features.js "draw"; the engine review, 1 Dec 2026: a table, not a
+  // chain of tests on the name). Each is (q, k, o): the face's four corners, its light, and o = { type, z, x, y, lw }.
+  // PANEL routines draw on a bulkhead panel (a wall or door colour with its bands) first; the others draw the whole face.
+  // Shared colours are data (data/rules.js view.palette); a routine's own detail colours stay with it.
+  let PAL = null;                                          // the palette, set at the start of each render
+  function panel(q, k, o, door) {
+    poly(q, rgb(door ? PAL.door : PAL.wall, k));
+    seg(q, 0, 0.14, 1, 0.14, rgb(PAL.band, k), o.lw);
+    seg(q, 0, 0.86, 1, 0.86, rgb(PAL.band, k), o.lw);
+    poly(sub(q, 0, 1, 0.15, 0.19), rgb(PAL.trim, k));
+  }
+  const PANEL_DOOR = new Set(["sealedDoor", "jammedDoor", "door", "lift", "liftUp"]);
+  const onPanel = fn => (q, k, o) => { panel(q, k, o, PANEL_DOOR.has(o.type)); if (fn) fn(q, k, o); };
+  const DRAW_FACE = {
+    growth: (q, k, o) => drawGrowth(q, k, o.x, o.y),
+    crate: (q, k, o) => drawCrate(q, k, o.x, o.y, o.lw),
+    locker: (q, k, o) => drawLocker(q, k, o.x, o.y, o.lw, PAL.wall),
+    breaker: (q, k, o) => drawBreaker(q, k, false, o.lw),
+    breakerOff: (q, k, o) => drawBreaker(q, k, true, o.lw),
+    node: (q, k, o) => { drawGrowth(q, k * 0.8, o.x, o.y); drawNode(q, k, true, o.lw); },
+    nodeDead: (q, k, o) => { drawGrowth(q, k * 0.8, o.x, o.y); drawNode(q, k, false, o.lw); },
+    wall: onPanel(face_wall),
+    sealedDoor: onPanel(face_sealedDoor),
+    jammedDoor: onPanel(face_sealedDoor),
+    door: onPanel(face_sealedDoor),
+    terminal: onPanel(face_terminal),
+    terminalDead: onPanel(face_terminalDead),
+    pod: onPanel(face_pod),
+    junction: onPanel(face_junction),
+    valve: onPanel(face_valve),
+    valveOpen: onPanel(face_valve),
+    fuelValve: onPanel(face_fuelValve),
+    fuelValveOpen: onPanel(face_fuelValve),
+    cable: onPanel(face_cable),
+    cableLive: onPanel(face_cable),
+    cableDead: onPanel(face_cable),
+    insulation: onPanel(face_insulation),
+    fuelPipe: onPanel(face_fuelPipe),
+    fuelPipeCut: onPanel(face_fuelPipe),
+    lift: onPanel(face_lift),
+    turbine: onPanel(face_turbine),
+    liftUp: onPanel(face_liftUp),
+  };
   function drawFace(type, q, k, z, x, y) {
-    const lw = Math.max(1, 2.4 / z);
-    const WALL = [78, 90, 104], DOOR = [62, 68, 78], AMB = [242, 169, 59];
-    if (type === "growth") return drawGrowth(q, k, x, y);
-    if (type === "crate") return drawCrate(q, k, x, y, lw);
-    if (type === "locker") return drawLocker(q, k, x, y, lw, WALL);
-    if (type === "breaker" || type === "breakerOff") return drawBreaker(q, k, type === "breakerOff", lw);
-    if (type === "node" || type === "nodeDead") { drawGrowth(q, k * 0.8, x, y); return drawNode(q, k, type === "node", lw); }
-    const door = type === "sealedDoor" || type === "jammedDoor" || type === "door" || type === "lift" || type === "liftUp";
-    poly(q, rgb(door ? DOOR : WALL, k));
-    seg(q, 0, 0.14, 1, 0.14, rgb([30, 36, 44], k), lw);
-    seg(q, 0, 0.86, 1, 0.86, rgb([30, 36, 44], k), lw);
-    poly(sub(q, 0, 1, 0.15, 0.19), rgb([120, 136, 152], k));
-    if (type === "wall") {
-      seg(q, 0.5, 0.19, 0.5, 0.86, rgb([40, 48, 58], k), lw);
-      poly(sub(q, 0.08, 0.2, 0.62, 0.78), rgb([52, 60, 70], k));
-      poly(sub(q, 0.58, 0.92, 0.3, 0.36), rgb([58, 66, 78], k));
-    } else if (type === "sealedDoor" || type === "jammedDoor" || type === "door") {
-      // (the lift used to fall into this branch and was drawn as a shut door: fixed after the stage 4 and 5 play test, 30 Nov 2026)
-      // sealed doors carry hazard stripes and a red lock; ordinary shut doors a plain band and a green light
-      const sealed = type === "sealedDoor" || type === "jammedDoor";
-      poly(sub(q, 0.06, 0.94, 0.19, 0.27), rgb(type === "jammedDoor" ? [122, 58, 54] : sealed ? AMB : [120, 136, 152], k * 0.85));
-      if (sealed) for (let i = 0; i < 6; i++) {
-        const s = 0.06 + i * 0.15;
-        poly([bil(q, s, 0.27), bil(q, s + 0.06, 0.19), bil(q, s + 0.1, 0.19), bil(q, s + 0.04, 0.27)], rgb([30, 24, 14], k));
-      }
-      seg(q, 0.5, 0.27, 0.5, 0.86, rgb([22, 26, 32], k), lw * 1.6);
-      poly(sub(q, 0.44, 0.56, 0.5, 0.56), rgb(type === "jammedDoor" ? [40, 30, 28] : sealed ? [229, 84, 75] : [95, 196, 138], Math.min(1, k * 1.3)));
-      if (type === "jammedDoor") seg(q, 0.4, 0.46, 0.6, 0.6, rgb([20, 14, 12], k), lw * 1.4);
-    } else if (type === "terminal") {
-      poly(sub(q, 0.24, 0.76, 0.3, 0.64), rgb([14, 22, 20], k));
-      const glow = S.termRead[G.key(x, y)] ? [50, 120, 85] : [110, 225, 160];
-      poly(sub(q, 0.28, 0.72, 0.34, 0.6), rgb([16, 52, 36], k));
-      for (let i = 0; i < 4; i++) {
-        const t = 0.38 + i * 0.055;
-        poly(sub(q, 0.31, 0.31 + (i % 2 ? 0.26 : 0.36), t, t + 0.022), rgb(glow, k));
-      }
-      poly(sub(q, 0.36, 0.64, 0.68, 0.74), rgb([40, 46, 54], k));
-    } else if (type === "terminalDead") {
-      // a wrecked or burnt-out terminal: a scorched, dead screen
-      poly(sub(q, 0.24, 0.76, 0.3, 0.64), rgb([14, 16, 16], k));
-      poly(sub(q, 0.28, 0.72, 0.34, 0.6), rgb([30, 26, 22], k));
-      seg(q, 0.32, 0.38, 0.6, 0.56, rgb([70, 60, 48], k), lw);
-      poly(sub(q, 0.36, 0.64, 0.68, 0.74), rgb([34, 36, 40], k));
-    } else if (type === "pod") {
-      // a cryo pod set into the wall: frosted glass, a frame, and a status light (amber failing, green powered)
-      const inBay = G.inBay(x, y), live = inBay && S.clock.sleepers > 0;
-      poly(sub(q, 0.2, 0.8, 0.22, 0.84), rgb([34, 42, 52], k));
-      poly(sub(q, 0.26, 0.74, 0.27, 0.8), rgb(live ? [120, 170, 200] : [70, 86, 100], k * (live ? 0.9 : 0.7)));
-      poly(sub(q, 0.3, 0.7, 0.3, 0.42), rgb([190, 220, 235], k * (live ? 0.55 : 0.3)));
-      const on = S.clock.powered ? [95, 196, 138] : AMB;
-      poly(sub(q, 0.46, 0.54, 0.86, 0.9), rgb(inBay ? on : [60, 66, 74], Math.min(1, k * 1.3)));
-    } else if (type === "junction") {
-      // the junction box: a grey cabinet with hazard banding and a big status light
-      poly(sub(q, 0.28, 0.72, 0.3, 0.8), rgb([96, 104, 112], k));
-      poly(sub(q, 0.28, 0.72, 0.3, 0.36), rgb(AMB, k * 0.85));
-      for (let i = 0; i < 4; i++) { const s = 0.29 + i * 0.11; poly([bil(q, s, 0.36), bil(q, s + 0.04, 0.3), bil(q, s + 0.07, 0.3), bil(q, s + 0.03, 0.36)], rgb([30, 24, 14], k)); }
-      seg(q, 0.5, 0.4, 0.5, 0.78, rgb([50, 56, 62], k), lw);
-      poly(sub(q, 0.56, 0.66, 0.44, 0.52), rgb(S.clock.powered ? [95, 196, 138] : [229, 84, 75], Math.min(1, k * 1.4)));
-    } else if (type === "valve" || type === "valveOpen") {
-      // a fat water main coming down the wall, with a red wheel (turned: spokes rotated, water sound)
-      poly(sub(q, 0.42, 0.58, 0.19, 0.86), rgb([70, 96, 120], k));
-      poly(sub(q, 0.4, 0.6, 0.62, 0.66), rgb([50, 66, 80], k));
-      ctx.strokeStyle = rgb([200, 60, 52], k); ctx.lineWidth = Math.max(1.5, lw * 3.5);
-      path(ell(q, 0.5, 0.42, 0.2, 0.2), true); ctx.stroke();
-      const a0 = type === "valveOpen" ? Math.PI / 4 : 0;
-      for (let i = 0; i < 2; i++) { const a = a0 + i * Math.PI / 2; seg(q, 0.5 - 0.2 * Math.cos(a), 0.42 - 0.2 * Math.sin(a), 0.5 + 0.2 * Math.cos(a), 0.42 + 0.2 * Math.sin(a), rgb([200, 60, 52], k), Math.max(1.5, lw * 3)); }
-      if (type === "valveOpen") poly(sub(q, 0.46, 0.54, 0.86, 0.95), rgb([60, 110, 140], k * 0.8));
-    } else if (type === "fuelValve" || type === "fuelValveOpen") {
-      // a yellow-banded fuel main with a black wheel (turned: spokes rotated, a dark drip at the foot) (30 Nov 2026)
-      poly(sub(q, 0.42, 0.58, 0.19, 0.86), rgb([150, 132, 60], k));
-      for (const t0 of [0.26, 0.7]) poly(sub(q, 0.42, 0.58, t0, t0 + 0.04), rgb([30, 26, 14], k));
-      ctx.strokeStyle = rgb([40, 40, 44], k); ctx.lineWidth = Math.max(1.5, lw * 3.5);
-      path(ell(q, 0.5, 0.48, 0.2, 0.2), true); ctx.stroke();
-      const a0 = type === "fuelValveOpen" ? Math.PI / 4 : 0;
-      for (let i = 0; i < 2; i++) { const a = a0 + i * Math.PI / 2; seg(q, 0.5 - 0.2 * Math.cos(a), 0.48 - 0.2 * Math.sin(a), 0.5 + 0.2 * Math.cos(a), 0.48 + 0.2 * Math.sin(a), rgb([40, 40, 44], k), Math.max(1.5, lw * 3)); }
-      if (type === "fuelValveOpen") poly(sub(q, 0.46, 0.54, 0.86, 0.95), rgb([90, 80, 30], k * 0.8));
-    } else if (type === "cable" || type === "cableLive" || type === "cableDead") {
-      // an open duct panel with a thick cable running down to the floor; cut: a gap and sparks, or blackened when dead
-      poly(sub(q, 0.3, 0.7, 0.2, 0.84), rgb([28, 32, 38], k));
-      poly(sub(q, 0.3, 0.7, 0.2, 0.25), rgb(AMB, k * 0.85));
-      const col = type === "cableDead" ? [40, 36, 30] : [190, 150, 60];
-      if (type === "cable") poly(sub(q, 0.46, 0.54, 0.25, 0.86), rgb(col, k));
-      else { poly(sub(q, 0.46, 0.54, 0.25, 0.55), rgb(col, k)); poly(sub(q, 0.46, 0.54, 0.7, 0.86), rgb(col, k)); }
-      if (type === "cableLive") {
-        ctx.fillStyle = "#dff3ff"; ctx.shadowColor = "#7cc8ff"; ctx.shadowBlur = 8;
-        const t = (S.turn * 7) % 5;
-        for (let i = 0; i < 6; i++) { const p = bil(q, 0.42 + ((i * 0.13 + t * 0.03) % 0.18), 0.56 + ((i * 0.07 + t * 0.02) % 0.12)); ctx.fillRect(p[0], p[1], Math.max(1.5, 3 / z), Math.max(1.5, 3 / z)); }
-        ctx.shadowBlur = 0;
-      }
-      // a small hazard sign
-      poly([bil(q, 0.6, 0.32), bil(q, 0.66, 0.42), bil(q, 0.54, 0.42)], rgb(AMB, k));
-    } else if (type === "insulation") {
-      // polymer insulation panels over the bulkhead: pale grey quilting, flaking
-      poly(sub(q, 0.04, 0.96, 0.19, 0.86), rgb([112, 110, 96], k));
-      for (let i = 1; i < 4; i++) seg(q, 0.04, 0.19 + i * 0.17, 0.96, 0.19 + i * 0.17, rgb([80, 78, 68], k), lw);
-      for (let i = 1; i < 3; i++) seg(q, i / 3, 0.19, i / 3, 0.86, rgb([80, 78, 68], k), lw);
-    } else if (type === "fuelPipe" || type === "fuelPipeCut") {
-      // a yellow-banded fuel line running along the wall; cut, a gap with a drip
-      const col = [150, 132, 60], cut = type === "fuelPipeCut";
-      if (!cut) poly(sub(q, 0, 1, 0.5, 0.6), rgb(col, k));
-      else { poly(sub(q, 0, 0.42, 0.5, 0.6), rgb(col, k)); poly(sub(q, 0.58, 1, 0.5, 0.6), rgb(col, k)); poly(sub(q, 0.47, 0.5, 0.6, 0.84), rgb([70, 66, 30], k)); }
-      for (const s0 of [0.2, 0.8]) poly(sub(q, s0 - 0.04, s0 + 0.04, 0.48, 0.62), rgb([30, 26, 14], k));
-      poly([bil(q, 0.5, 0.3), bil(q, 0.56, 0.4), bil(q, 0.44, 0.4)], rgb(AMB, k));
-    } else if (type === "lift") {
-      // the lift: double doors with amber edges and a call light
-      poly(sub(q, 0.08, 0.92, 0.19, 0.86), rgb([52, 58, 68], k));
-      seg(q, 0.5, 0.19, 0.5, 0.86, rgb([22, 26, 32], k), lw * 1.6);
-      poly(sub(q, 0.08, 0.12, 0.19, 0.86), rgb(AMB, k * 0.8));
-      poly(sub(q, 0.88, 0.92, 0.19, 0.86), rgb(AMB, k * 0.8));
-      poly(sub(q, 0.44, 0.56, 0.08, 0.13), rgb(S.clock.powered ? [95, 196, 138] : AMB, Math.min(1, k * 1.3)));
-    } else if (type === "turbine") {
-      // a turbine housing (version 6 stage 5): a grey drum with an amber hazard band and a dark intake grille
-      poly(q, rgb([70, 74, 80], k));
-      poly(sub(q, 0, 1, 0.3, 0.4), rgb(AMB, k * 0.85));
-      for (let i = 0; i < 6; i++) poly(sub(q, i / 6 + 0.02, i / 6 + 0.09, 0.3, 0.4), rgb([30, 26, 14], k));
-      poly(sub(q, 0.28, 0.72, 0.5, 0.8), rgb([28, 30, 34], k));
-      for (const s0 of [0.58, 0.66, 0.74]) seg(q, 0.3, s0, 0.7, s0, rgb([60, 64, 70], k), lw);
-    } else if (type === "liftUp") {
-      // the up lift (version 6 stage 5): the same doors, grey edges, and its call light dark: not running
-      poly(sub(q, 0.08, 0.92, 0.19, 0.86), rgb([52, 58, 68], k));
-      seg(q, 0.5, 0.19, 0.5, 0.86, rgb([22, 26, 32], k), lw * 1.6);
-      poly(sub(q, 0.08, 0.12, 0.19, 0.86), rgb([110, 116, 124], k * 0.8));
-      poly(sub(q, 0.88, 0.92, 0.19, 0.86), rgb([110, 116, 124], k * 0.8));
-      poly(sub(q, 0.44, 0.56, 0.08, 0.13), rgb([40, 44, 50], k));
+    const o = { type, z, x, y, lw: Math.max(1, 2.4 / z) };
+    (DRAW_FACE[type] || onPanel(null))(q, k, o);
+  }
+  function face_wall(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    seg(q, 0.5, 0.19, 0.5, 0.86, rgb([40, 48, 58], k), lw);
+    poly(sub(q, 0.08, 0.2, 0.62, 0.78), rgb([52, 60, 70], k));
+    poly(sub(q, 0.58, 0.92, 0.3, 0.36), rgb([58, 66, 78], k));
+  }
+  function face_sealedDoor(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // (the lift used to fall into this branch and was drawn as a shut door: fixed after the stage 4 and 5 play test, 30 Nov 2026)
+    // sealed doors carry hazard stripes and a red lock; ordinary shut doors a plain band and a green light
+    const sealed = type === "sealedDoor" || type === "jammedDoor";
+    poly(sub(q, 0.06, 0.94, 0.19, 0.27), rgb(type === "jammedDoor" ? [122, 58, 54] : sealed ? AMB : [120, 136, 152], k * 0.85));
+    if (sealed) for (let i = 0; i < 6; i++) {
+      const s = 0.06 + i * 0.15;
+      poly([bil(q, s, 0.27), bil(q, s + 0.06, 0.19), bil(q, s + 0.1, 0.19), bil(q, s + 0.04, 0.27)], rgb([30, 24, 14], k));
     }
+    seg(q, 0.5, 0.27, 0.5, 0.86, rgb([22, 26, 32], k), lw * 1.6);
+    poly(sub(q, 0.44, 0.56, 0.5, 0.56), rgb(type === "jammedDoor" ? [40, 30, 28] : sealed ? PAL.alarm : PAL.ok, Math.min(1, k * 1.3)));
+    if (type === "jammedDoor") seg(q, 0.4, 0.46, 0.6, 0.6, rgb([20, 14, 12], k), lw * 1.4);
+  }
+  function face_terminal(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    poly(sub(q, 0.24, 0.76, 0.3, 0.64), rgb([14, 22, 20], k));
+    const glow = S.termRead[G.key(x, y)] ? [50, 120, 85] : [110, 225, 160];
+    poly(sub(q, 0.28, 0.72, 0.34, 0.6), rgb([16, 52, 36], k));
+    for (let i = 0; i < 4; i++) {
+      const t = 0.38 + i * 0.055;
+      poly(sub(q, 0.31, 0.31 + (i % 2 ? 0.26 : 0.36), t, t + 0.022), rgb(glow, k));
+    }
+    poly(sub(q, 0.36, 0.64, 0.68, 0.74), rgb([40, 46, 54], k));
+  }
+  function face_terminalDead(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // a wrecked or burnt-out terminal: a scorched, dead screen
+    poly(sub(q, 0.24, 0.76, 0.3, 0.64), rgb([14, 16, 16], k));
+    poly(sub(q, 0.28, 0.72, 0.34, 0.6), rgb([30, 26, 22], k));
+    seg(q, 0.32, 0.38, 0.6, 0.56, rgb([70, 60, 48], k), lw);
+    poly(sub(q, 0.36, 0.64, 0.68, 0.74), rgb([34, 36, 40], k));
+  }
+  function face_pod(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // a cryo pod set into the wall: frosted glass, a frame, and a status light (amber failing, green powered)
+    const inBay = G.inBay(x, y), live = inBay && S.clock.sleepers > 0;
+    poly(sub(q, 0.2, 0.8, 0.22, 0.84), rgb([34, 42, 52], k));
+    poly(sub(q, 0.26, 0.74, 0.27, 0.8), rgb(live ? [120, 170, 200] : [70, 86, 100], k * (live ? 0.9 : 0.7)));
+    poly(sub(q, 0.3, 0.7, 0.3, 0.42), rgb([190, 220, 235], k * (live ? 0.55 : 0.3)));
+    const on = S.clock.powered ? PAL.ok : AMB;
+    poly(sub(q, 0.46, 0.54, 0.86, 0.9), rgb(inBay ? on : [60, 66, 74], Math.min(1, k * 1.3)));
+  }
+  function face_junction(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // the junction box: a grey cabinet with hazard banding and a big status light
+    poly(sub(q, 0.28, 0.72, 0.3, 0.8), rgb([96, 104, 112], k));
+    poly(sub(q, 0.28, 0.72, 0.3, 0.36), rgb(AMB, k * 0.85));
+    for (let i = 0; i < 4; i++) { const s = 0.29 + i * 0.11; poly([bil(q, s, 0.36), bil(q, s + 0.04, 0.3), bil(q, s + 0.07, 0.3), bil(q, s + 0.03, 0.36)], rgb([30, 24, 14], k)); }
+    seg(q, 0.5, 0.4, 0.5, 0.78, rgb([50, 56, 62], k), lw);
+    poly(sub(q, 0.56, 0.66, 0.44, 0.52), rgb(S.clock.powered ? PAL.ok : PAL.alarm, Math.min(1, k * 1.4)));
+  }
+  function face_valve(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // a fat water main coming down the wall, with a red wheel (turned: spokes rotated, water sound)
+    poly(sub(q, 0.42, 0.58, 0.19, 0.86), rgb([70, 96, 120], k));
+    poly(sub(q, 0.4, 0.6, 0.62, 0.66), rgb([50, 66, 80], k));
+    ctx.strokeStyle = rgb([200, 60, 52], k); ctx.lineWidth = Math.max(1.5, lw * 3.5);
+    path(ell(q, 0.5, 0.42, 0.2, 0.2), true); ctx.stroke();
+    const a0 = type === "valveOpen" ? Math.PI / 4 : 0;
+    for (let i = 0; i < 2; i++) { const a = a0 + i * Math.PI / 2; seg(q, 0.5 - 0.2 * Math.cos(a), 0.42 - 0.2 * Math.sin(a), 0.5 + 0.2 * Math.cos(a), 0.42 + 0.2 * Math.sin(a), rgb([200, 60, 52], k), Math.max(1.5, lw * 3)); }
+    if (type === "valveOpen") poly(sub(q, 0.46, 0.54, 0.86, 0.95), rgb([60, 110, 140], k * 0.8));
+  }
+  function face_fuelValve(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // a yellow-banded fuel main with a black wheel (turned: spokes rotated, a dark drip at the foot) (30 Nov 2026)
+    poly(sub(q, 0.42, 0.58, 0.19, 0.86), rgb([150, 132, 60], k));
+    for (const t0 of [0.26, 0.7]) poly(sub(q, 0.42, 0.58, t0, t0 + 0.04), rgb([30, 26, 14], k));
+    ctx.strokeStyle = rgb([40, 40, 44], k); ctx.lineWidth = Math.max(1.5, lw * 3.5);
+    path(ell(q, 0.5, 0.48, 0.2, 0.2), true); ctx.stroke();
+    const a0 = type === "fuelValveOpen" ? Math.PI / 4 : 0;
+    for (let i = 0; i < 2; i++) { const a = a0 + i * Math.PI / 2; seg(q, 0.5 - 0.2 * Math.cos(a), 0.48 - 0.2 * Math.sin(a), 0.5 + 0.2 * Math.cos(a), 0.48 + 0.2 * Math.sin(a), rgb([40, 40, 44], k), Math.max(1.5, lw * 3)); }
+    if (type === "fuelValveOpen") poly(sub(q, 0.46, 0.54, 0.86, 0.95), rgb([90, 80, 30], k * 0.8));
+  }
+  function face_cable(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // an open duct panel with a thick cable running down to the floor; cut: a gap and sparks, or blackened when dead
+    poly(sub(q, 0.3, 0.7, 0.2, 0.84), rgb([28, 32, 38], k));
+    poly(sub(q, 0.3, 0.7, 0.2, 0.25), rgb(AMB, k * 0.85));
+    const col = type === "cableDead" ? [40, 36, 30] : [190, 150, 60];
+    if (type === "cable") poly(sub(q, 0.46, 0.54, 0.25, 0.86), rgb(col, k));
+    else { poly(sub(q, 0.46, 0.54, 0.25, 0.55), rgb(col, k)); poly(sub(q, 0.46, 0.54, 0.7, 0.86), rgb(col, k)); }
+    if (type === "cableLive") {
+      ctx.fillStyle = "#dff3ff"; ctx.shadowColor = "#7cc8ff"; ctx.shadowBlur = 8;
+      const t = (S.turn * 7) % 5;
+      for (let i = 0; i < 6; i++) { const p = bil(q, 0.42 + ((i * 0.13 + t * 0.03) % 0.18), 0.56 + ((i * 0.07 + t * 0.02) % 0.12)); ctx.fillRect(p[0], p[1], Math.max(1.5, 3 / z), Math.max(1.5, 3 / z)); }
+      ctx.shadowBlur = 0;
+    }
+    // a small hazard sign
+    poly([bil(q, 0.6, 0.32), bil(q, 0.66, 0.42), bil(q, 0.54, 0.42)], rgb(AMB, k));
+  }
+  function face_insulation(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // polymer insulation panels over the bulkhead: pale grey quilting, flaking
+    poly(sub(q, 0.04, 0.96, 0.19, 0.86), rgb([112, 110, 96], k));
+    for (let i = 1; i < 4; i++) seg(q, 0.04, 0.19 + i * 0.17, 0.96, 0.19 + i * 0.17, rgb([80, 78, 68], k), lw);
+    for (let i = 1; i < 3; i++) seg(q, i / 3, 0.19, i / 3, 0.86, rgb([80, 78, 68], k), lw);
+  }
+  function face_fuelPipe(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // a yellow-banded fuel line running along the wall; cut, a gap with a drip
+    const col = [150, 132, 60], cut = type === "fuelPipeCut";
+    if (!cut) poly(sub(q, 0, 1, 0.5, 0.6), rgb(col, k));
+    else { poly(sub(q, 0, 0.42, 0.5, 0.6), rgb(col, k)); poly(sub(q, 0.58, 1, 0.5, 0.6), rgb(col, k)); poly(sub(q, 0.47, 0.5, 0.6, 0.84), rgb([70, 66, 30], k)); }
+    for (const s0 of [0.2, 0.8]) poly(sub(q, s0 - 0.04, s0 + 0.04, 0.48, 0.62), rgb([30, 26, 14], k));
+    poly([bil(q, 0.5, 0.3), bil(q, 0.56, 0.4), bil(q, 0.44, 0.4)], rgb(AMB, k));
+  }
+  function face_lift(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // the lift: double doors with amber edges and a call light
+    poly(sub(q, 0.08, 0.92, 0.19, 0.86), rgb([52, 58, 68], k));
+    seg(q, 0.5, 0.19, 0.5, 0.86, rgb([22, 26, 32], k), lw * 1.6);
+    poly(sub(q, 0.08, 0.12, 0.19, 0.86), rgb(AMB, k * 0.8));
+    poly(sub(q, 0.88, 0.92, 0.19, 0.86), rgb(AMB, k * 0.8));
+    poly(sub(q, 0.44, 0.56, 0.08, 0.13), rgb(S.clock.powered ? PAL.ok : AMB, Math.min(1, k * 1.3)));
+  }
+  function face_turbine(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // a turbine housing (version 6 stage 5): a grey drum with an amber hazard band and a dark intake grille
+    poly(q, rgb([70, 74, 80], k));
+    poly(sub(q, 0, 1, 0.3, 0.4), rgb(AMB, k * 0.85));
+    for (let i = 0; i < 6; i++) poly(sub(q, i / 6 + 0.02, i / 6 + 0.09, 0.3, 0.4), rgb([30, 26, 14], k));
+    poly(sub(q, 0.28, 0.72, 0.5, 0.8), rgb([28, 30, 34], k));
+    for (const s0 of [0.58, 0.66, 0.74]) seg(q, 0.3, s0, 0.7, s0, rgb([60, 64, 70], k), lw);
+  }
+  function face_liftUp(q, k, o) {
+    const { type, z, x, y, lw } = o, AMB = PAL.amber;
+    // the up lift (version 6 stage 5): the same doors, grey edges, and its call light dark: not running
+    poly(sub(q, 0.08, 0.92, 0.19, 0.86), rgb([52, 58, 68], k));
+    seg(q, 0.5, 0.19, 0.5, 0.86, rgb([22, 26, 32], k), lw * 1.6);
+    poly(sub(q, 0.08, 0.12, 0.19, 0.86), rgb([110, 116, 124], k * 0.8));
+    poly(sub(q, 0.88, 0.92, 0.19, 0.86), rgb([110, 116, 124], k * 0.8));
+    poly(sub(q, 0.44, 0.56, 0.08, 0.13), rgb([40, 44, 50], k));
   }
   // A wall locker (30 Nov 2026): the bulkhead, with a tall steel door set into it, a white cross on it; standing open and dark
   // inside once it has been emptied.
   function drawLocker(q, k, x, y, lw, WALL) {
     poly(q, rgb(WALL, k));
-    seg(q, 0, 0.14, 1, 0.14, rgb([30, 36, 44], k), lw);
-    seg(q, 0, 0.86, 1, 0.86, rgb([30, 36, 44], k), lw);
+    seg(q, 0, 0.14, 1, 0.14, rgb(PAL.band, k), lw);
+    seg(q, 0, 0.86, 1, 0.86, rgb(PAL.band, k), lw);
     const full = !!(S.crates || {})[G.key(x, y)];
     poly(sub(q, 0.26, 0.74, 0.24, 0.82), rgb([30, 34, 40], k));
     if (full) {
@@ -7191,14 +7414,14 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   }
   // A breaker box (version 6 stage 2): a grey box on the bulkhead with a heavy red lever, up while live, down once tripped.
   function drawBreaker(q, k, off, lw) {
-    poly(q, rgb([78, 90, 104], k));
-    seg(q, 0, 0.14, 1, 0.14, rgb([30, 36, 44], k), lw); seg(q, 0, 0.86, 1, 0.86, rgb([30, 36, 44], k), lw);
+    poly(q, rgb(PAL.wall, k));
+    seg(q, 0, 0.14, 1, 0.14, rgb(PAL.band, k), lw); seg(q, 0, 0.86, 1, 0.86, rgb(PAL.band, k), lw);
     poly(sub(q, 0.3, 0.7, 0.28, 0.76), rgb([96, 104, 112], k));
-    poly(sub(q, 0.3, 0.7, 0.28, 0.33), rgb([242, 169, 59], k * 0.85));
+    poly(sub(q, 0.3, 0.7, 0.28, 0.33), rgb(PAL.amber, k * 0.85));
     poly(sub(q, 0.47, 0.53, 0.4, 0.68), rgb([40, 44, 50], k));
     const t = off ? 0.6 : 0.42;
     poly(sub(q, 0.4, 0.6, t - 0.04, t + 0.04), rgb([210, 60, 52], k));
-    poly(sub(q, 0.58, 0.64, 0.7, 0.74), rgb(off ? [229, 84, 75] : [95, 196, 138], Math.min(1, k * 1.4)));
+    poly(sub(q, 0.58, 0.64, 0.7, 0.74), rgb(off ? PAL.alarm : PAL.ok, Math.min(1, k * 1.4)));
   }
   // Mend growth: a warm, ribbed mass of copper and violet filling the square.
   function drawGrowth(q, k, x, y) {
@@ -7244,7 +7467,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   // Something lying on the floor (a find): a small canister.
   function drawFind(q, k) {
     poly(sub(q, 0.38, 0.62, 0.38, 0.62), rgb([30, 24, 14], k * 0.8));
-    poly(sub(q, 0.42, 0.58, 0.42, 0.58), rgb([242, 169, 59], k));
+    poly(sub(q, 0.42, 0.58, 0.42, 0.58), rgb(PAL.amber, k));
   }
   // A flare burning on the deck (version 6 stage 2): a white-hot core with a red glow round it.
   function drawFlare(q, k) {
@@ -7337,8 +7560,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     poly(sub(q, 0, 0.09, 0, 1), rgb([62, 68, 78], k));
     poly(sub(q, 0.91, 1, 0, 1), rgb([62, 68, 78], k));
     poly(sub(q, 0, 1, 0, 0.13), rgb([62, 68, 78], k));
-    poly(sub(q, 0.09, 0.91, 0.13, 0.17), rgb([242, 169, 59], k * 0.85));
-    poly(sub(q, 0.02, 0.07, 0.48, 0.54), rgb([95, 196, 138], Math.min(1, k * 1.3)));
+    poly(sub(q, 0.09, 0.91, 0.13, 0.17), rgb(PAL.amber, k * 0.85));
+    poly(sub(q, 0.02, 0.07, 0.48, 0.54), rgb(PAL.ok, Math.min(1, k * 1.3)));
   }
   // How big each drawing is at a distance: its height as a share of the corridor's, and its width as a share of that height.
   const SIZES = { welder: [0.58, 1.25], stripper: [0.82, 0.62] };
@@ -7400,9 +7623,12 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     ctx.restore();
   }
   // Each construct type names its drawing routine (data/enemies.js "draw").
-  const MONSTER_ART = { welder: drawWelder, stripper: drawStripper };
+  const DRAW_CONSTRUCT = {
+    welder: drawWelder,
+    stripper: drawStripper,
+  };
   const artOf = e => G.data.enemies[e.type].draw || "welder";
-  const drawMonster = (e, l, d, k) => (MONSTER_ART[artOf(e)] || drawWelder)(e, l, d, k);
+  const drawMonster = (e, l, d, k) => (DRAW_CONSTRUCT[artOf(e)] || drawWelder)(e, l, d, k);
 
   // Tap to look: every shape drawn is recorded with what it shows, in drawing order, so a tap finds the topmost.
   let regions = [];
@@ -7432,6 +7658,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // The projection follows the width only, so a short view (in a fight) crops ceiling and floor with the same table.
     setProjection(R.view);
+    PAL = R.view.palette;
     // Beyond what the crew can see is solid black (version 6 stage 3; prototype-brief-v6.md section 5b): floors, ceilings and walls
     // are drawn square by square, only where the crew can see, each at its square's own light. A wall takes the light of the open
     // square it is seen from. Inside what the crew sees, light falls off with distance, and the last square in sight fades towards
@@ -8773,11 +9000,13 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   const testRandom = typeof window.CrawlerTestRandom === "function" ? () => window.CrawlerTestRandom() : null;
   const G = App.G = CrawlerEngine.create(window.CrawlerData, Object.assign(testRandom ? { random: testRandom } : {}, {
     update: () => { App.update(); save(); },
-    sleep: ms => new Promise(r => setTimeout(r, hook.fast ? 0 : ms)),
+    play,
     choose: (title, text, opts) => App.choose(title, text, opts),
     roundStart: timerStart,
     roundEnd() { const secs = timerRead(); tStart = null; App.session.rounds.push(secs); return secs; },
-    emit(type, info) {
+    emit: onEmit,
+  }));
+  function onEmit(type, info) {
       if (type === "flash") App.flash(info);
       else if (type === "shake") App.shake();
       else if (type === "terminal") App.showTerminal(info);
@@ -8788,8 +9017,19 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       else if (type === "learned") saveCodex();
       else if (type === "crewLost") later(() => App.showSheet("Crew lost", "<p>All four crew are down. The Mend takes them into the ship.</p>" + App.timerHtml(), [{ title: "Restart", fn: restart }]), 500);
       else if (type === "fightOver") later(() => { if (!G.S.over) App.showSheet("Fight over", App.fightOverHtml(info), [{ title: "Carry on" }]); }, 350);
-    },
-  }));
+  }
+  // ---------- Playing back a combat round (engine/engine.js io.play): the engine works the round out without pausing and hands
+  // over its beats and emits in order; each beat is drawn from the state recorded with it and held for its time here.
+  // The pacing is the page's (it was in the rules until the engine review's refactor, 1 Dec 2026).
+  const BEAT_MS = { crew: 0, constructs: 0, act: 280, locked: 260, strike: 320, move: 160 };
+  async function play(events) {
+    for (const ev of events) {
+      if (ev.emit) { onEmit(ev.emit, ev.info); continue; }
+      if (ev.state) G.showState(ev.state, () => App.update());
+      const ms = BEAT_MS[ev.beat] || 0;
+      if (ms) await new Promise(r => setTimeout(r, hook.fast ? 0 : ms));
+    }
+  }
 
   // A new run; with a seed (from the test hook), a replay of that run.
   function restart(seed) { G.newGame(typeof seed === "number" ? seed : undefined); G.seedCodex(loadCodex()); tStart = null; $("sheetOverlay").hidden = true; App.update(); save(); }
