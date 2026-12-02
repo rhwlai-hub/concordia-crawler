@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-12-01 20:51">
+<meta name="build" content="2026-12-02 21:47">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -1829,7 +1829,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "A Riveter fires from up to 3 squares in a straight line, over a Welder but not past a Stripper, a wall or a shut door. " +
         "After a shot it reloads for a turn. While reloading it backs away from anyone within 2 squares; with nowhere to go it " +
         "stays put. A rivet that hurts pins the crew: no step or run next turn, but you can turn and act. Never two pinned turns " +
-        "running. It can't fire at a crew standing in the dark.\n\n" +
+        "running. It can't fire at a crew standing in the dark unless it is right next to them, and a shot at a crew in the dark " +
+        "is at a disadvantage.\n\n" +
         "Rivet hall: one Riveter, near the dead east end. The niche halfway along breaks its line.\n\n" +
         "Dark store: lights broken, a Riveter inside. Try it with the lamp off, then on, or with a flare.\n\n" +
         "Gallery: a Welder in front, a Riveter behind it. Its breaker is on the hall's south wall, at the west end. The lift is " +
@@ -4335,7 +4336,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (e.patrol && !e.lastSeen && !canSee(e)) return false;
     if (inReach(e)) return true;
     const A = attackOf(e);
-    if (A.lit && !A.lit()) return false;                   // it can't fire at a crew in the dark, wherever it stands
+    if (A.lit && !A.lit(e)) return false;                  // it can't fire at a crew in the dark unless right next to it
     if (heldBy(e) || e.legs || !canSee(e)) return false;
     const D = distMap()[key(e.x, e.y)];
     return D !== undefined && D - rangeOf(e) <= enemySpeed(e);
@@ -4354,7 +4355,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (e.reload) return W.reloading + t;                  // a ranged construct after a shot (the Riveter: combat.md section 9)
     if (A.reach) {                                         // an attack with its own reach (the Riveter)
       if (inReach(e)) return (e.arm ? W.noarm : W.line) + t;
-      if (A.position && A.position(e) && A.lit && !A.lit()) return W.dark + t;   // in position, but the crew stands in the dark
+      if (A.position && A.position(e) && A.lit && !A.lit(e)) return W.dark + t;   // in position, but the crew stands in the dark
     } else if (manhattan(e) === 1) return (e.arm ? W.noarm : W.close) + t;
     if (e.legs) return W.nolegs + t;
     if (!canSee(e)) return W.hunting + t;
@@ -4497,12 +4498,16 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   //                  from the crew by walking distance; with no such square it stays (cornered)
   //   attack: rivet  (the Riveter) a shot along a line of fire up to its range (data/enemies.js "range"): a straight line, nothing
   //                  solid and no tall construct between, sight not blocked by smoke, and never at a crew standing in the dark
-  //                  with its lamp off (a lit lamp shows the crew from the lit distance whatever the light: engine/map.js seenFrom);
-  //                  at disadvantage when adjacent; then it reloads ("reload" turns); a hit that does damage pins the crew
+  //                  with its lamp off unless right next to it (a lit lamp shows the crew from the lit distance whatever the
+  //                  light: engine/map.js seenFrom); at disadvantage when adjacent, and at a crew standing in the dark (the light
+  //                  rules' "adv", as for the crew's own attacks; Roger, 2 Dec 2026); then it reloads ("reload" turns); a hit that does damage pins the crew
   //                  ("pin") unless it was pinned on its last turn. reach(e): an attack's own test of being in reach
   const MOVES = { hunt: moveOn, keepRange };
-  const ATTACKS = { melee: { range: 1, strike: meleeStrike }, rivet: { range: 3, position: e => lineOfFire(e, rangeOf(e)), lit: () => lightAt(S.px, S.py) !== "dark" || K.lampOn(),
-    reach: e => lineOfFire(e, rangeOf(e)) && (lightAt(S.px, S.py) !== "dark" || K.lampOn()), strike: rivetShot } };
+  // Whether it can make out the crew to fire: right next to them always (Roger, 2 Dec 2026), otherwise not in the dark unless the
+  // lamp shows them. lit(e) is asked with the construct.
+  const canMakeOut = e => manhattan(e) === 1 || lightAt(S.px, S.py) !== "dark" || K.lampOn();
+  const ATTACKS = { melee: { range: 1, strike: meleeStrike }, rivet: { range: 3, position: e => lineOfFire(e, rangeOf(e)), lit: canMakeOut,
+    reach: e => lineOfFire(e, rangeOf(e)) && canMakeOut(e), strike: rivetShot } };
   // In position to attack (a line of fire), whether or not it can fire now: a Riveter in position holds there even when the crew
   // stands in the dark, rather than walking up to it (the review of 1 Dec 2026). Melee: the same as in reach.
   const inPosition = e => { const A = attackOf(e); return A.position ? A.position(e) : inReach(e); };
@@ -4552,7 +4557,10 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (e.arm) { log(K.say("armUseless", { name: e.name })); return true; }
     const t = pickTarget(e);
     if (!t) return true;
-    const T = typeOf(e), adj = manhattan(e) === 1, r = test(e.atk, Math.min(strikeAdv(e), adj ? -1 : 0));
+    // at disadvantage adjacent, and at a crew standing in the dark (rules.light "adv", as the crew's attacks; Roger, 2 Dec 2026).
+    // Two disadvantages don't add up: it is one or none.
+    const dark = R.light && R.light.on ? (R.light.levels[lightAt(S.px, S.py)] || {}).adv || 0 : 0;
+    const T = typeOf(e), adj = manhattan(e) === 1, r = test(e.atk, Math.min(strikeAdv(e), adj ? -1 : 0, dark));
     const from = K.DATA.text.strikeFrom[relDir(e.x, e.y)];
     e.reload = T.reload || 2;                              // counted down at the end of each of its turns (tickEnemyStates)
     if (!r.ok) log(K.say("rivetMiss", { name: e.name, target: t.name, from }));
