@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-12-02 21:47">
+<meta name="build" content="2026-12-02 21:54">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -1830,7 +1830,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
         "After a shot it reloads for a turn. While reloading it backs away from anyone within 2 squares; with nowhere to go it " +
         "stays put. A rivet that hurts pins the crew: no step or run next turn, but you can turn and act. Never two pinned turns " +
         "running. It can't fire at a crew standing in the dark unless it is right next to them, and a shot at a crew in the dark " +
-        "is at a disadvantage.\n\n" +
+        "with the lamp off is at a disadvantage.\n\n" +
         "Rivet hall: one Riveter, near the dead east end. The niche halfway along breaks its line.\n\n" +
         "Dark store: lights broken, a Riveter inside. Try it with the lamp off, then on, or with a flare.\n\n" +
         "Gallery: a Welder in front, a Riveter behind it. Its breaker is on the hall's south wall, at the west end. The lift is " +
@@ -4499,8 +4499,9 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   //   attack: rivet  (the Riveter) a shot along a line of fire up to its range (data/enemies.js "range"): a straight line, nothing
   //                  solid and no tall construct between, sight not blocked by smoke, and never at a crew standing in the dark
   //                  with its lamp off unless right next to it (a lit lamp shows the crew from the lit distance whatever the
-  //                  light: engine/map.js seenFrom); at disadvantage when adjacent, and at a crew standing in the dark (the light
-  //                  rules' "adv", as for the crew's own attacks; Roger, 2 Dec 2026); then it reloads ("reload" turns); a hit that does damage pins the crew
+  //                  light: engine/map.js seenFrom); at disadvantage when adjacent, and at a crew standing in the dark with its lamp
+  //                  off (the light rules' "adv", as for the crew's own attacks; the lamp on, the crew's square counts as lit;
+  //                  Roger, 2 Dec 2026); then it reloads ("reload" turns); a hit that does damage pins the crew
   //                  ("pin") unless it was pinned on its last turn. reach(e): an attack's own test of being in reach
   const MOVES = { hunt: moveOn, keepRange };
   // Whether it can make out the crew to fire: right next to them always (Roger, 2 Dec 2026), otherwise not in the dark unless the
@@ -4559,7 +4560,8 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     if (!t) return true;
     // at disadvantage adjacent, and at a crew standing in the dark (rules.light "adv", as the crew's attacks; Roger, 2 Dec 2026).
     // Two disadvantages don't add up: it is one or none.
-    const dark = R.light && R.light.on ? (R.light.levels[lightAt(S.px, S.py)] || {}).adv || 0 : 0;
+    // With the lamp on the crew's square counts as lit (Roger, 2 Dec 2026).
+    const dark = R.light && R.light.on && !K.lampOn() ? (R.light.levels[lightAt(S.px, S.py)] || {}).adv || 0 : 0;
     const T = typeOf(e), adj = manhattan(e) === 1, r = test(e.atk, Math.min(strikeAdv(e), adj ? -1 : 0, dark));
     const from = K.DATA.text.strikeFrom[relDir(e.x, e.y)];
     e.reload = T.reload || 2;                              // counted down at the end of each of its turns (tickEnemyStates)
