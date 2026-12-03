@@ -9,7 +9,7 @@
 <style>html,body{margin:0;padding:0;background:#0c1015}</style>
 <title>Concordia Crawler</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="build" content="2026-12-02 21:54">
+<meta name="build" content="2026-12-03 20:29">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>/* style.css */
 /* Layout: one-screen portrait console. View, log, crew in formation (front row above back row), then explore or combat controls. Single dark look by choice. */
@@ -632,7 +632,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
   welder:   { name: "Welder", dur: 28, armour: 4, plated: 8, atk: 2, dmg: [1, 1], speed: 1, wake: 2, threat: 3, move: "hunt", attack: "melee", noise: { move: "normal" }, draw: "welder", mapColour: "#e5544b", material: "mendmetal", missForce: "heat", height: "low" },
   stripper: { name: "Stripper", dur: 20, armour: 2, plated: 2, atk: 2, dmg: [1, 0, 3], strip: 1, speed: 2, wake: 3, threat: 2, move: "hunt", attack: "melee", noise: { move: "quiet" }, draw: "stripper", mapColour: "#5fd4d4", material: "mendmetal", height: "tall" },
   // The Riveter (combat.md section 9, agreed 30 Nov and 1 Dec 2026; built 1 Dec 2026 for the Riveter test room only)
-  riveter:  { name: "Riveter", dur: 16, armour: 2, plated: 2, atk: 2, dmg: [1, 0], speed: 1, wake: 3, threat: 3, move: "keepRange", attack: "rivet", range: 3, retreat: 2, reload: 2, pin: true, noise: { move: "normal", attack: "normal" }, draw: "riveter", mapColour: "#e0c050", material: "mendmetal", height: "low" },
+  riveter:  { name: "Riveter", dur: 16, armour: 2, plated: 2, atk: 2, dmg: [1, 0], speed: 1, wake: 3, threat: 3, move: "keepRange", attack: "rivet", range: 3, retreat: 2, reload: 2, pin: true, noise: { move: "normal", attack: "normal" }, draw: "riveter", mapColour: "#e0c050", material: "mendmetal", height: "tall" },
 });
 
 </script>
@@ -1826,7 +1826,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
       room: "wakeRoom",
       title: "Test room notes",
       text: "RIVETER TEST ROOM\n\n" +
-        "A Riveter fires from up to 3 squares in a straight line, over a Welder but not past a Stripper, a wall or a shut door. " +
+        "A Riveter fires from up to 3 squares in a straight line, over a Welder but not past a Stripper, another Riveter, a wall or a shut door. " +
         "After a shot it reloads for a turn. While reloading it backs away from anyone within 2 squares; with nowhere to go it " +
         "stays put. A rivet that hurts pins the crew: no step or run next turn, but you can turn and act. Never two pinned turns " +
         "running. It can't fire at a crew standing in the dark unless it is right next to them, and a shot at a crew in the dark " +
@@ -3362,7 +3362,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     enemies: {
       welder: "A low repair crawler with a welding arm. Plated: shots from 3 squares or more glance off. The cutter ignores its armour.",
       stripper: "Tall, narrow and fast, with two long blades for peeling plating. Each hit tears armour off until the lift.",
-      riveter: "A squat crawler with a long rivet gun. It fires from up to 3 squares in a straight line, then reloads; while reloading it backs away from anyone close. A rivet that hurts pins the crew for a turn. It can't fire at a crew standing in the dark. Light armour, no plating.",
+      riveter: "A tall tracked construct with a rivet gun on a mast, high enough to fire over a Welder. It fires from up to 3 squares in a straight line, then reloads; while reloading it backs away from anyone close. A rivet that hurts pins the crew for a turn. It can't fire at a crew standing in the dark. Light armour, no plating.",
     },
   },
   // Test questions: the fixed turn order (30 Nov 2026), then version 6 stage 4, seed variation inside a deck
@@ -7777,7 +7777,7 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     poly(sub(q, 0.02, 0.07, 0.48, 0.54), rgb(PAL.ok, Math.min(1, k * 1.3)));
   }
   // How big each drawing is at a distance: its height as a share of the corridor's, and its width as a share of that height.
-  const SIZES = { welder: [0.58, 1.25], stripper: [0.82, 0.62], riveter: [0.5, 1.4] };
+  const SIZES = { welder: [0.58, 1.25], stripper: [0.82, 0.62], riveter: [0.86, 0.82] };
   function sizeAt(art, Z) { const [hk, wk] = SIZES[art] || SIZES.welder, h = hk * hAt(Z); return { h, w: h * wk }; }
   function drawWelder(e, l, d, k) {
     const Z = d + 0.5, X = l;
@@ -7809,35 +7809,41 @@ button.packrow { text-align: left; width: 100%; color: var(--text); font: inheri
     }
     ctx.restore();
   }
-  // The Riveter (combat.md section 9): a squat tracked body with a long rivet gun pointing at the crew; the muzzle glows when
-  // it is loaded and goes dark while it reloads (a fact the crew can see, like its status line).
+  // The Riveter (combat.md section 9): a tall construct (Roger, 3 Dec 2026), so it stands above a Welder and is seen firing over
+  // it: a tracked base, a mast, and a gun head on top with a long rivet gun pointing at the crew. The muzzle glows when it is
+  // loaded and goes dark while it reloads (a fact the crew can see, like its status line).
   function drawRiveter(e, l, d, k) {
     const Z = d + 0.5;
     const x = sx(l, Z), floorY = bot(Z), { h, w } = sizeAt("riveter", Z);
     const P = (px, py) => [x + px * w, floorY - py * h];
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,.5)";
-    ctx.beginPath(); ctx.ellipse(x, floorY - h * 0.03, w * 0.55, h * 0.08, 0, 0, Math.PI * 2); ctx.fill();
-    // tracks
+    ctx.beginPath(); ctx.ellipse(x, floorY - h * 0.02, w * 0.55, h * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+    // tracks and the low hull between them
     for (const side of [-1, 1]) {
-      poly([P(side * 0.22, 0.32), P(side * 0.5, 0.32), P(side * 0.5, 0.02), P(side * 0.22, 0.02)], rgb(e.legs ? [34, 32, 28] : [52, 48, 40], k));
-      for (let i = 0; i < 4; i++) poly([P(side * 0.24, 0.06 + i * 0.07), P(side * 0.48, 0.06 + i * 0.07), P(side * 0.48, 0.09 + i * 0.07), P(side * 0.24, 0.09 + i * 0.07)], rgb([30, 28, 24], k));
+      poly([P(side * 0.2, 0.2), P(side * 0.5, 0.2), P(side * 0.5, 0.01), P(side * 0.2, 0.01)], rgb(e.legs ? [34, 32, 28] : [52, 48, 40], k));
+      for (let i = 0; i < 3; i++) poly([P(side * 0.22, 0.04 + i * 0.05), P(side * 0.48, 0.04 + i * 0.05), P(side * 0.48, 0.06 + i * 0.05), P(side * 0.22, 0.06 + i * 0.05)], rgb([30, 28, 24], k));
     }
-    // the body: a squat hazard-yellow box with a dark band
-    poly([P(-0.36, 0.78), P(0.36, 0.78), P(0.42, 0.28), P(-0.42, 0.28)], rgb([150, 128, 52], k));
-    poly([P(-0.4, 0.5), P(0.4, 0.5), P(0.41, 0.42), P(-0.41, 0.42)], rgb([44, 40, 30], k));
+    poly([P(-0.3, 0.24), P(0.3, 0.24), P(0.34, 0.08), P(-0.34, 0.08)], rgb([120, 102, 44], k));
+    // the mast: two struts and a braced column
+    poly([P(-0.08, 0.6), P(0.08, 0.6), P(0.1, 0.22), P(-0.1, 0.22)], rgb([70, 64, 50], k));
+    ctx.strokeStyle = rgb([92, 84, 64], k); ctx.lineWidth = Math.max(1, h * 0.018);
+    for (const side of [-1, 1]) { const a = P(side * 0.26, 0.22), c = P(side * 0.07, 0.52); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); }
+    // the gun head: a hazard-yellow box with a dark band
+    poly([P(-0.34, 0.97), P(0.34, 0.97), P(0.4, 0.58), P(-0.4, 0.58)], rgb([150, 128, 52], k));
+    poly([P(-0.38, 0.72), P(0.38, 0.72), P(0.39, 0.66), P(-0.39, 0.66)], rgb([44, 40, 30], k));
     // the rivet gun: a thick barrel seen end on, the magazine beside it
-    poly([P(0.2, 0.74), P(0.34, 0.74), P(0.34, 0.56), P(0.2, 0.56)], rgb(e.arm ? [50, 48, 44] : [90, 84, 70], k));
+    poly([P(0.2, 0.93), P(0.33, 0.93), P(0.33, 0.76), P(0.2, 0.76)], rgb(e.arm ? [50, 48, 44] : [90, 84, 70], k));
     ctx.fillStyle = rgb(e.arm ? [60, 58, 54] : [110, 106, 96], k);
-    ctx.beginPath(); ctx.arc(x, floorY - h * 0.62, w * 0.17, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, floorY - h * 0.82, w * 0.16, 0, Math.PI * 2); ctx.fill();
     const loaded = e.awake && !e.stun && !e.arm && !e.reload;
-    ctx.fillStyle = loaded ? "#ffd75a" : "#2a261c"; ctx.shadowColor = loaded ? "#ffc23a" : "transparent"; ctx.shadowBlur = loaded ? h * 0.14 : 0;
-    ctx.beginPath(); ctx.arc(x, floorY - h * 0.62, w * 0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = loaded ? "#ffd75a" : "#2a261c"; ctx.shadowColor = loaded ? "#ffc23a" : "transparent"; ctx.shadowBlur = loaded ? h * 0.12 : 0;
+    ctx.beginPath(); ctx.arc(x, floorY - h * 0.82, w * 0.075, 0, Math.PI * 2); ctx.fill();
     // two small sensor lights on top
     ctx.shadowBlur = 0;
     const lit = e.awake && !e.stun;
     ctx.fillStyle = lit ? "#ffe08a" : "#6a5a30";
-    for (const ex of [-0.22, 0.22]) { const p = P(ex, 0.72); ctx.fillRect(p[0] - w * 0.03, p[1], w * 0.06, Math.max(1.5, h * 0.04)); }
+    for (const ex of [-0.22, 0.22]) { const p = P(ex, 0.93); ctx.fillRect(p[0] - w * 0.03, p[1], w * 0.06, Math.max(1.5, h * 0.03)); }
     ctx.restore();
   }
   // The Stripper: tall, narrow and fast, with two long blades for peeling plating.
